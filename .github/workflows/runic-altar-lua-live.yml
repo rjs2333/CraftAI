@@ -1,0 +1,33 @@
+name: Original ATM Runic Altar Lua in a new singleplayer save
+on:
+  push:
+    branches: [feature/atm-mainline-mi-live]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: craftai-mi-lua-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pinned-thin-client:
+    if: github.repository == 'rjs2333/CraftAI' && github.ref == 'refs/heads/feature/atm-mainline-mi-live'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Prepare the disposable Xvfb client
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          sudo apt-get install -y xvfb x11-xserver-utils libgl1-mesa-dri
+      - name: Verify original Runic Star Altar observations through MineAI Lua
+        run: bash qa/runic-altar/run-ci.sh
