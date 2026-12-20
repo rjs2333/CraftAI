@@ -70,6 +70,7 @@ public final class Observer {
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
             numen.api("mekanism", "Read exact effective Mekanism recipes.", MekanismRecipeApi.class);
+            numen.api("mekanism_machine", "Read the sided configuration of one authorized Mekanism station.", MekanismMachineSidesApi.class);
             numen.api("runic", "Read the approved local runic altar.", RunicAltarApi.class);
             numen.api("cooperation", "Read the local division of labour.", CooperationApi.class);
         });

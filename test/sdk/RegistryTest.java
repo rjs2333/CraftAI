@@ -16,9 +16,9 @@ public final class RegistryTest {
                 "workshop.bag.lookup", "workshop.bag.verify", "workshop.bees.hive_recipe",
                 "workshop.cooperation.roles", "workshop.industrial.fluid_laser_recipe", "workshop.learning.advice",
                 "workshop.learning.begin", "workshop.learning.check", "workshop.learning.forget",
-                "workshop.ledger.search", "workshop.mekanism.crystallizing", "workshop.occultism.ritual_recipe",
-                "workshop.pneumatic.pressure_recipe", "workshop.powah.orb", "workshop.runic.altar",
-                "workshop.survey.inspect")) : names;
+                "workshop.ledger.search", "workshop.mekanism.crystallizing", "workshop.mekanism_machine.sides",
+                "workshop.occultism.ritual_recipe", "workshop.pneumatic.pressure_recipe", "workshop.powah.orb",
+                "workshop.runic.altar", "workshop.survey.inspect")) : names;
         var gap = ApiRegistry.function("workshop.bag.gap");
         var target = new OwnBagApi.GapRequest("minecraft:iron_ingot", 32);
         assert gap.decode(gap.encode(target)).equals(target) && gap.params().size() == 2;
