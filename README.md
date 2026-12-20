@@ -1,3 +1,5 @@
+> 可试装只读工位包说明：[中文试装、边界与回滚](docs/read-only-workshop-trial.zh-CN.md)。
+
 # CraftAI
 
 CraftAI 是一个面向 MineAI / Numen 的 Minecraft 附属实验项目。这里是公开源码预览和自动测试入口，不是正式可安装发布。
@@ -31,6 +33,6 @@ export CRAFTAI_INPUTS=/absolute/path/to/dependencies
 ./check
 ```
 
-目标环境为 Minecraft 1.21.1、NeoForge 21.1.267、MineAI 0.1.4。完整入口是源码随附的历史测试入口，GitHub 当前不运行它，不自动发布或安装。模组 ID 沿用 `longlong_worksite_observer`。
+目标环境为 Minecraft 1.21.1、NeoForge 21.1.267、MineAI 0.1.4。完整入口使用锁定依赖，编译和回归不自动发布或安装。模组 ID 沿用 `longlong_worksite_observer`。
 
 开发中的 MineAI 修改版、自保联动、原生走位实验和证据不随这个首个源码快照发布。上游及本项目许可见 [NOTICE.md](NOTICE.md)。

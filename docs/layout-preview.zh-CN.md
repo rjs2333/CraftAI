@@ -1,5 +1,5 @@
 # 产线布置预演（隔离试用）
-**这是小工位的只读蓝图，不是施工脚本，也不测生产。** 候选基于 CraftAI PR #9 的 `f27fabd71c34bed4b0c867e3eb8d7326d34392d5`，用原生 SDK 注册为 `workshop.layout.preview`。未经下方实机验收，不标记“进游戏通过”。
+**这是小工位的只读蓝图，不是施工脚本，也不测生产。** 候选基于 CraftAI PR #9 的 `f27fabd71c34bed4b0c867e3eb8d7326d34392d5`，用原生 SDK 注册为 `workshop.layout.preview`。[隔离布局实机 50643810618](https://github.com/rjs2333/CraftAI/actions/runs/50643810618) 已验证 Powah/Ars 小工位及堵塞和撤权；合并试装包本身仅离线验收。
 
 ```lua
 local r = workshop.layout.preview("powah", 100, 65, 200)  -- 所有者批准的精确锚点

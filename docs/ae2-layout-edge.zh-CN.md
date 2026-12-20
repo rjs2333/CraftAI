@@ -22,4 +22,4 @@ return {connection=e.connection, node_hint=e.node_channel_hint, used_on_side=e.e
 
 ## 验收状态
 
-本轮仅离线编译、MineAI Lua VM 契约、真实权限入口的无伙伴拒绝、选边/频道/保护合成反例，以及固定原 JAR 字节码核查。产品仍是 NeoForge .267 的候选；未在原包 .268、任何已运行世界、真实供电或实际频道分配上确认本接口。可在一次性创造超平坦档用 [最小原生见证](../qa/ae2-layout-edge/README.zh-CN.md) 验证，不跑自动合成、不动正式厂房。
+基础产品在 [隔离 AE2 实机 50649838691](https://github.com/rjs2333/CraftAI/actions/runs/50649838691) 通过真连、异色断、无控制器、保护、未批准和撤权六案，同档独立读回；适用的是 NeoForge 21.1.267 和 AE2 19.2.20。合并试装包本身仅离线验收，不代表原包 .268、正式厂房、扩建或产量。见 [试装与回滚](read-only-workshop-trial.zh-CN.md)。

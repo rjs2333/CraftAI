@@ -16,7 +16,9 @@ public final class RegistryTest {
                 "workshop.bag.lookup", "workshop.bag.verify", "workshop.bees.hive_recipe",
                 "workshop.cooperation.roles", "workshop.industrial.fluid_laser_recipe", "workshop.layout.ae2_link", "workshop.layout.preview", "workshop.learning.advice",
                 "workshop.learning.begin", "workshop.learning.check", "workshop.learning.forget",
-                "workshop.ledger.search", "workshop.mekanism.crystallizing", "workshop.occultism.ritual_recipe",
+                "workshop.ledger.search", "workshop.mekanism.crystallizing",
+                "workshop.mekanism_configurator.preflight_item", "workshop.mekanism_machine.sides",
+                "workshop.mekanism_sidecheck.preflight_side", "workshop.occultism.ritual_recipe",
                 "workshop.pneumatic.pressure_recipe", "workshop.powah.orb", "workshop.runic.altar",
                 "workshop.survey.inspect")) : names;
         var gap = ApiRegistry.function("workshop.bag.gap");
