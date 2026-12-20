@@ -1,0 +1,40 @@
+name: Powah one-world physical wiring comparison
+on:
+  push:
+    branches: [qa/powah-wiring-empty-saves-v2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: craftai-powah-wiring-empty-saves-v2
+  cancel-in-progress: false
+
+jobs:
+  pinned-thin-client:
+    if: >-
+      github.repository == 'rjs2333/CraftAI' &&
+      github.ref == 'refs/heads/qa/powah-wiring-empty-saves-v2' &&
+      github.run_attempt == 1 && github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 48
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Prepare disposable Xvfb display
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          sudo apt-get install -y xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: One native source-to-output three-lane experiment
+        env:
+          CRAFTAI_WIRING_QA: physical-wire-ab-v2
+        run: bash qa/powah-wiring/run-ci.sh
