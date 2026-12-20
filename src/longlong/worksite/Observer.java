@@ -58,6 +58,7 @@ public final class Observer {
 
     public Observer() {
         NumenPlugins.register("workshop", numen -> {
+            numen.api("atm", "Read stock ATM10 alloy variants in your own bag.", AtmAlloyApi.class);
             numen.api("bag", "Optional own-inventory record and exact lookup.", OwnBagApi.class);
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
