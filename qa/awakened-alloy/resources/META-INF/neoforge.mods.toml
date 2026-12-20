@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="LGPL-3.0-only"
+[[mods]]
+modId="craftai_awakened_alloy_witness"
+version="0.0.1"
+displayName="CraftAI Awakened Alloy Lua Witness"
+description="One disposable CI inventory witness; not for serving or release."
