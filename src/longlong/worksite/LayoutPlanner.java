@@ -4,7 +4,7 @@ import java.util.*;
 
 /** Fixed, versioned preview recipes. All reads pass through the caller's scoped snapshot. */
 final class LayoutPlanner {
-    static final String POWAH = "powah", ARS = "ars";
+    static final String POWAH = "powah", ARS = "ars", AE2 = "ae2";
     static final String ARS_RECIPE = "ars_nouveau:magebloom_crop";
     static final int MAX_GEOMETRY_READS = 96;
     static final int MAX_KEEP_OUT = 12;
@@ -43,14 +43,18 @@ final class LayoutPlanner {
             return x>=-29_999_984 && x<=29_999_984 && z>=-29_999_984 && z<=29_999_984 && y>=-2048 && y<=2047;
         }
         boolean localOffset() { return x>=-2 && x<=4 && z>=-1 && z<=2 && y>=-2 && y<=1; }
+        boolean ae2Offset() { return x>=-2 && x<=2 && z>=-2 && z<=2 && y>=-1 && y<=1; }
     }
-    record Plot(String profile, Site anchor, boolean shared, Set<Site> keepOut) {
+    record Plot(String profile, Site anchor, boolean shared, Set<Site> keepOut, Set<String> ae2Faces) {
+        Plot(String profile,Site anchor,boolean shared,Set<Site> keepOut){this(profile,anchor,shared,keepOut,Set.of());}
         Plot {
-            if (!supported(profile) || anchor==null || !anchor.validAbsolute() || keepOut==null
-                    || keepOut.size()>MAX_KEEP_OUT || keepOut.stream().anyMatch(s->s==null || !s.localOffset())) {
+            if (!(supported(profile) || AE2.equals(profile)) || anchor==null || !anchor.validAbsolute() || keepOut==null
+                    || keepOut.size()>MAX_KEEP_OUT || keepOut.stream().anyMatch(s->s==null || !(AE2.equals(profile)?s.ae2Offset():s.localOffset()))
+                    || ae2Faces==null || (!AE2.equals(profile) && !ae2Faces.isEmpty())
+                    || !Set.of("north","south","east","west","up","down").containsAll(ae2Faces)) {
                 throw new IllegalArgumentException("layout plot");
             }
-            keepOut=Set.copyOf(keepOut);
+            keepOut=Set.copyOf(keepOut);ae2Faces=Set.copyOf(ae2Faces);
         }
     }
     record Sample(Access access, boolean air, boolean dry, boolean floor, String id) {
@@ -84,6 +88,7 @@ final class LayoutPlanner {
     private static List<Plan> plans(Plot plot) { return plot.profile.equals(POWAH)?power():shrine(); }
 
     static List<Candidate> run(Plot plot, World view) {
+        if(!supported(plot.profile))throw new IllegalArgumentException("unsupported layout diagram");
         var engine=new LayoutPlanner(plot,view);
         return plans(plot).stream().map(engine::evaluate).toList();
     }
@@ -91,6 +96,11 @@ final class LayoutPlanner {
     /** Exact positions that this opt-in authorizes for layout geometry, including the ray's headroom. */
     static Set<Site> observationCells(Plot plot) {
         var result=new HashSet<Site>();
+        if(AE2.equals(plot.profile)) {
+            // It is a permission mask, not a scan: only the actual eye ray + anchor + selected neighboring chunk are queried.
+            for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)for(int y=-1;y<=1;y++)result.add(p(x,y,z));
+            return Set.copyOf(result);
+        }
         for(var plan:plans(plot)){
             if(plan.name.equals("shared_hall") && !plot.shared)continue;
             for(var part:plan.parts)result.add(part.where);

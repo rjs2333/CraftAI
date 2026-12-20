@@ -382,8 +382,37 @@ public final class Observer {
             return false;
         }
 
+        boolean cellAllowed(LayoutPlanner.Site s){return fence.access(s)==LayoutPlanner.Access.SEEN;}
+
+        boolean layoutCellVisibleThroughAir(LayoutPlanner.Site s) {
+            return layoutCellVisibleThroughAir(s,null);
+        }
+        private boolean layoutCellVisibleThroughAir(LayoutPlanner.Site s,LayoutPlanner.Site avoid){
+            if(!cellAllowed(s))return false;
+            var p=pos(s.policyCell());
+            var excluded=avoid==null?null:pos(avoid.policyCell());
+            // Stop at the approved target cell without reading its contents or its multipart outline.
+            var clear=fence.guarded(()->BlockGetter.traverseBlocks(body.getEyePosition(),Vec3.atCenterOf(p),p,
+                    (target,pass)->pass.equals(target)?Boolean.TRUE:
+                            pass.equals(excluded)?Boolean.FALSE:getBlockState(pass).isAir()?null:Boolean.FALSE,
+                    target->Boolean.FALSE));
+            return Boolean.TRUE.equals(clear);
+        }
+
+        BlockEntity approvedCableThroughAir(LayoutPlanner.Site s,LayoutPlanner.Site observedNeighbor,String expected,String exactClass){
+            // CableBusBlock.getShape would seek the tile and potentially the arbitrary shapes of attachments.
+            if(!settings.scope().approved().contains(new Policy.Site(s.policyCell(),Policy.Kind.STATION,expected))
+                    || !layoutCellVisibleThroughAir(s,observedNeighbor))return null;
+            var p=pos(s.policyCell());
+            var state=fence.guarded(()->getBlockState(p));
+            if(state==null || !expected.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString()))return null;
+            return liveTile(s,exactClass);
+        }
+
         BlockEntity approvedLiveTile(LayoutPlanner.Site site,String expectedBlock,String exactClass) {
-            if(!visibleStation(site,expectedBlock))return null;
+            return visibleStation(site,expectedBlock)?liveTile(site,exactClass):null;
+        }
+        private BlockEntity liveTile(LayoutPlanner.Site site,String exactClass){
             var p=pos(site.policyCell());
             return fence.read(site, ()-> {
                 var chunk=level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4);

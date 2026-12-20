@@ -92,6 +92,13 @@ public final class LayoutPreviewApi {
         }
     }
 
+    @Fn("Read one approved AE2 cable face and this local segment's bounded channel hint; never scans the network.")
+    @Example("return workshop.layout.ae2_link(0, 65, 0, 'east')")
+    @Note("AE2 19.2.20, original central cable. An observed local connection or capacity margin does not prove a new device can join.")
+    public static Ae2LayoutLink.LinkHint ae2_link(ServerCall call, Ae2LayoutLink.LinkRequest request){
+        return Ae2LayoutLink.read(call,request);
+    }
+
     static LayoutResponse format(LayoutPlanner.Plot plot, LayoutPlanner.World world, long tick, String recipe) {
         if (tick<0 || tick>MAX_LUA_INTEGER) return unavailable("adapter_unavailable");
         var options=LayoutPlanner.run(plot,world).stream().map(c->new LayoutOption(c.name(),c.status(),c.reasons(),
@@ -133,10 +140,21 @@ public final class LayoutPreviewApi {
             // Conservative fixed enclosing box (-2..4, -2..1, -1..2). Forbid overlap so another
             // opted-in anchor cannot read or use a protected cell from this plot.
             if(plots.stream().anyMatch(p->Math.abs(p.anchor().x()-anchor.x())<=6
-                    && Math.abs(p.anchor().y()-anchor.y())<=3 && Math.abs(p.anchor().z()-anchor.z())<=3)) {
+                    && Math.abs(p.anchor().y()-anchor.y())<=3 && Math.abs(p.anchor().z()-anchor.z())
+                    <= (LayoutPlanner.AE2.equals(p.profile()) || LayoutPlanner.AE2.equals(profile.getAsString()) ? 4 : 3))) {
                 throw new IllegalArgumentException("overlapping layout plots");
             }
-            plots.add(new LayoutPlanner.Plot(profile.getAsString(),anchor,shared,keepOut));
+            var ae2Faces=new HashSet<String>();
+            if(o.has("ae2_faces")){
+                var faces=o.getAsJsonArray("ae2_faces");
+                if (faces.size()>6 || !LayoutPlanner.AE2.equals(profile.getAsString()))throw new IllegalArgumentException("layout ae2 faces");
+                for(var face:faces){
+                    if(!(face instanceof JsonPrimitive s) || !s.isString() || !ae2Faces.add(s.getAsString())){
+                        throw new IllegalArgumentException("layout ae2 face");
+                    }
+                }
+            }
+            plots.add(new LayoutPlanner.Plot(profile.getAsString(),anchor,shared,keepOut,ae2Faces));
         }
         return List.copyOf(plots);
     }
