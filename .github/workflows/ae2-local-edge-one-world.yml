@@ -1,0 +1,58 @@
+name: CraftAI AE2 local face, one isolated world
+on:
+  push:
+    branches: [qa/ae2-local-edge-one-world-r2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: craftai-ae2-local-edge-one-world-live
+  cancel-in-progress: false
+
+jobs:
+  native-ae2:
+    if: >-
+      github.repository == 'rjs2333/CraftAI' &&
+      github.ref == 'refs/heads/qa/ae2-local-edge-one-world-r2' &&
+      github.run_attempt == 1 &&
+      github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Require first creation at exact locked source revision
+        run: bash qa/ae2-link-one-world/run-ci.sh --check-only
+      - name: Exercise all three Bash cutoffs without a client
+        run: bash qa/ae2-link-one-world/test-entry-cutoff.sh
+      - name: Exercise the diagnostic allowlist
+        run: python3 -B qa/ae2-link-one-world/summarize-diag.py --self-test
+      - name: Read previously verified public shared witness skeleton
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: rjs2333/CraftAI
+          ref: 2c61f63c0780485088d82d171978eda1c210a643
+          path: .shared-ae2-qa
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Set up disposable Xvfb display
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: One isolated native AE2 world, no account or model
+        shell: bash
+        env:
+          CRAFTAI_AE2_ONE_SHOT: ae2-local-edge-readonly-single-v2
+        run: bash qa/ae2-link-one-world/run-ci.sh
