@@ -1,0 +1,74 @@
+"""Strict scope/closeout counterexamples. Never invokes the real desktop input executable."""
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from drive_local_xvfb import drive, EXPECTED as SEQUENCE
+from verify_scope import verify, EXPECTED
+
+with TemporaryDirectory() as temp:
+    game=Path(temp)
+    run="a"*16
+    control=game/"owner-physical-control"
+    control.mkdir()
+    file=control/"evidence.txt"
+    file.write_text("\n".join(EXPECTED)+"\n")
+    for label in ("a","b"):
+        save=game/"saves"/f"locator-owner-{label}-{run}"
+        save.mkdir(parents=True)
+        (save/"level.dat").touch()
+        (save/"session.lock").touch()
+    assert verify(game,run)
+    for ix,val in [(2,"explicit_live 0"),(5,"ttl_expired 0"),(6,"explicit_live 1"),(10,"only_middle_denied"),(11,"no_post_fresh_check")]:
+        trace=EXPECTED.copy()
+        trace[ix]=val
+        file.write_text("\n".join(trace)+"\n")
+        assert not verify(game,run)
+    for drop in ("a2_two_prior_leases_closed","a2_prior_leases_still_closed"):
+        file.write_text("\n".join(x for x in EXPECTED if x!=drop)+"\n")
+        assert not verify(game,run)
+    file.write_text("\n".join(EXPECTED)+"\n")
+    with subprocess.Popen(
+        [sys.executable,"-c","import fcntl,sys; f=open(sys.argv[1],'r+b'); fcntl.lockf(f,fcntl.LOCK_EX);"
+         "print('locked',flush=True); sys.stdin.read()",str(save/"session.lock")],
+        stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
+    ) as child:
+        try:
+            assert child.stdout.readline().strip()=="locked"
+            try: result=verify(game,run)
+            except BlockingIOError: result=False
+            assert not result
+        finally:
+            child.stdin.close()
+    (save/"serverconfig").mkdir()
+    (save/"serverconfig"/"enrichment-locator-host-v1").touch()
+    assert not verify(game,run)
+
+    with patch("drive_local_xvfb.xdo",side_effect=AssertionError("real desktop forbidden")):
+        request=control/"key.request"
+        with patch.dict("os.environ",{"DISPLAY":":99","CRAFTAI_OWNER_PHYSICAL_ONE_SHOT":"approved_local_xvfb"}):
+            request.write_text("1 click 506 240\n")
+            assert not drive(request)
+            request.write_text("42 key\n")
+            assert not drive(request)
+        with patch.dict("os.environ",{"DISPLAY":":99","CRAFTAI_OWNER_PHYSICAL_ONE_SHOT":"not-approved"}):
+            request.write_text("1 key\n")
+            assert not drive(request)
+    used=[]
+    def input_stub(*args):
+        if args[0]=="search": return "95\n"
+        if args[0]=="windowfocus": return ""
+        used.append(args)
+        i=len(used)
+        if i<len(SEQUENCE):
+            action=SEQUENCE[i] if SEQUENCE[i]!="click" else "click 506 240"
+            request.write_text(f"{i+1} {action}\n")
+        return ""
+    request.write_text("1 key\n")
+    with patch("drive_local_xvfb.xdo",side_effect=input_stub), patch.dict(
+            "os.environ",{"DISPLAY":":99","CRAFTAI_OWNER_PHYSICAL_ONE_SHOT":"approved_local_xvfb"}):
+        assert drive(request)
+    assert len(used)==10 and sum(x[0]=="mousemove" for x in used)==4
+print("PASS scope receipt substitutions, real POSIX lock contention, isolated input sequence with desktop stub")

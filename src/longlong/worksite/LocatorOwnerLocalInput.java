@@ -1,0 +1,50 @@
+package longlong.worksite;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/** Opt-in integrated-client adapter candidate, intentionally not called by the mod entry. */
+final class LocatorOwnerLocalInput {
+    private LocatorOwnerLocalInput() {}
+
+    static LocatorOwnerInput register(LocatorOwnerInput.StationAccess exactNativeStation) {
+        if (!Boolean.getBoolean("craftai.learning.enrichment.owner_input") || !EnrichmentLocatorLua.enabled()) return null;
+        var host=new LocatorOwnerInput(exactNativeStation);
+        NeoForge.EVENT_BUS.addListener((InputEvent.Key event)->{
+            // Standard GLFW key 297 = F8, press = 1, Ctrl|Shift = 3. Followed by the local confirmation. No commands or custom packet receiver.
+            if (event.getKey()!=297 || event.getAction()!=1
+                    || (event.getModifiers()&3)
+                       !=3) return;
+            var mc=Minecraft.getInstance();
+            if (!mc.isSameThread() || mc.screen!=null || !mc.isWindowActive() || mc.getOverlay()!=null) return;
+            var local=mc.player;
+            var initial=mc.getSingleplayerServer();
+            var clientLevel=mc.level;
+            if (local==null || initial==null || clientLevel==null || initial.isPublished()
+                    || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK) return;
+            var point=hit.getBlockPos().immutable();
+            var identity=local.getUUID();
+            var dimension=clientLevel.dimension();
+            mc.setScreen(new ConfirmScreen(accepted->{
+                mc.setScreen(null);
+                if (!accepted || mc.player!=local || mc.level!=clientLevel || mc.getSingleplayerServer()!=initial) return;
+                initial.execute(()->{
+                    var owner=initial.getPlayerList().getPlayer(identity);
+                    boolean admitted=owner!=null && owner.serverLevel().dimension().equals(dimension)
+                            && host.approve(owner,point);
+                    mc.execute(()->{
+                        if (mc.player!=local || mc.level!=clientLevel || mc.getSingleplayerServer()!=initial) return;
+                        mc.gui.setOverlayMessage(Component.literal(admitted?"富集室只读授权：30 秒":"没有授予富集室读取权限"),false);
+                    });
+                });
+            },Component.literal("只读授权这台富集室？"),
+            Component.literal("坐标 "+point.toShortString()+"。仅当前唯一同伴，可查当前铁粉配方与自有材料，30 秒；不放物、不改机台。")));
+        });
+        return host;
+    }
+}
