@@ -6,33 +6,24 @@ import re
 import subprocess
 import sys
 
-BRANCH="qa/mekanism-enrichment-owner-lua-seam-live"
+BRANCH="qa/mekanism-enrichment-owner-lua-seam-diag-r2"
 REF="refs/heads/"+BRANCH
 REPO="rjs2333/CraftAI"
 EMPTY="0"*40
-PARENT="f1821895297c790a16e55dd0d5d330687f8f9a14"
-PARENT_TREE="75be9227f1f74c6c1b795040087148c8264a9f69"
+PARENT="c7e8e53ea1823776ebeee8b70a71d4a04723e8cf"
+PARENT_TREE="9bbcd1febf837f50b734be4ac851c50a86c7896c"
 NEW={
-    ".github/workflows/mekanism-enrichment-owner-lua-seam-live.yml",
-    "qa/enrichment-locator/src/longlong/worksite/MekanismEnrichmentHostBridge.java",
-    "qa/enrichment-owner-lua-seam/README.zh-CN.md",
+    ".github/workflows/mekanism-enrichment-owner-lua-seam-diag-r2.yml",
+    "qa/enrichment-owner-lua-seam/DIAGNOSE.zh-CN.md",
     "qa/enrichment-owner-lua-seam/checkout_gate.py",
-    "qa/enrichment-owner-lua-seam/drive_plan.py",
-    "qa/enrichment-owner-lua-seam/materialize.py",
     "qa/enrichment-owner-lua-seam/overlay/longlong/worksite/OwnerLuaInspection.java",
-    "qa/enrichment-owner-lua-seam/read_native.py",
-    "qa/enrichment-owner-lua-seam/resources/META-INF/neoforge.mods.toml",
     "qa/enrichment-owner-lua-seam/run-ci.sh",
     "qa/enrichment-owner-lua-seam/run_review_display.py",
+    "qa/enrichment-owner-lua-seam/seam_diag.py",
     "qa/enrichment-owner-lua-seam/src/craftai/ownerlua/OwnerLuaFixture.java",
-    "qa/enrichment-owner-lua-seam/test/longlong/worksite/OwnerLuaEpochGateTest.java",
     "qa/enrichment-owner-lua-seam/test_checkout_gate.py",
-    "qa/enrichment-owner-lua-seam/test_offline.py",
+    "qa/enrichment-owner-lua-seam/test_diag.py",
     "qa/enrichment-owner-lua-seam/verify_save.py",
-    "qa/enrichment-owner-physical/drive_local_xvfb.py",
-    "src/longlong/worksite/EnrichmentLocatorLua.java",
-    "src/longlong/worksite/LocatorOwnerInput.java",
-    "src/longlong/worksite/LocatorOwnerLocalInput.java",
 }
 SHA=re.compile(r"[a-f0-9]{40}",re.ASCII)
 
@@ -44,7 +35,7 @@ def exact_event(env, event):
     return (env.get("GITHUB_ACTIONS")=="true" and env.get("RUNNER_ENVIRONMENT")=="github-hosted"
             and env.get("GITHUB_REPOSITORY")==REPO and env.get("GITHUB_REF")==REF
             and env.get("GITHUB_EVENT_NAME")=="push" and env.get("GITHUB_RUN_ATTEMPT")=="1"
-            and env.get("CRAFTAI_OWNER_LUA_SEAM_GITHUB_GATE")=="one-native-owner-lua-seam-v1"
+            and env.get("CRAFTAI_OWNER_LUA_SEAM_GITHUB_GATE")=="one-native-owner-lua-seam-diag-r2"
             and bool(SHA.fullmatch(sha)) and sha!=EMPTY
             and event["repository"].get("full_name")==REPO and event.get("ref")==REF
             and event.get("before")==EMPTY and event.get("after")==sha

@@ -65,6 +65,7 @@ public final class OwnerLuaFixture {
     private volatile Ticket pending;
     private volatile Receipt receipt;
     private int ui,sequence,step;
+    private String priorBinding="none";
     private long start, priorTick;
     private Ticket dispatched;
     private ToolDispatcher dispatcher;
@@ -75,6 +76,7 @@ public final class OwnerLuaFixture {
              && "enrichment_owner_lua_seam".equals(System.getProperty("craftai.live.mode"))
              && Boolean.getBoolean("craftai.live.owner_lua_seam.explicit"));
         host=new OwnerLuaInspection();
+        mark("game","mod_ready");
         NeoForge.EVENT_BUS.addListener(this::client);
         NeoForge.EVENT_BUS.addListener(this::server);
         NeoForge.EVENT_BUS.addListener(this::stopping);
@@ -98,15 +100,17 @@ public final class OwnerLuaFixture {
                 start=System.nanoTime();
                 var cfg=new LevelSettings(world,GameType.CREATIVE,false,Difficulty.PEACEFUL,false,
                         new GameRules(),WorldDataConfiguration.DEFAULT);
+                mark("game","world_requested");
                 mc.createWorldOpenFlows().createFreshLevel(world,cfg,new WorldOptions(291217L,false,false),
                         a->a.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT)
                                 .value().createWorldDimensions(),mc.screen);
                 return;
             }
             if (!opened || closing) return;
-            need(System.nanoTime()-start<125_000_000_000L);
+            if (System.nanoTime()-start>=125_000_000_000L) { fail("client_initial_deadline"); return; }
             if (canClose) { closeLocal(mc); return; }
             if (!staged || mc.player==null || mc.level==null || body==null || ClientNumenLookup.resolve(body)==null) return;
+            if (!ack) mark("ui","body_client_ack");
             ack=true;
             if ((ui==0 || (ui==3 && wantApprove)) && mc.screen==null) {
                 if (!aim) {
@@ -124,24 +128,26 @@ public final class OwnerLuaFixture {
             }
             if ((ui==1 || ui==4) && mc.screen instanceof ConfirmScreen confirm) {
                 need(confirm.getTitle().equals(Component.literal("只读授权这台富集室？")));
-                if (ui==1) input("escape");
+                if (ui==1) { mark("ui","cancel_dialog_seen"); input("escape"); }
                 else {
+                    mark("ui","confirm_dialog_seen");
                     var yes=confirm.children().stream().filter(AbstractWidget.class::isInstance)
                             .map(AbstractWidget.class::cast).filter(x->x.getMessage().equals(CommonComponents.GUI_YES))
                             .findFirst().orElseThrow();
                     int x=(int)((yes.getX()+yes.getWidth()/2.0)*mc.getWindow().getGuiScale());
                     int y=(int)((yes.getY()+yes.getHeight()/2.0)*mc.getWindow().getGuiScale());
                     input("click "+x+" "+y);
+                    mark("ui","approve_input_requested");
                 }
                 ui++;
                 return;
             }
-            if (ui==2 && mc.screen==null) { cancelledUI=true; ui=3; }
-            if (ui==5 && wantWithdraw && mc.screen==null) { input("withdraw"); ui=6; }
+            if (ui==2 && mc.screen==null) { mark("ui","cancelled_gui"); cancelledUI=true; ui=3; }
+            if (ui==5 && wantWithdraw && mc.screen==null) { input("withdraw"); mark("ui","withdrawal_input_requested"); ui=6; }
 
             var next=pending;
             if (next==null || receipt!=null || mc.screen!=null) return;
-            need(System.nanoTime()-next.queued<15_000_000_000L);
+            if (System.nanoTime()-next.queued>=15_000_000_000L) { fail("client_request_deadline"); return; }
             if (dispatched!=next) {
                 dispatched=next;
                 if (dispatcher==null)
@@ -157,7 +163,7 @@ public final class OwnerLuaFixture {
         if (!opened || closing || failed || !(event.getServer() instanceof IntegratedServer s)) return;
         try {
             need(!s.isPublished() && !s.getWorldData().isAllowCommands() && save().equals(s.getWorldPath(LevelResource.ROOT).normalize()));
-            if (server==null) server=s;
+            if (server==null) { server=s; mark("game","integrated_seen"); }
             need(server==s);
             var level=s.overworld();
             var humans=s.getPlayerList().getPlayers().stream().filter(x->!(x instanceof NumenPlayer)).toList();
@@ -185,6 +191,7 @@ public final class OwnerLuaFixture {
                 }
                 friend.getInventory().setItem(0,new ItemStack(Items.IRON_ORE));
                 row("staged",Map.of("owner",owner,"body",body));
+                mark("game","body_staged");
                 staged=true;
                 return;
             }
@@ -193,14 +200,23 @@ public final class OwnerLuaFixture {
             long tick=level.getGameTime();
             if (tick<=priorTick) return;
             priorTick=tick;
+            var binding=host.bindingPhase();
+            if (!binding.equals(priorBinding)) { priorBinding=binding; mark("binding",binding); }
             var next=pending;
             if (next!=null) {
-                if (receipt==null) { need(System.nanoTime()-next.queued<15_000_000_000L); return; }
+                if (receipt==null) {
+                    if (System.nanoTime()-next.queued>=15_000_000_000L) fail("server_request_deadline");
+                    return;
+                }
                 need(receipt.ticket==next && receipt.current==next.expected && tick>next.tick);
                 long expected=step==0?0:step==1?1:2;
                 boolean authorized=step>=1 && step<=3;
-                need(host.bound()==authorized && host.reads()==expected && host.withdrawals()==(step==4?1:0));
+                if (host.bound()!=authorized || host.reads()!=expected || host.withdrawals()!=(step==4?1:0)) {
+                    fail("native_counters");
+                    return;
+                }
                 row(next.id,Map.of("tick",tick,"current",receipt.current,"native",expected,"bound",authorized,"withdrawals",host.withdrawals()));
+                mark("callback","validated");
                 pending=null; receipt=null; step++;
                 return;
             }
@@ -209,7 +225,7 @@ public final class OwnerLuaFixture {
                 case 1 -> { wantApprove=true; if (host.bound()) { need(host.reads()==0); send("owner_read",true,true,false,tick); } }
                 case 2 -> send("owner_recall",false,true,false,tick);
                 case 3 -> send("wrong_site",true,false,true,tick);
-                case 4 -> { wantWithdraw=true; if (!host.bound() && host.withdrawals()==1) { need(host.reads()==2); send("withdrawn",false,false,false,tick); } }
+                case 4 -> { wantWithdraw=true; if (!host.bound() && host.withdrawals()==1) { mark("ui","native_withdrawal_seen"); need(host.reads()==2); send("withdrawn",false,false,false,tick); } }
                 case 5 -> {
                     need(!host.bound() && host.reads()==2 && host.withdrawals()==1 && s.saveEverything(true,true,true));
                     row("saved",Map.of("tick",tick,"body",body));
@@ -221,6 +237,8 @@ public final class OwnerLuaFixture {
     }
 
     private void send(String id,boolean direct,boolean positive,boolean wrong,long tick) {
+        mark("case",id);
+        mark("callback","queued");
         pending=new Ticket(id,direct,positive,wrong,tick,System.nanoTime());
     }
 
@@ -242,23 +260,30 @@ public final class OwnerLuaFixture {
             int starts,calls,ends,finished,settled;
             Boolean result;
             void matches(LlmToolCall actual){ need(pending==t && exact.equals(actual)); }
-            @Override public void started(LlmToolCall actual){ matches(actual); need(++starts==1 && "lua".equals(actual.name())); }
+            @Override public void started(LlmToolCall actual){ matches(actual); need(++starts==1 && "lua".equals(actual.name())); mark("callback","started"); }
             @Override public void called(LlmToolCall actual,ScriptCall.Called call){
-                matches(actual); need(++calls==1 && function(t).equals(call.function()));
+                matches(actual); need(++calls==1 && function(t).equals(call.function())); mark("callback","called");
             }
             @Override public void ended(LlmToolCall actual,ScriptCall.Ending ending,List<ScriptCall.Called> trace){
-                matches(actual); need(++ends==1 && ending!=null && ending.status()==ScriptCall.Status.OK && trace.size()==1 && function(t).equals(trace.getFirst().function()));
+                matches(actual); mark("callback","ending_observed");
+                if (ending==null || ending.status()!=ScriptCall.Status.OK) fail("callback_status");
+                need(++ends==1 && ending!=null && ending.status()==ScriptCall.Status.OK && trace.size()==1 && function(t).equals(trace.getFirst().function()));
+                mark("callback","ended_ok");
             }
             @Override public void finished(LlmToolCall actual,String raw){
-                matches(actual); need(++finished==1 && raw!=null && raw.length()<512);
+                matches(actual); mark("callback","finish_observed");
+                need(++finished==1 && raw!=null && raw.length()<512);
                 var frame=REPLY.matcher(raw);
                 need(frame.find());
                 result=frame.group(1).equals("current_recipe");
                 need(!frame.find());
+                mark("callback","finished");
             }
             @Override public void settled(){
+                mark("callback","settle_observed");
                 need(pending==t && ++settled==1 && starts==1 && calls==1 && ends==1 && finished==1
                         && result!=null && receipt==null);
+                mark("callback","settled");
                 receipt=new Receipt(t,result);
             }
         };
@@ -270,21 +295,23 @@ public final class OwnerLuaFixture {
              && local!=null && listener!=null && mc.player!=null && mc.player.level()==local && mc.player.connection==listener);
         closing=true;
         row("close_started",Map.of());
+        mark("game","close_started");
         local.disconnect();
         mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
         need(exact.isShutdown() && stopping && stopped && mc.getSingleplayerServer()==null && mc.level==null && mc.player==null);
         mc.setScreen(new TitleScreen());
         row("close_returned",Map.of());
+        mark("game","close_returned");
         finished=true;
     }
     private void stopping(ServerStoppingEvent e) {
         if (e.getServer()!=server || failed) return;
-        try { need(closing && !host.bound() && host.reads()==2); row("native_stopping",Map.of()); stopping=true; }
+        try { need(closing && !host.bound() && host.reads()==2); row("native_stopping",Map.of()); mark("game","native_stopping"); stopping=true; }
         catch(Exception ex) { fail("stopping"); }
     }
     private void stopped(ServerStoppedEvent e) {
         if (e.getServer()!=server || failed) return;
-        try { need(stopping && !host.bound() && host.reads()==2); row("native_stopped",Map.of()); stopped=true; }
+        try { need(stopping && !host.bound() && host.reads()==2); row("native_stopped",Map.of()); mark("game","native_stopped"); stopped=true; }
         catch(Exception ex) { fail("stopped"); }
     }
     private synchronized void row(String key,Map<String,?> data) throws Exception {
@@ -296,8 +323,15 @@ public final class OwnerLuaFixture {
         Files.writeString(tmp,(++sequence)+" "+which+"\n",StandardOpenOption.CREATE_NEW);
         Files.move(tmp,control.resolve("key.request"),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
     }
+    private synchronized void mark(String kind,String phase){
+        // Fixed literals and controlled ticket names only. This is never a receipt or a source of authority.
+        try {
+            Files.writeString(game.resolve("owner-lua-phase.private"),kind+" "+phase+"\n",
+                    StandardOpenOption.CREATE,StandardOpenOption.APPEND,LinkOption.NOFOLLOW_LINKS);
+        } catch (Exception ignored) { }
+    }
     private synchronized void fail(String where){
-        if (!failed) { failed=true; System.err.println("OWNER_LUA_SEAM_FAILED "+where); }
+        if (!failed) { mark("fixture",where); failed=true; System.err.println("OWNER_LUA_SEAM_FAILED "+where); }
     }
     private static void need(boolean okay){ if (!okay) throw new IllegalStateException("owner_lua_seam_gate"); }
 }

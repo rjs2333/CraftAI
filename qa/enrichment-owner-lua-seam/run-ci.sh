@@ -7,9 +7,9 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 cd "$root"
 qa="$root/qa/enrichment-owner-lua-seam"
 python3 -B "$qa/checkout_gate.py" github-gate
-home=$(mktemp -d "$RUNNER_TEMP/owner-lua-seam.XXXXXXXX")
+home=$(mktemp -d "$RUNNER_TEMP/owner-lua-seam-r2.XXXXXXXX")
 cleanup() {
-  case "$home" in "$RUNNER_TEMP"/owner-lua-seam.*) rm -rf -- "$home" ;; *) return 1 ;; esac
+  case "$home" in "$RUNNER_TEMP"/owner-lua-seam-r2.*) rm -rf -- "$home" ;; *) return 1 ;; esac
 }
 trap cleanup EXIT
 export HOME="$home" HMC_FILES_LOCATION="$home/hmc"
@@ -67,15 +67,16 @@ export JAVA_HOME="$(realpath "$JAVA_HOME")"
 quiet stock_profile_runtime env -i HOME="$home" PATH="$PATH" JAVA_HOME="$JAVA_HOME" HMC_FILES_LOCATION="$HMC_FILES_LOCATION" \
   LANG=C.UTF-8 GITHUB_ACTIONS=true CI=true timeout 8m "$hmc_java" -jar "$hmc" launch --dry-run --target version-file "$profile"
 run=$(python3 -c 'import secrets; print(secrets.token_hex(8))')
-(set -o noclobber; printf 'owner-lua-seam-v1 %s\n' "$run" > "$home/run.private")
+(set -o noclobber; printf 'owner-lua-seam-r2 %s\n' "$run" > "$home/run.private")
 printf '%s\n' 'STAGE one_private_xvfb_owner_lua_seam'
 if env -i HOME="$home" PATH="$PATH" JAVA_HOME="$JAVA_HOME" LANG=C.UTF-8 GITHUB_ACTIONS=true CI=true \
-  RUNNER_TEMP="$RUNNER_TEMP" CRAFTAI_OWNER_LUA_SEAM_GATE=review-single-world-v1 \
+  RUNNER_TEMP="$RUNNER_TEMP" CRAFTAI_OWNER_LUA_SEAM_GATE=review-single-world-diag-r2 \
   timeout --kill-after=15s 350s xvfb-run -a -s "-screen 0 960x600x24 +extension GLX +render -noreset -nolisten tcp" \
   python3 -B "$qa/run_review_display.py" "$home" "$profile" "$hmc_java" "$run" \
   >"$home/owner-seam-display.private" 2>&1; then
   python3 -B "$qa/verify_save.py" "$game" "$run"
 else
+  python3 -B "$qa/seam_diag.py" "$home/owner-seam-display.private"
   printf '%s\n' 'FAIL owner_lua_seam_review' >&2
   exit 1
 fi
