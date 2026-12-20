@@ -22,6 +22,14 @@ public final class CombinedAdapterLuaTest {
                     PowahOrbApi.unavailable("adapter_unavailable")),
             new Expect("workshop.pneumatic.pressure_recipe", new PneumaticPressureApi.Query("pneumaticcraft:test"),
                     PneumaticPressureApi.unavailable("wrong_recipe_type")),
+            new Expect("workshop.ars.apparatus_recipe", new ArsApparatusApi.ArsApparatusQuery("ars_nouveau:test_case"),
+                    ArsApparatusApi.unavailable("unsupported_recipe")),
+            new Expect("workshop.bees.hive_recipe", new ProductiveBeesHiveApi.BeesHiveQuery("productivebees:withered"),
+                    ProductiveBeesHiveApi.unavailable("missing_recipe")),
+            new Expect("workshop.industrial.fluid_laser_recipe", new IndustrialFluidLaserApi.IndustrialFluidLaserQuery("industrialforegoing:test_case"),
+                    IndustrialFluidLaserApi.withheld("wrong_recipe_type")),
+            new Expect("workshop.occultism.ritual_recipe", new OccultismRitualApi.OccultismRecipeQuery("occultism:test_case"),
+                    OccultismRitualApi.unavailable("mod_unavailable")),
             new Expect("workshop.bag.gap", new OwnBagApi.GapRequest("minecraft:iron_ingot", 8),
                     OwnBagApi.gapFrom(new OwnBagApi.BagResult("observed", 3, 37), 8)),
         };
@@ -36,6 +44,10 @@ public final class CombinedAdapterLuaTest {
             assert(w.status == 'adapter_unavailable' and w.remaining_fe == -1 and #w.slots == 0)
             local p = workshop.pneumatic.pressure_recipe('pneumaticcraft:test')
             assert(p.status == 'wrong_recipe_type' and p.required_bar == -1)
+            assert(workshop.ars.apparatus_recipe('ars_nouveau:test_case').status == 'unsupported_recipe')
+            assert(workshop.bees.hive_recipe('productivebees:withered').status == 'missing_recipe')
+            assert(workshop.industrial.fluid_laser_recipe('industrialforegoing:test_case').status == 'wrong_recipe_type')
+            assert(workshop.occultism.ritual_recipe('occultism:test_case').status == 'mod_unavailable')
             local b = workshop.bag.gap('minecraft:iron_ingot',8)
             assert(b.status == 'observed' and b.shortfall == 5)
             return 'combined'
@@ -58,6 +70,6 @@ public final class CombinedAdapterLuaTest {
         } finally {
             script.close();
         }
-        System.out.println("PASS one native Lua VM/catalog dispatched five adapters and legacy bag without cross-talk; fixtures only");
+        System.out.println("PASS one native Lua VM/catalog dispatched nine adapters and legacy bag without cross-talk; fixtures only");
     }
 }

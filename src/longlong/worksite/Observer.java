@@ -58,6 +58,10 @@ public final class Observer {
 
     public Observer() {
         NumenPlugins.register("workshop", numen -> {
+            numen.api("ars", "Read current Ars apparatus recipes.", ArsApparatusApi.class);
+            numen.api("bees", "Read current native advanced beehive recipe declarations.", ProductiveBeesHiveApi.class);
+            numen.api("industrial", "Read effective Industrial Foregoing fluid laser recipes and conditions.", IndustrialFluidLaserApi.class);
+            numen.api("occultism", "Read current Occultism ritual declarations without performing them.", OccultismRitualApi.class);
             numen.api("pneumatic", "Read exact effective PneumaticCraft pressure chamber recipes.", PneumaticPressureApi.class);
             numen.api("powah", "Read an authorized local Powah Energizing Orb.", PowahOrbApi.class);
             numen.api("atm", "Read stock ATM10 alloy variants in your own bag.", AtmAlloyApi.class);

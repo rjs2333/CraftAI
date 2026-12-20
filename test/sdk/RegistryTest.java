@@ -12,10 +12,13 @@ public final class RegistryTest {
         assert Observer.class.getAnnotation(Mod.class).value().equals("longlong_worksite_observer");
         new Observer();
         var names = ApiRegistry.functions().stream().map(f -> f.fullName()).toList();
-        assert names.equals(List.of("workshop.atm.awakened_alloy", "workshop.bag.gap", "workshop.bag.lookup", "workshop.bag.verify",
-                "workshop.cooperation.roles", "workshop.learning.advice", "workshop.learning.begin", "workshop.learning.check",
-                "workshop.learning.forget", "workshop.ledger.search", "workshop.mekanism.crystallizing", "workshop.pneumatic.pressure_recipe",
-                "workshop.powah.orb", "workshop.runic.altar", "workshop.survey.inspect")) : names;
+        assert names.equals(List.of("workshop.ars.apparatus_recipe", "workshop.atm.awakened_alloy", "workshop.bag.gap",
+                "workshop.bag.lookup", "workshop.bag.verify", "workshop.bees.hive_recipe",
+                "workshop.cooperation.roles", "workshop.industrial.fluid_laser_recipe", "workshop.learning.advice",
+                "workshop.learning.begin", "workshop.learning.check", "workshop.learning.forget",
+                "workshop.ledger.search", "workshop.mekanism.crystallizing", "workshop.occultism.ritual_recipe",
+                "workshop.pneumatic.pressure_recipe", "workshop.powah.orb", "workshop.runic.altar",
+                "workshop.survey.inspect")) : names;
         var gap = ApiRegistry.function("workshop.bag.gap");
         var target = new OwnBagApi.GapRequest("minecraft:iron_ingot", 32);
         assert gap.decode(gap.encode(target)).equals(target) && gap.params().size() == 2;

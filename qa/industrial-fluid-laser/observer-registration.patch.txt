@@ -1,0 +1,10 @@
+--- a/src/longlong/worksite/Observer.java
++++ b/src/longlong/worksite/Observer.java
+@@ -63,6 +63,7 @@
+             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
+             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
+             numen.api("cooperation", "Read the local division of labour.", CooperationApi.class);
++            numen.api("industrial", "Read effective Industrial Foregoing fluid laser recipes and conditions.", IndustrialFluidLaserApi.class);
+         });
+     }
+     public record Observation(@Doc("observed, partial, or scope_unavailable; never a claim about all worksite stock") String status,
