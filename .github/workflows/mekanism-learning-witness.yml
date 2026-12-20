@@ -1,0 +1,28 @@
+name: Mekanism learning witness (.267)
+on:
+  push:
+    branches: [feature/learning-evidence]
+    paths:
+      - '.github/workflows/mekanism-learning-witness.yml'
+      - 'qa/mekanism/**'
+permissions:
+  contents: read
+concurrency:
+  group: mekanism-learning-witness-267
+  cancel-in-progress: false
+jobs:
+  normal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Prepare software graphics
+        shell: bash
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: Run pinned disposable no-key evidence suite
+        shell: bash
+        run: CRAFTAI_LIVE_MODE=suite bash qa/mekanism/run-ci-normal.sh
