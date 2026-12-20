@@ -4,8 +4,8 @@ set -euo pipefail
 umask 077
 test "${GITHUB_ACTIONS:-}" = true
 test "${GITHUB_REPOSITORY:-}" = rjs2333/CraftAI
-test "${GITHUB_REF:-}" = refs/heads/feature/atm-awakened-alloy-live
-test "${CRAFTAI_AWAKENED_LUA:-}" = explicit-awakened-alloy-cases
+test "${GITHUB_REF:-}" = refs/heads/feature/atm-awakened-alloy-live-diagnostics
+test "${CRAFTAI_AWAKENED_LUA:-}" = explicit-awakened-alloy-diagnostics-v1
 test -n "${RUNNER_TEMP:-}"
 test -x "${JAVA_HOME_21_X64:?missing Java 21}/bin/java"
 test -x "${JAVA_HOME_25_X64:?missing Java 25}/bin/java"
@@ -107,13 +107,23 @@ quiet_step native_witness_compilation python3 -B qa/awakened-alloy/build.py "$in
 test ! -e "$game/saves"
 test ! -e "$game/servers.dat"
 
-# Route matches upstream MC-Runtime-Test's Xvfb launch, but targets the pinned version file.
-# No player credentials, account edits, server address, public port or hosted action token is used.
-if timeout 5m xvfb-run -a -s "-screen 0 960x600x24 +extension GLX +render -noreset"   "$hmc_java" -Dhmc.xvfb.check=true -jar "$hmc" launch --offline   --target version-file --jvm "-Djava.awt.headless=true -Dcraftai.live.game=$game -Dcraftai.live.run=$run -Xmx3G"   "$profile" > "$home/client-console.log" 2>&1; then
+# Match the native .267 read-bridge job that closed normally, including its child environment.
+# No handoff of runner/connector auth, git config, provider variables or other ambient input to the launcher.
+jvm="-Djava.awt.headless=true -Dcraftai.live.game=$game -Dcraftai.live.run=$run -Dcraftai.live.mode=awakened_alloy_read -Dcraftai.live.alloy.trace=true -Xmx3G"
+launch_env=(env -i HOME="$home" PATH="$PATH" JAVA_HOME="$JAVA_HOME" HMC_FILES_LOCATION="$HMC_FILES_LOCATION"
+            LIBGL_ALWAYS_SOFTWARE=1 LANG=C.UTF-8 "GITHUB_ACTIONS=$GITHUB_ACTIONS")
+[[ ! -v CI ]] || launch_env+=("CI=$CI")
+printf 'awakened-alloy phase=launcher_started\n'
+if "${launch_env[@]}" timeout 5m xvfb-run -a -s "-screen 0 960x600x24 +extension GLX +render -noreset" \
+   "$hmc_java" -Dhmc.xvfb.check=true -jar "$hmc" launch --offline --target version-file \
+   --jvm "$jvm" "$profile" > "$home/client-console.log" 2>&1; then
+  python3 -B qa/awakened-alloy/startup_diagnostics.py "$home/client-console.log" --outcome closed
   python3 -B qa/awakened-alloy/verify.py "$game" "$run"
 else
   status=$?
-  printf 'Exact fixture client did not close normally (exit %s); no result credited.\n' "$status" >&2
-  python3 -B qa/awakened-alloy/verify.py "$game" "$run" --diagnose || true
+  if [[ "$status" == 124 ]]; then outcome=timeout; else outcome=launcher_failed; fi
+  python3 -B qa/awakened-alloy/startup_diagnostics.py "$home/client-console.log" --outcome "$outcome" >&2
+  python3 -B qa/awakened-alloy/verify.py "$game" "$run" --diagnose >&2 || true
+  printf 'FAIL exact_client_did_not_close\n' >&2
   exit "$status"
 fi

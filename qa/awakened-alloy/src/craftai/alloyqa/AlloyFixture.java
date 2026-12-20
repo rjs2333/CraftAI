@@ -66,7 +66,9 @@ public final class AlloyFixture {
 
     private volatile boolean entered;
     private volatile boolean close;
-    private boolean stopping;
+    private boolean stopping, firstClientTick, firstServerTick;
+    private static final String MODE = "awakened_alloy_read";
+    private final String mode = System.getProperty("craftai.live.mode", "");
     private Path game;
     private Path evidence;
     private NumenPlayer body;
@@ -84,23 +86,44 @@ public final class AlloyFixture {
     private volatile String phase = "startup";
 
     public AlloyFixture() {
-        if (run.matches("[a-f0-9]{16}") && !location.isEmpty()) {
-            NeoForge.EVENT_BUS.addListener(this::onClientTick);
-            NeoForge.EVENT_BUS.addListener(this::onServerTick);
+        marker("fixture_entry");
+        if (!run.matches("[a-f0-9]{16}") || location.isEmpty() || !MODE.equals(mode)
+                || !Boolean.getBoolean("craftai.live.alloy.trace")) {
+            marker("entry_rejected");
+            throw new IllegalStateException("fixture_launch_flags_missing");
         }
+        marker("entry_accepted");
+        NeoForge.EVENT_BUS.addListener(this::onClientTick);
+        NeoForge.EVENT_BUS.addListener(this::onServerTick);
+    }
+
+    // Only fixed literals or tested enum-derived stages. Never include paths, user data or error text.
+    private static void marker(String stage) {
+        System.out.println("CRAFTAI_ALLOY_BRIDGE_V1 " + stage);
+        System.out.flush();
+    }
+
+    private static void caseMarker(Case example, String stage) {
+        marker(example.name().toLowerCase(java.util.Locale.ROOT) + "_" + stage);
     }
 
     private void onClientTick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
+        if (!firstClientTick) {
+            firstClientTick = true;
+            marker("first_client_tick");
+        }
         if (close) {
             if (!stopping) {
                 stopping = true;
+                marker("shutdown_requested");
                 mc.stop();
             }
             return;
         }
         try {
             if (!entered && mc.screen instanceof TitleScreen) {
+                marker("title_reached");
                 game = Path.of(location);
                 need(game.isAbsolute() && game.equals(game.toRealPath())
                         && game.equals(mc.gameDirectory.toPath().toRealPath()), "wrong_game_directory");
@@ -119,8 +142,10 @@ public final class AlloyFixture {
                 log("launch", Map.of("run", run, "world", worldName, "version", "21.1.267",
                         "profiles", "original_atm_8_7_single_awakening_recipe", "models", 0));
                 entered = true;
+                marker("world_requested");
                 mc.createWorldOpenFlows().createFreshLevel(worldName, settings, new WorldOptions(291217L, false, false),
-                        WorldPresets::createNormalWorldDimensions, mc.screen);
+                        access -> access.registryOrThrow(Registries.WORLD_PRESET)
+                                .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
             }
             var pending = task;
             if (pending != null && pending != dispatched && ClientNumenLookup.resolve(pending.body) != null) {
@@ -180,6 +205,7 @@ public final class AlloyFixture {
                         && receipt != null && returned == null && task == p, "unsettled_lua_receipt");
                 log("tool", Map.of("case", p.example.name(), "id", p.id(), "api", API, "calls", calls,
                         "receipt", receipt, "actual_program", true));
+                caseMarker(p.example, "lua_settled");
                 returned = receipt;
             }
         });
@@ -187,6 +213,10 @@ public final class AlloyFixture {
 
     private void onServerTick(ServerTickEvent.Post event) {
         if (!entered || close || !(event.getServer() instanceof IntegratedServer server)) return;
+        if (!firstServerTick) {
+            firstServerTick = true;
+            marker("first_integrated_tick");
+        }
         try {
             var world = server.getWorldPath(LevelResource.ROOT).normalize();
             need(world.equals(game.resolve("saves").resolve(worldName)) && !server.isPublished()
@@ -200,14 +230,18 @@ public final class AlloyFixture {
             if (owner.serverLevel() != level || !level.hasChunkAt(owner.blockPosition())) return;
             long tick = level.getGameTime();
             if (body == null) {
+                marker("owner_visible");
                 phase = "recipe";
+                marker("recipe_lookup_started");
                 product = recipeStack(level);
+                marker("native_product_ready");
                 ordinary = new ItemStack(product.getItem());
                 body = Companions.summon(server, owner.getUUID(), "AwakenedAlloyLuaQA", level, owner.position());
                 need(body != null && body.gameMode.getGameModeForPlayer() == GameType.SURVIVAL, "wrong_test_companion");
                 lease = world.resolve("serverconfig/worksite-observer.json");
                 Files.createDirectories(lease.getParent());
                 need(!Files.exists(lease), "existing_observer_policy");
+                marker("companion_ready");
             }
             need(body.isAlive() && body.serverLevel() == level, "fixture_body_changed");
             if (task == null) {
@@ -223,6 +257,7 @@ public final class AlloyFixture {
                 var armed = new Task(example, body.getUUID(), tick);
                 log("armed", Map.of("case", example.name(), "id", armed.id(), "tick", tick,
                         "permission", example != Case.DENIED, "native_slots", nativeCounts(), "body", body.getUUID().toString()));
+                caseMarker(example, "armed");
                 task = armed;
                 return;
             }
@@ -247,13 +282,16 @@ public final class AlloyFixture {
             }
             log("checked", Map.of("case", pending.example.name(), "id", pending.id(), "tick", tick,
                     "native_slots", nativeCounts(), "bag_unchanged", true, "no_history", true));
+            caseMarker(pending.example, "verified");
             completed++;
             returned = null;
             task = null;
             if (completed == 3) {
                 phase = "save";
+                marker("save_started");
                 server.saveEverything(true, true, true);
                 log("saved", Map.of("world", worldName, "cases", completed, "models", 0, "body", body.getUUID().toString()));
+                marker("save_recorded");
                 close = true;
             }
         } catch (Throwable error) { fail(error.getMessage()); }
@@ -342,6 +380,7 @@ public final class AlloyFixture {
 
     private synchronized void fail(String reason) {
         if (close) return;
+        marker("fixture_rejected");
         if (evidence != null) {
             String safe = reason != null && reason.matches("[a-z_]{1,85}") ? reason : "unclassified_game_error";
             try { log("failed", Map.of("phase", phase, "reason", safe)); }
