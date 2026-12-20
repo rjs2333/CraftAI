@@ -21,7 +21,7 @@ VALIDATOR_FILES={
 }
 
 
-def run(snapshot, reviewed_validator):
+def run(snapshot, reviewed_validator, automatic=False):
     with snapshot.open("rb") as handle:
         raw=handle.read(8193)
     if len(raw)>8192 or sha256(raw).hexdigest()!=SNAPSHOT:
@@ -41,20 +41,22 @@ def run(snapshot, reviewed_validator):
     assert routes[0]==routes[1] and routes[0]["recipe_id"]==routes[2]["recipe_id"]
     assert routes[0]["input_id"]!=routes[2]["input_id"]
     args=[str(r[key]) for r in (routes[0],routes[2]) for key in ("recipe_id","input_id","consume","output","yield")]
+    name="AutomaticEnrichmentLocatorTest" if automatic else "EnrichmentLocatorTest"
     with TemporaryDirectory(prefix="enrichment-locator-") as d:
         subprocess.run(["java","--module","jdk.compiler/com.sun.tools.javac.Main","-source","21","-target","21","-proc:none","-d",d,
                         str(ROOT/"src/longlong/learning/EnrichmentLocator.java"),
-                        str(ROOT/"test/EnrichmentLocatorTest.java")],check=True)
-        subprocess.run(["java","-ea","-cp",d,"EnrichmentLocatorTest",*args],check=True)
+                        str(ROOT/"test"/f"{name}.java")],check=True)
+        subprocess.run(["java","-ea","-cp",d,name,*args],check=True)
     print(json.dumps({"source":"already_closed_native_recipe_projection_with_offline_port_and_scripted_choices",
                       "source_run":int(SOURCE["run"]),"model_requests":0,"new_game_starts":0,
                       "native_history_verified":True,"live_product_bridge_verified":False,
-                      "program_auto_registered":False,"autonomous_model_migration_tested":False}))
+                      "program_auto_registered_in_offline_controller":automatic,"autonomous_model_migration_tested":False}))
 
 
 if __name__=="__main__":
     cli=ArgumentParser()
     cli.add_argument("snapshot",type=Path)
     cli.add_argument("reviewed_validator",type=Path)
+    cli.add_argument("--automatic",action="store_true")
     args=cli.parse_args()
-    run(args.snapshot,args.reviewed_validator)
+    run(args.snapshot,args.reviewed_validator,args.automatic)

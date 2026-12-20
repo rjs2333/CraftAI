@@ -80,6 +80,8 @@ public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bri
 
     public Scope scope() { return scope; }
     public EnrichmentLocator.Session session() { return book.session(scope,this); }
+    /** Optional local-host workflow only. No public MineAI/Lua endpoint is registered here. */
+    public EnrichmentLocator.Session automaticSession() { return book.automaticSession(scope,this); }
     public long samples() { requireThread(); return samples; }
     public Provenance provenance() { requireThread(); return provenance; }
 

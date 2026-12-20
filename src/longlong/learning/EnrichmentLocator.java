@@ -79,7 +79,9 @@ public final class EnrichmentLocator {
     public static final class Store {
         private final Map<Scope,Window> windows = new HashMap<>();
         private final Thread thread = Thread.currentThread();
-        public Session session(Scope scope, Bridge bridge) { return new Session(this,scope,bridge); }
+        public Session session(Scope scope, Bridge bridge) { return new Session(this,scope,bridge,false); }
+        /** Trusted local host opt-in, not chosen by a model. A successful direct read remembers only its placement. */
+        public Session automaticSession(Scope scope, Bridge bridge) { return new Session(this,scope,bridge,true); }
         private boolean here() { return Thread.currentThread()==thread; }
         private Window window(Scope scope) {
             var known=windows.get(scope);
@@ -94,12 +96,14 @@ public final class EnrichmentLocator {
         private final Store store;
         private final Scope scope;
         private final Bridge bridge;
+        private final boolean automatic;
         private Pending pending;
         private long revision=-1;
-        private Session(Store store, Scope scope, Bridge bridge) {
+        private Session(Store store, Scope scope, Bridge bridge,boolean automatic) {
             this.store=store;
             this.scope=Objects.requireNonNull(scope);
             this.bridge=Objects.requireNonNull(bridge);
+            this.automatic=automatic;
         }
 
         public Reply read(Point at) {
@@ -111,7 +115,7 @@ public final class EnrichmentLocator {
         public Reply recall() { return search(null); }
 
         public Reply remember(UUID ticket) {
-            if (!store.here()) return Reply.with(Status.NOT_AVAILABLE);
+            if (automatic || !store.here()) return Reply.with(Status.NOT_AVAILABLE);
             try {
                 var liveAccess=authorized();
                 if (liveAccess==null) return Reply.with(Status.NOT_AVAILABLE);
@@ -160,7 +164,13 @@ public final class EnrichmentLocator {
                 if (!current.powered || !current.outputClear || current.available<current.route.consume)
                     return Reply.with(Status.NO_VIABLE_ROUTE);
                 var ticket=UUID.randomUUID();
-                pending=new Pending(ticket,w.epoch,site);
+                if (automatic) {
+                    // Reuse this operation's freshly authorized read. No second tool or native callback.
+                    // A recalled or failed read does not replace the locator; never retain the returned route.
+                    if (explicit!=null) w.locator=site.placement;
+                } else {
+                    pending=new Pending(ticket,w.epoch,site);
+                }
                 return new Reply(Status.READ_CURRENT,current.route,ticket);
             } catch (RuntimeException absent) {
                 return Reply.with(Status.NOT_AVAILABLE);
