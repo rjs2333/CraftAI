@@ -93,8 +93,28 @@ test ! -e "$game/servers.dat"
 
 # Route matches upstream MC-Runtime-Test's Xvfb launch, but targets the pinned version file.
 # No player credentials, account edits, server address, public port or hosted action token is used.
-if timeout 5m xvfb-run -a -s "-screen 0 960x600x24 +extension GLX +render -noreset"   "$hmc_java" -Dhmc.xvfb.check=true -jar "$hmc" launch --offline   --target version-file --jvm "-Djava.awt.headless=true -Dcraftai.live.game=$game -Dcraftai.live.run=$run -Xmx3G"   "$profile" > "$home/client-console.log" 2>&1; then
-  python3 -B qa/bag-gap/verify.py "$game" "$run"
+jvm="-Djava.awt.headless=true -Dcraftai.live.game=$game -Dcraftai.live.run=$run -Xmx3G"
+verify=()
+if [[ -n "${BOUND_CALL_FILE:-}" ]]; then
+  [[ "$BOUND_CALL_FILE" = /* && "$BOUND_CALL_FILE" != *[[:space:]]* ]]
+  [[ "${BOUND_CALL_SHA:-}" =~ ^[0-9a-f]{64}$ && "${BOUND_CALL_ID:-}" =~ ^mockcall_[0-9a-f]{24}$ ]]
+  [[ "${GITHUB_RUN_ID:-}" =~ ^[1-9][0-9]{0,19}$ && "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
+  [[ "$GITHUB_REPOSITORY" == rjs2333/CraftAI || "$GITHUB_REPOSITORY" == rjs2333/CraftAI-Test-Lab ]]
+  test -n "${NATIVE_GAME_RESULT_FILE:-}"
+  jvm+=" -Dcraftai.bag.callFile=$BOUND_CALL_FILE -Dcraftai.bag.callDigest=$BOUND_CALL_SHA"
+  jvm+=" -Dcraftai.bag.workflowRun=$GITHUB_RUN_ID -Dcraftai.bag.workflowCommit=$GITHUB_SHA"
+  jvm+=" -Dcraftai.bag.workflowRepo=$GITHUB_REPOSITORY"
+  verify+=(--call-id "$BOUND_CALL_ID" --tool-sha "$BOUND_CALL_SHA" --workflow-run "$GITHUB_RUN_ID")
+fi
+if timeout 5m xvfb-run -a -s "-screen 0 960x600x24 +extension GLX +render -noreset" \
+  "$hmc_java" -Dhmc.xvfb.check=true -jar "$hmc" launch --offline --target version-file --jvm "$jvm" \
+  "$profile" > "$home/client-console.log" 2>&1; then
+  if (("${#verify[@]}" == 0)); then
+    python3 -B qa/bag-gap/verify.py "$game" "$run"
+  else
+    # Container responds only with a verified, bounded summary. No raw receipt/artifact upload.
+    (set -o noclobber; python3 -B qa/bag-gap/verify.py "$game" "$run" "${verify[@]}" > "$NATIVE_GAME_RESULT_FILE")
+  fi
 else
   status=$?
   printf 'Exact fixture client did not close normally (exit %s); no result credited.\n' "$status" >&2

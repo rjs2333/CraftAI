@@ -51,6 +51,7 @@ public final class BagGapFixture {
     private boolean stopping;
     private Path game;
     private Path receipts;
+    private BoundCall bound;
     private NumenPlayer body;
     private volatile UUID ready;
     private volatile BlindModel.Observed returned;
@@ -95,6 +96,7 @@ public final class BagGapFixture {
                     }
                 }
                 receipts = Files.createFile(game.resolve("craftai-bag-gap.jsonl"));
+                bound = BoundCall.read();
                 log("launch", Map.of("run", run, "world", worldName, "version", "21.1.267"));
                 var settings = new LevelSettings(worldName, GameType.SURVIVAL, false, Difficulty.PEACEFUL,
                         false, new GameRules(), WorldDataConfiguration.DEFAULT);
@@ -109,15 +111,25 @@ public final class BagGapFixture {
                 need(System.currentTimeMillis() - clientStarts < 25_000, "loop_time_bound");
                 dispatcher.tick();
                 loop.tick();
+                if (bound != null && standin.result() != null) {
+                    need(standin.calls() == 2 && toolsStarted == 1 && toolsFinished == 1
+                            && apiCalls == 1 && !finalUsed, "cross_job_capture_incomplete_or_answered");
+                    log("captured_for_other_runner", Map.of("id", bound.id(), "tool_sha256", bound.digest(),
+                            "workflow_run", bound.workflowRun(), "receipt", standin.result(),
+                            "exact_api_calls", apiCalls, "real_model_calls", 0, "local_followup_answer", false));
+                    returned = standin.result();
+                }
             }
         } catch (Throwable error) {
             fail("client", error);
         }
     }
 
+    private String callId() { return bound == null ? BlindModel.CALL_ID : bound.id(); }
+
     private void startBlindLoop(UUID id) throws Exception {
         var transcript = new ConvoState();
-        standin = new BlindModel(transcript);
+        standin = new BlindModel(transcript, callId(), bound != null);
         dispatcher = new ToolDispatcher(id, () -> ClientNumenLookup.resolve(id),
                 (name, ignored) -> fail("unexpected_cut", new IllegalStateException("cut")));
         loop = new AgentLoop("bag-gap-real-dispatch", standin, dispatcher, transcript,
@@ -136,6 +148,8 @@ public final class BagGapFixture {
         loop.subscribe(this::loopEvent);
         clientStarts = System.currentTimeMillis();
         log("blind_prompt", Map.of("target", BlindModel.TARGET, "started_without_tool_reply", true));
+        if (bound != null) log("bound_first_job", Map.of("id", bound.id(), "tool_sha256", bound.digest(),
+                "workflow_run", bound.workflowRun(), "exact_read_only_tool", EXACT_API));
         loop.push(List.of(new EventQueue.Entry("query", BlindModel.PROMPT, clientStarts, true)));
     }
 
@@ -143,24 +157,25 @@ public final class BagGapFixture {
         try {
             if (event instanceof LoopEvent.ToolStarted tool) {
                 toolsStarted++;
-                need(toolsStarted == 1 && tool.call().id().equals(BlindModel.CALL_ID), "unexpected_tool_start");
-                log("tool_started", Map.of("id", BlindModel.CALL_ID, "actual_client_dispatch", true));
+                need(toolsStarted == 1 && tool.call().id().equals(callId()), "unexpected_tool_start");
+                log("tool_started", Map.of("id", callId(), "actual_client_dispatch", true));
             } else if (event instanceof LoopEvent.ApiCalled api) {
                 apiCalls++;
-                need(apiCalls == 1 && api.program().id().equals(BlindModel.CALL_ID)
+                need(apiCalls == 1 && api.program().id().equals(callId())
                         && EXACT_API.equals(api.called().function()), "wrong_real_api_call");
-                log("tool_api", Map.of("id", BlindModel.CALL_ID, "api", EXACT_API, "from_native_program", true));
+                log("tool_api", Map.of("id", callId(), "api", EXACT_API, "from_native_program", true));
             } else if (event instanceof LoopEvent.ToolFinished tool) {
                 toolsFinished++;
-                need(toolsFinished == 1 && tool.call().id().equals(BlindModel.CALL_ID), "unexpected_tool_finish");
-                log("tool_finished", Map.of("id", BlindModel.CALL_ID, "actual_client_receipt", true));
+                need(toolsFinished == 1 && tool.call().id().equals(callId()), "unexpected_tool_finish");
+                log("tool_finished", Map.of("id", callId(), "actual_client_receipt", true));
             } else if (event instanceof LoopEvent.AssistantMessage answer && !answer.turn().hasToolCalls()) {
+                need(bound == null, "cross_job_middle_must_not_answer");
                 var observed = standin.result();
                 need(observed != null && standin.calls() == 2 && toolsStarted == 1 && toolsFinished == 1
                         && answer.turn().content().equals("Need " + observed.shortfall() + " more iron ingots."),
                         "substitute_second_turn_did_not_use_tool_result");
                 log("substitute_used", Map.of("requests", standin.calls(), "programs", toolsStarted,
-                        "exact_api_calls", apiCalls, "receipt", observed, "id", BlindModel.CALL_ID,
+                        "exact_api_calls", apiCalls, "receipt", observed, "id", callId(),
                         "real_model_calls", 0, "model_answer", answer.turn().content()));
                 finalUsed = true;
             } else if (event instanceof LoopEvent.RunEnded) {

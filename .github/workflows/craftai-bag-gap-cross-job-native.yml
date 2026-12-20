@@ -1,0 +1,96 @@
+name: CraftAI bag-gap three-runner native middle (mock models)
+on:
+  push:
+    branches: [feature/bag-gap-cross-job-native]
+    paths:
+      - '.github/workflows/craftai-bag-gap-cross-job-native.yml'
+      - 'qa/bag-gap-cross-job/**'
+      - 'qa/bag-gap/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: craftai-bag-gap-cross-job-native
+  cancel-in-progress: false
+
+jobs:
+  first:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tool_sha: ${{ steps.first.outputs.object_sha }}
+      runner_mark: ${{ steps.first.outputs.runner_mark }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Mock primary issues one exact read-only tool call
+        id: first
+        run: bash qa/bag-gap-cross-job/stage-ci.sh issue
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-middle-tool-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-tool-out/call.json
+          retention-days: 1
+          if-no-files-found: error
+
+  middle:
+    if: github.run_attempt == 1
+    needs: first
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      receipt_sha: ${{ steps.middle.outputs.object_sha }}
+      runner_mark: ${{ steps.middle.outputs.runner_mark }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-middle-tool-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-tool-in
+      - name: Prepare software-only graphics before the keyless game
+        shell: bash
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: The isolated .267 game consumes the bound call and seals a real receipt
+        id: middle
+        env:
+          TOOL_SHA: ${{ needs.first.outputs.tool_sha }}
+          FIRST_RUNNER_HASH: ${{ needs.first.outputs.runner_mark }}
+        run: bash qa/bag-gap-cross-job/stage-native-ci.sh native-game
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-middle-receipt-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-receipt-out/receipt.json
+          retention-days: 1
+          if-no-files-found: error
+
+  last:
+    if: github.run_attempt == 1
+    needs: [first, middle]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-middle-tool-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-tool-in
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-middle-receipt-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-receipt-in
+      - name: Mock primary uses the exact real game receipt
+        env:
+          TOOL_SHA: ${{ needs.first.outputs.tool_sha }}
+          RECEIPT_SHA: ${{ needs.middle.outputs.receipt_sha }}
+          FIRST_RUNNER_HASH: ${{ needs.first.outputs.runner_mark }}
+          MIDDLE_RUNNER_HASH: ${{ needs.middle.outputs.runner_mark }}
+        run: bash qa/bag-gap-cross-job/stage-native-ci.sh consume-native

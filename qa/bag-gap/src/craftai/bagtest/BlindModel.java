@@ -29,10 +29,17 @@ final class BlindModel implements ModelPort {
             "BAG_GAP_OBS\\|observed\\|(\\d+)\\|(\\d+)\\|(\\d+)\\|(\\d+)");
     record Observed(int quantity, int target, int shortfall, long tick) {}
     private final ConvoState transcript;
+    private final String callId;
+    private final boolean captureOnly;
     private int calls;
     private Observed result;
 
-    BlindModel(ConvoState transcript) { this.transcript = transcript; }
+    BlindModel(ConvoState transcript) { this(transcript, CALL_ID, false); }
+    BlindModel(ConvoState transcript, String callId, boolean captureOnly) {
+        this.transcript = transcript;
+        this.callId = callId;
+        this.captureOnly = captureOnly;
+    }
     int calls() { return calls; }
     Observed result() { return result; }
 
@@ -58,14 +65,14 @@ final class BlindModel implements ModelPort {
                         && user.content().contains(PROMPT))) {
                 throw new IllegalStateException("first request already had stock evidence or lacked the task");
             }
-            var invocation = new LlmToolCall(CALL_ID, new ScriptTool().name(), ScriptTool.args(LUA).toString());
+            var invocation = new LlmToolCall(callId, new ScriptTool().name(), ScriptTool.args(LUA).toString());
             done.accept(new ModelOutcome.Answered(new AssistantTurn("", List.of(invocation), null), Usage.ZERO));
             return;
         }
         if (turn != 2) throw new IllegalStateException("more than two substitute-model requests");
         var answers = request.messages().stream().filter(m -> m instanceof ConvoState.Msg.Tool)
                 .map(m -> (ConvoState.Msg.Tool) m).toList();
-        if (answers.size() != 1 || !answers.getFirst().toolCallId().equals(CALL_ID)) {
+        if (answers.size() != 1 || !answers.getFirst().toolCallId().equals(callId)) {
             throw new IllegalStateException("next request did not carry exactly the original tool reply");
         }
         var match = RECEIPT.matcher(answers.getFirst().content());
@@ -76,6 +83,9 @@ final class BlindModel implements ModelPort {
                 || result.shortfall != Math.max(0, result.target - result.quantity) || result.tick < 0) {
             throw new IllegalStateException("second turn received an ambiguous or impossible observation");
         }
+        // Split mode is stopped by the fixture at this captured boundary. Never issue or fabricate
+        // the second model response here; a third runner will consume the sealed receipt.
+        if (captureOnly) return;
         done.accept(new ModelOutcome.Answered(
                 new AssistantTurn("Need " + result.shortfall + " more iron ingots.", List.of(), null), Usage.ZERO));
     }
