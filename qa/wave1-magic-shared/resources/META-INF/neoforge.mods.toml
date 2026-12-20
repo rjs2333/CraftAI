@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="LGPL-3.0-only"
+[[mods]]
+modId="craftai_wave_shared_witness"
+version="0.0.1"
+displayName="CraftAI Two-Adapter Shared Lua Witness"
+description="Disposable one-world observation fixture; not a product mod."
