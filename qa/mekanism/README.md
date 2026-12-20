@@ -8,6 +8,6 @@
 
 ## 一次 GitHub CI 正常样本
 
-GitHub-hosted Ubuntu，Java 21 和 25、Xvfb/xauth、Mesa llvmpipe。请把 bash qa/mekanism/run-ci-normal.sh 放在授权的 CI 作业里；仓库本身没有新增自动触发器。脚本使用 HeadlessMC 上游发行版的 CI 模式，明确安装 NeoForge 21.1.267 并用已装 version-file，不把默认选中的 .268 当作测试通过。启动前每个 CraftAI 编译输入仍按项目原哈希验回；如果 .267 路由与锁定库不能一致，结果是预检被阻塞。测试没有模型 Key，也不为本机离线游戏、多人服务器或正式档提供入口。
+GitHub-hosted Ubuntu，Java 21 和 25、Xvfb/xauth、Mesa llvmpipe。请把 bash qa/mekanism/run-ci-normal.sh 放在授权的 CI 作业里；仓库本身没有新增自动触发器。脚本使用 HeadlessMC 上游发行版的 CI 模式，下载 Mojang 1.21.1 基础文件，经官方 Maven 上的固定 NeoForge 21.1.267 安装器安装，再用已装的 version-file，不把默认选中的 .268 当作测试通过。不使用第一次 CI 无法解析精确构建的 Prism 索引。启动前每个 CraftAI 编译输入仍按项目原哈希验回；如果 .267 路由与锁定库不能一致，结果是预检被阻塞。测试没有模型 Key，也不为本机离线游戏、多人服务器或正式档提供入口。
 
 目前只实现了首个正常样本的夹具和读回。真实改产量、断电、外部搬运的同门禁回放另做。没有新的游戏运行证据之前，编译、旧存档读回、源码回顾或正常单人 smoke 均不算本试件已通过。

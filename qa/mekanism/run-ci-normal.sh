@@ -42,24 +42,43 @@ get "https://github.com/ailiujiarui/MineAI/releases/download/v0.1.4-1.21.1/$mine
 mek=Mekanism-1.21.1-10.7.19.85.jar
 get "https://cdn.modrinth.com/data/Ce6I4WUE/versions/5KzzycBT/$mek" "$game/mods/$mek"   004dbc9f3106f4d192aeaa1ee1190dd16ec9ca8059ed3d093b80034f4c574f43
 
-hmc_java="$JAVA_HOME_25_X64/bin/java"
-timeout 4m "$hmc_java" -jar "$hmc" version install neoforge 1.21.1 21.1.267
-profile=$(python3 - "$mc" <<'PY'
+# HeadlessMc's Prism index did not resolve this exact build. Install the immutable
+# Mojang base and official NeoForge client profile instead, then launch only that file.
+vanilla="$mc/versions/1.21.1"
+mkdir -p "$vanilla"
+get https://piston-meta.mojang.com/v1/packages/467f556e32880aa59b8eb2d209e83d96202cf94a/1.21.1.json \
+  "$vanilla/1.21.1.json" 1f5f480e653e64eef1a7b68641b7c28dbf3b2a7f2884847a9058c21a7919d991
+get https://piston-data.mojang.com/v1/objects/30c73b1c5da787909b2f73340419fdf13b9def88/client.jar \
+  "$vanilla/1.21.1.jar" 499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99
+installer="$home/neoforge-21.1.267-installer.jar"
+get https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-installer.jar \
+  "$installer" 25bbe66e82205abeccdfd23bdac61e6a8e9ff1333885f3c9f31d392a5ec97e60
+# Fresh launcher profile metadata, not an account DB, auth flag or user profile.
+printf '%s\n' '{"profiles":{}}' > "$mc/launcher_profiles.json"
+if ! (cd "$home" && timeout 7m "$JAVA_HOME/bin/java" -jar "$installer" --install-client "$mc") \
+  > "$home/official-install.log" 2>&1; then
+  printf 'Official NeoForge .267 installation failed; no client started.\n' >&2
+  grep -m 4 -E 'UnknownHostException:|Failed to run processor:|Failed to download|There was an error' \
+    "$home/official-install.log" >&2 || true
+  exit 1
+fi
+profile="$mc/versions/neoforge-21.1.267/neoforge-21.1.267.json"
+python3 - "$profile" <<'PY_PROFILE'
 from pathlib import Path
 import json, sys
-versions = Path(sys.argv[1]) / "versions"
-chosen = []
-for p in versions.glob("*/*.json"):
-    if p.is_symlink() or "21.1.267" not in p.stem:
-        continue
-    data = json.loads(p.read_text())
-    if data.get("id") == p.stem and data.get("inheritsFrom") == "1.21.1" and data.get("mainClass"):
-        chosen.append(p)
-if len(chosen) != 1:
-    raise SystemExit("Cannot identify exactly one independently installed .267 client profile")
-print(chosen[0])
-PY
-)
+p = Path(sys.argv[1])
+if not p.is_file() or p.is_symlink():
+    raise SystemExit("Official .267 installer did not create the pinned resolved client profile")
+data = json.loads(p.read_text())
+expected = ["--fml.neoForgeVersion", "21.1.267"]
+game = data.get("arguments", {}).get("game", [])
+if (data.get("id"), data.get("inheritsFrom"), data.get("mainClass")) != (
+    "neoforge-21.1.267", "1.21.1", "cpw.mods.bootstraplauncher.BootstrapLauncher"
+) or not any(game[i:i + 2] == expected for i in range(len(game))):
+    raise SystemExit("Official installer profile does not target client NeoForge .267 / Minecraft 1.21.1")
+print("PASS official .267 client profile metadata")
+PY_PROFILE
+hmc_java="$JAVA_HOME_25_X64/bin/java"
 timeout 8m "$hmc_java" -jar "$hmc" launch --dry-run --target version-file "$profile"
 
 # Use only downloaded runtime JARs matching the existing public CraftAI dependency manifest.
