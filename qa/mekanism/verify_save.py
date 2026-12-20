@@ -153,6 +153,46 @@ def verify(game, run, mode="normal"):
     path = game / "craftai-live.jsonl"
     need(path.is_file() and not path.is_symlink() and path.stat().st_size < 50_000, "missing bounded evidence")
     lines = [json.loads(line, object_pairs_hook=unique_json) for line in path.read_text().splitlines()]
+    unknown = [line["receipt"] for line in lines if line["type"] == "unknown"]
+    if unknown:
+        info = unknown[0]
+        last = lines[-2]["type"] if len(lines) > 1 else "none"
+        case = info.get("case", "unclassified")
+        phase = info.get("phase", "unclassified")
+        cause = info.get("error_type", "unclassified")
+        reason = info.get("reason", "")
+        allow = {
+            "original-body metadata changed", "wrong game path", "wrong NeoForge version",
+            "symlinked saves", "existing save; refuse test", "not the exact unpublished survival world",
+            "unexpected player settings", "no native completion in bounded trial",
+            "wrong staged input", "native insertion refused", "wrong input movement",
+            "power-off trial moved work", "required separate actor transfer not proved",
+            "machine placement failed", "wrong native machine", "recipient has unstaged inventory",
+            "stale material or product before new case", "recipe absent or ambiguous",
+            "current production definition differs from the pinned case",
+            "native recipient rejected delivery", "gate result differs from the expected case",
+            "verified observation did not train clue", "wrong source for native save snapshot",
+            "baseline was not recalled", "could not remove completed baseline product",
+            "fixture recipe reload exceeded its wait bound", "datapack reload had no distinct effective generation",
+            "pre-reload clue was reused", "reconciled new yield did not replace old clue",
+            "fixture actor already guarded", "power cut invalidated recipe",
+            "could not clear the known unprocessed input", "test advanced beyond declared case list",
+            "no single known trial product stack", "exact change datapack not available",
+            "device, companion or recipe generation changed", "exclusive I/O no longer proved",
+            "nested monitor identity differs", "native completion outside expected one-cycle trial",
+            "negative fixture unexpectedly executed a native completion",
+        }
+        status_symbols = {"unclassified", "startup", "transition", "baseline-read", "insertion",
+                          "await-completion", "delivery-or-save", "none", "launch", "case", "recipe",
+                          "before", "insert", "after", "delivery", "decision", "saved", "external_move",
+                          "BASELINE", "CHANGED_YIELD", "UNPOWERED", "FOREIGN_TRANSFER",
+                          "recall_before_reload", "recall_after_reload", "recall_changed_yield", "recall_power_off",
+                          "IllegalStateException", "NoSuchFileException", "FileAlreadyExistsException",
+                          "CompletionException", "IllegalArgumentException", "IOException", "SecurityException",
+                          "NullPointerException", "UnsupportedOperationException", "NoSuchElementException"}
+        safe = [value if value in status_symbols else "unclassified" for value in (case, phase, last, cause)]
+        raise ValueError("fixture unknown: case=%s phase=%s last=%s error=%s" % tuple(safe)
+                         + (f": {reason}" if reason in allow else ""))
     expected_world = "craftai-learning-" + run
     need(lines and lines[0] == {"type":"launch", "receipt":{"version":"21.1.267", "id":run, "world":expected_world}},
          "wrong exact launch")
@@ -190,7 +230,8 @@ def verify(game, run, mode="normal"):
             else:
                 need(current is not None, "unlabeled fixture receipt")
                 sections[current][1].append(line)
-        need(list(sections) == list(checks), "not all cases completed in order")
+        need(list(sections) == list(checks),
+             "not all cases completed in order; observed known cases: " + ", ".join(sections))
         need(extras.get("recall_before_reload") == ("BASELINE", {"next":"REUSE_RECIPE", "epoch":0})
              and extras.get("recall_after_reload") == ("BASELINE", {"next":"CHECK_RECIPE", "epoch":1})
              and extras.get("recall_changed_yield") == ("CHANGED_YIELD", {"next":"REUSE_RECIPE", "produce":3})

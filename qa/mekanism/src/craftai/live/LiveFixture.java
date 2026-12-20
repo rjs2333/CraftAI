@@ -440,7 +440,14 @@ public final class LiveFixture {
     private void fail(Exception problem) {
         armed = null;
         try {
-            if (evidence != null) log("unknown", Map.of("reason", problem.getClass().getSimpleName() + ": " + problem.getMessage()));
+            if (evidence != null) {
+                String phase = recipe == null ? "startup" : finalized != null ? "transition"
+                        : before == null ? "baseline-read" : insert == null ? "insertion"
+                        : after == null ? "await-completion" : "delivery-or-save";
+                log("unknown", Map.of("case", example.name(), "phase", phase,
+                        "error_type", problem.getClass().getSimpleName(),
+                        "reason", String.valueOf(problem.getMessage())));
+            }
         } catch (Exception ignored) {
             // No evidence file means no test result. Do not create one in an unverified location.
         }
