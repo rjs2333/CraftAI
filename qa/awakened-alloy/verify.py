@@ -75,6 +75,7 @@ def verify(game, run, rows):
         need(t.get("actual_program") is True and type(t.get("calls")) is int and type(r) is dict and
              t == dict(**stem, api=API, calls=1, receipt=r, actual_program=True), "no_real_lua_call_receipt")
         if allowed:
+            need(r.get("status") == "observed", "lua_not_observed")
             tick = r.get("tick")
             need(natural(tick) and at <= tick <= checked, "not_a_fresh_observation")
             expected = dict(status="observed", ordinary=slots[0], awakened=slots[1], other=slots[2],
@@ -98,7 +99,7 @@ ERROR_CODES = {
     "bad_run", "duplicate_json_key", "no_fixture_trace", "invalid_trace_size", "invalid_trace_shape",
     "incomplete_or_reordered_trace", "wrong_world", "no_unique_original_recipe_product",
     "invalid_private_body_identity", "not_current_round", "wrong_fixture_inventory", "read_only_not_proved",
-    "no_real_lua_call_receipt", "not_a_fresh_observation", "lua_receipt_differs_from_native_slots", "no_clean_save",
+    "no_real_lua_call_receipt", "lua_not_observed", "not_a_fresh_observation", "lua_receipt_differs_from_native_slots", "no_clean_save",
     "native_world_lock_unavailable", "wrong_native_companion", "wrong_native_save_slots", "wrong_native_save_contents",
     "bad_saved_component_maps", "wrong_saved_exact_components", "native_saved_negative_components_changed",
     "native_world_lock_changed",
@@ -115,6 +116,7 @@ JAVA_CODES = {
     "unexpected_inventory_shape", "wrong_fixture_allocation", "native_slot_identity_mismatch", "real_program_deadline",
     "unexpected_program_cut", "wrong_companion_spawn_site",
     "companion_client_bind_timeout", "client_task_bind_lost", "observation_changed_held_slot",
+    "lua_signature_unavailable", "lua_item_unavailable", "lua_scope_unavailable", "lua_unknown_status",
 }
 
 

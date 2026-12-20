@@ -9,7 +9,7 @@
 
 逐份核对实际 MineAI ToolDispatcher 的 Lua 开始/单函数调用/结束/回执，再独立复查主背包每格计数和真实组件无变化、授权文件不变、未生成库存历史。正常退出后再用独立解析器按私下记录的同一新助手 UUID 读取实际 playerdata NBT，核对六个槽及普通、觉醒与三个反例的组件关系；两次检查 session.lock 已释放。level.dat 单独存在不够。上传量仅为固定白名单收据，不发布存档、原始日志、凭据、第三方 JAR、脚本或真实模型调用。
 
-根确认后，只在 rjs2333/CraftAI 的 feature/atm-awakened-alloy-live-profile 分支推一次，精确过滤的工作流自动启动，无需合进 main；只读权限，不配置 secrets 或可手动触发入口。发生错误时公开只输出固定阶段和错误码，原始日志留在临时 runner。任何原配方/固定依赖、游戏端回执或正常保存失败都不能称通过。只验 .267 薄切片；不代表完整 8.7/.268、生产、配方修改或带额外组件能否投料。
+根确认后，只在 rjs2333/CraftAI 的 feature/atm-awakened-alloy-live-codec 分支推一次，精确过滤的工作流自动启动，无需合进 main；只读权限，不配置 secrets 或可手动触发入口。发生错误时公开只输出固定阶段和错误码，原始日志留在临时 runner。任何原配方/固定依赖、游戏端回执或正常保存失败都不能称通过。只验 .267 薄切片；不代表完整 8.7/.268、生产、配方修改或带额外组件能否投料。
 
 
 ## 旧启动超时后的定向恢复
@@ -39,3 +39,10 @@
 ## 客户端绑定超时的协议比对
 
 50631033801 / job 156229626537 真的看见 MI 手册，但仍卡在客户端绑定，没有 Lua。旧夹具给 GameProfile 的名字 AwakenedAlloyLuaQA 有 18 个 ASCII 字符；已通过的 Powah 名字只有 13 个。锁定 Minecraft 1.21.1 PlayerInfo 通知 ADD_PLAYER（ClientboundPlayerInfoUpdatePacket.Action 源码 93、99 行）的编解码两端使用 16 上限；MineAI 不缩写 GameProfile 名，客户端跟踪只接受已经加载的实体。旧日志没有直接记录编码异常，不断言运行已修好。新候选仅使用 12 字符的 AwakeAlloyQA 并在夹具入口验证长度；等待门、初始手册、官方配方、三案和存档门不动。
+
+
+## 真实 Lua 已绑定后的签名修复
+
+50631873248 / job 156232280570 已绑定同一伙伴并执行首个 Lua，返回 `signature_unavailable`，这是签名未解码，不是观测节拍陈旧。原始 ATM10 8.7 名称的内部样式结构保持不变，外层 `minecraft:custom_name` 改用 1.21.1 ItemStack `FLAT_CODEC` 所需的 JSON 字符串。
+
+`test/NativeAlloyCodecCheck.java` 可在 Java 21 以已装 .267 客户端的原生运行库和 CraftAI JAR 编译、运行 `longlong.worksite.NativeAlloyCodecCheck`（不启动客户端）。它用原版占位 ID 验证旧格式拒绝、新格式的整套原生组件等同性及四个反例；不代替原包同档三案和独立存档检查。

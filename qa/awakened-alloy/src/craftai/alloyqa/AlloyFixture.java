@@ -318,6 +318,12 @@ public final class AlloyFixture {
             if (pending.example == Case.DENIED) {
                 need(got.equals(new Receipt("unavailable", -1, -1, -1, 2, -1, -1)), "denial_leaked_stock");
             } else {
+                need("observed".equals(got.status), switch (got.status) {
+                    case "signature_unavailable" -> "lua_signature_unavailable";
+                    case "item_unavailable" -> "lua_item_unavailable";
+                    case "unavailable" -> "lua_scope_unavailable";
+                    default -> "lua_unknown_status";
+                });
                 need(pending.armed <= got.tick && got.tick <= tick, "stale_lua_observation");
                 var direct = nativeCounts();
                 int n = direct.get(1);

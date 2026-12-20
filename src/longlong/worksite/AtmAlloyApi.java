@@ -16,11 +16,12 @@ import net.minecraft.world.item.ItemStack;
 /** Stock ATM10 8.7 component identity, not a live recipe query. */
 public final class AtmAlloyApi {
     private static final String ID = "allthemodium:unobtainium_vibranium_alloy_block";
-    // Standard ATM10 8.7 runic_multis/recipes/star_altar.js, Awakened Alloy Block output and first-star input.
+    // Standard ATM10 8.7 runic_multis/recipes/star_altar.js. On 1.21.1 the custom_name
+    // persistent FLAT_CODEC takes a JSON string whose contents are the styled Component JSON.
     private static final String SIGNATURE = """
             {"id":"allthemodium:unobtainium_vibranium_alloy_block","components":{
               "minecraft:enchantments":{"levels":{"minecraft:unbreaking":1}},
-              "minecraft:custom_name":{"extra":[{"italic":false,"text":"Awakened Unobtainium-Vibranium Alloy Block"}],"text":""}
+              "minecraft:custom_name":"{\\"extra\\":[{\\"italic\\":false,\\"text\\":\\"Awakened Unobtainium-Vibranium Alloy Block\\"}],\\"text\\":\\"\\"}"
             }}
             """;
     private static final int FIRST_STAR_TARGET = 2;
