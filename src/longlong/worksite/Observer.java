@@ -45,7 +45,8 @@ public final class Observer {
     private static final String POLICY="serverconfig/worksite-observer.json";
 
     record Settings(UUID owner, Set<UUID> companions, String dimension, Policy.Scope scope,
-                    boolean review, boolean roles, boolean bag, boolean ledgerEnabled, boolean fixtureLift, boolean fixtureGuard) {}
+                    boolean review, boolean roles, boolean bag, boolean ledgerEnabled, boolean fixtureLift, boolean fixtureGuard,
+                    List<LayoutPlanner.Plot> layoutPlots) {}
 
     record Context(Path root, UUID owner, UUID companion, String dimension, long tick) {}
     record Session(Context context, Settings settings) {}
@@ -60,6 +61,7 @@ public final class Observer {
         NumenPlugins.register("workshop", numen -> {
             numen.api("ars", "Read current Ars apparatus recipes.", ArsApparatusApi.class);
             numen.api("bees", "Read current native advanced beehive recipe declarations.", ProductiveBeesHiveApi.class);
+            numen.api("layout", "Preview a bounded owner-approved layout without placing or changing anything.", LayoutPreviewApi.class);
             numen.api("industrial", "Read effective Industrial Foregoing fluid laser recipes and conditions.", IndustrialFluidLaserApi.class);
             numen.api("occultism", "Read current Occultism ritual declarations without performing them.", OccultismRitualApi.class);
             numen.api("pneumatic", "Read exact effective PneumaticCraft pressure chamber recipes.", PneumaticPressureApi.class);
@@ -123,6 +125,10 @@ public final class Observer {
                 new View(body.serverLevel(), body, settings.scope().radius()));
     }
 
+    static boolean layoutAnchorOutside(NumenPlayer body, Settings settings, LayoutPlanner.Site anchor) {
+        return cell(body.blockPosition()).distance2(anchor.policyCell()) > (long) settings.scope().radius() * settings.scope().radius();
+    }
+
     /** One approved, loaded, visible exact block; never enumerate other catalogued sites. */
     static boolean visibleStation(NumenPlayer body, Settings settings, Policy.Cell at, String block) {
         var origin = cell(body.blockPosition());
@@ -183,7 +189,7 @@ public final class Observer {
             approved.add(new Policy.Site(new Policy.Cell(x,y,z),kind,block));
         }
         return new Settings(owner,Set.copyOf(selected),dimension,new Policy.Scope(integer(v,"radius"),approved),
-                bool(v, "review_enabled"), bool(v, "roles_enabled"), bool(v, "bag_ledger_enabled"), bool(v,"ledger_enabled"), bool(v,"lift_enabled"), bool(v,"guard_enabled"));
+                bool(v, "review_enabled"), bool(v, "roles_enabled"), bool(v, "bag_ledger_enabled"), bool(v,"ledger_enabled"), bool(v,"lift_enabled"), bool(v,"guard_enabled"), LayoutPreviewApi.parsePlots(v));
     }
     private static int integer(JsonObject j,String k){
         var v=j.get(k).getAsJsonPrimitive();
@@ -319,6 +325,92 @@ public final class Observer {
             if(!boundary.getBlockState(p).isAir()||!boundary.getBlockState(p.above()).isAir())return false;
             return boundary.getBlockState(p.below()).isFaceSturdy(boundary,p.below(),Direction.UP);
         }
+    }
+
+    /** Layout-only world view. Vanilla/mod shapes and MineAI visibility get this same checked BlockGetter. */
+    static final class LayoutView implements BlockGetter {
+        private final ServerLevel level;
+        private final NumenPlayer body;
+        private final Settings settings;
+        private final LayoutFence fence;
+
+        LayoutView(NumenPlayer body, Settings settings, LayoutPlanner.Plot plot){
+            this.body=body;this.settings=settings;this.level=body.serverLevel();
+            var shared=new View(level,body,settings.scope().radius());
+            var origin=cell(body.blockPosition());
+            this.fence=new LayoutFence(plot, new LayoutFence.Permissions(){
+                @Override public boolean local(LayoutPlanner.Site site){
+                    return origin.distance2(site.policyCell())<=(long)settings.scope().radius()*settings.scope().radius()
+                            && !level.isOutsideBuildHeight(pos(site.policyCell()));
+                }
+                @Override public boolean permitted(LayoutPlanner.Site site){return shared.permitted(site.policyCell());}
+                @Override public boolean loaded(LayoutPlanner.Site site){return shared.loaded(site.policyCell());}
+            });
+        }
+
+        private static LayoutPlanner.Site site(BlockPos p){return new LayoutPlanner.Site(p.getX(),p.getY(),p.getZ());}
+
+        LayoutPlanner.Sample geometry(LayoutPlanner.Site site) {
+            var access=fence.access(site);
+            if(access!=LayoutPlanner.Access.SEEN)return LayoutPlanner.Sample.withheld(access);
+            var p=pos(site.policyCell());
+            var state=fence.guarded(()->getBlockState(p));
+            if(state==null)return LayoutPlanner.Sample.withheld(LayoutPlanner.Access.OUTSIDE);
+            // If a mod's floor shape needs a hidden neighbor, do not treat the opaque stand-in as actual evidence.
+            var sturdy=fence.guarded(()->!state.isAir() && state.isFaceSturdy(this,p,Direction.UP));
+            if(sturdy==null)return LayoutPlanner.Sample.withheld(LayoutPlanner.Access.OUTSIDE);
+            return new LayoutPlanner.Sample(LayoutPlanner.Access.SEEN,state.isAir(),state.getFluidState().isEmpty(),sturdy,
+                    BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+        }
+
+        boolean visibleStation(LayoutPlanner.Site site, String expected){
+            var c=site.policyCell();
+            if(!settings.scope().approved().contains(new Policy.Site(c, Policy.Kind.STATION, expected))
+                    || fence.access(site)!=LayoutPlanner.Access.SEEN)return false;
+            var p=pos(c);
+            var state=fence.guarded(()->getBlockState(p));
+            if(state==null || !expected.equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString()))return false;
+            var outline=fence.guarded(()->!state.getShape(this,p).isEmpty());
+            if(!Boolean.TRUE.equals(outline))return false;
+            var eye=body.getEyePosition();
+            var faces=fence.guarded(()->Sight.faces(this,eye,p));
+            if(faces==null)return false;
+            for(var point:faces){
+                var clear=fence.guarded(()->Sight.trace(this,eye,point,p).clear(null));
+                if(Boolean.TRUE.equals(clear))return true;
+            }
+            return false;
+        }
+
+        BlockEntity approvedLiveTile(LayoutPlanner.Site site,String expectedBlock,String exactClass) {
+            if(!visibleStation(site,expectedBlock))return null;
+            var p=pos(site.policyCell());
+            return fence.read(site, ()-> {
+                var chunk=level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4);
+                if(chunk==null)return null;
+                var tile=chunk.getBlockEntities().get(p); // never instantiate/unpack an absent entity
+                return tile!=null && !tile.isRemoved() && exactClass.equals(tile.getClass().getName())?tile:null;
+            }, ()->null);
+        }
+        @Override public BlockEntity getBlockEntity(BlockPos p){
+            // Arbitrary shape callbacks never get block entity payloads, even through an approved geometry cell.
+            fence.withhold();
+            return null;
+        }
+        @Override public BlockState getBlockState(BlockPos p){
+            return fence.read(site(p),()-> {
+                var chunk=level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4);
+                return chunk==null?null:chunk.getBlockState(p);
+            },()->Blocks.BARRIER.defaultBlockState());
+        }
+        @Override public FluidState getFluidState(BlockPos p) {
+            return fence.read(site(p),()-> {
+                var chunk=level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4);
+                return chunk==null?null:chunk.getFluidState(p);
+            },()->Fluids.EMPTY.defaultFluidState());
+        }
+        @Override public int getHeight(){return level.getHeight();}
+        @Override public int getMinBuildHeight(){return level.getMinBuildHeight();}
     }
 
     /** An unloaded cell is treated as solid, not opened or generated by sight/path checks. */
