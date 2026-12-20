@@ -48,6 +48,7 @@ public final class OwnerPhysicalFixture {
     // These are holders of the real immutable Access objects returned while live.
     // They are never overwritten by subsequent world authorization.
     private volatile BooleanSupplier firstAccess,middleAccess,lastAccess;
+    private final java.util.Set<String> phaseSeen=new java.util.HashSet<>();
     private final java.util.Set<IntegratedServer> seen=Collections.newSetFromMap(new IdentityHashMap<>());
     private volatile int index;
     private volatile IntegratedServer server;
@@ -64,6 +65,11 @@ public final class OwnerPhysicalFixture {
                 && "enrichment_owner_physical".equals(System.getProperty("craftai.live.mode"))
                 && Boolean.getBoolean("craftai.live.owner_physical.explicit"));
         host=new OwnerApprovalInspection();
+        System.out.println("CRAFTAI_OWNER_R2_MOD_READY_STDOUT");
+        System.out.flush();
+        System.err.println("CRAFTAI_OWNER_R2_MOD_READY_STDERR");
+        System.err.flush();
+        mark("mod_ready");
         NeoForge.EVENT_BUS.addListener(this::client);
         NeoForge.EVENT_BUS.addListener(this::server);
         NeoForge.EVENT_BUS.addListener(this::stop);
@@ -76,8 +82,10 @@ public final class OwnerPhysicalFixture {
         var mc=Minecraft.getInstance();
         try {
             if (failed || finished) { mc.stop(); return; }
+            mark("client_tick");
             if (!opening && mc.screen instanceof TitleScreen) {
                 require(game.equals(game.toRealPath()) && game.equals(mc.gameDirectory.toPath().toRealPath()));
+                mark("title_ready");
                 if (index==0) {
                     var saves=game.resolve("saves");
                     require(!Files.isSymbolicLink(saves));
@@ -88,6 +96,7 @@ public final class OwnerPhysicalFixture {
                             new GameRules(),WorldDataConfiguration.DEFAULT);
                     opening=true;
                     time=System.nanoTime();
+                    mark("world_requested");
                     mc.createWorldOpenFlows().createFreshLevel(world(),cfg,new WorldOptions(291217L,false,false),
                             a->a.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT)
                                     .value().createWorldDimensions(),mc.screen);
@@ -95,6 +104,7 @@ public final class OwnerPhysicalFixture {
                     require(Files.isRegularFile(save().resolve("level.dat"),LinkOption.NOFOLLOW_LINKS));
                     opening=true;
                     time=System.nanoTime();
+                    mark("world_requested");
                     mc.createWorldOpenFlows().openWorld(world(),()->fail("world_open"));
                 }
                 return;
@@ -115,6 +125,7 @@ public final class OwnerPhysicalFixture {
             }
             if (!viewReady || mc.player==null || body==null || mc.level==null
                     || ClientNumenLookup.resolve(body)==null) return;
+            mark("client_body_online");
             if (act==0 || act==3 || act==6) {
                 if (mc.screen!=null) return;
                 if (!aim) {
@@ -122,10 +133,12 @@ public final class OwnerPhysicalFixture {
                     mc.player.setYRot((float)Math.toDegrees(Math.atan2(-d.x,d.z)));
                     mc.player.setXRot((float)Math.toDegrees(Math.atan2(-d.y,Math.hypot(d.x,d.z))));
                     aim=true;
+                    mark("aim_seeded");
                     return;
                 }
                 if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK
                         || !station.equals(hit.getBlockPos())) return;
+                mark("target_in_crosshair");
                 eventInput("key");
                 act++;
                 return;
@@ -133,6 +146,7 @@ public final class OwnerPhysicalFixture {
             if (act==1 || act==4 || act==7) {
                 if (!(mc.screen instanceof ConfirmScreen screen)) return;
                 require(screen.getTitle().equals(Component.literal("只读授权这台富集室？")));
+                mark("dialog_visible");
                 if (act==1 && index==0) eventInput("escape");
                 else {
                     boolean no=act==4 && index==0;
@@ -165,6 +179,7 @@ public final class OwnerPhysicalFixture {
                 require(seen.add(s));
                 require(!host.holdsBinding() && (lastAccess==null || !lastAccess.getAsBoolean()));
                 server=s;
+                mark("server_online");
             }
             require(server==s);
             var level=s.overworld();
@@ -173,6 +188,7 @@ public final class OwnerPhysicalFixture {
             require(humans.size()==1);
             ServerPlayer human=humans.getFirst();
             require(human.serverLevel()==level && s.isSingleplayerOwner(human.getGameProfile()));
+            mark("human_online");
             if (owner==null) owner=human.getUUID();
             require(owner.equals(human.getUUID()));
             if (body==null) {
@@ -186,14 +202,17 @@ public final class OwnerPhysicalFixture {
                 var other=station.east();
                 require(level.getBlockState(other).isAir() && level.setBlockAndUpdate(other,
                             MekanismBlocks.ENRICHMENT_CHAMBER.get().defaultBlockState()));
+                mark("station_staged");
                 return;
             }
             // No stand-in: B and A2 must load the saved body with the exact same UUID.
             if (!(s.getPlayerList().getPlayer(body) instanceof NumenPlayer companion)) return;
             require(companion.resolveOwnerPlayer()==human && companion.serverLevel()==level && companion.isAlive());
+            mark("native_body_online");
             if (!viewReady) {
                 require(host.exactStation(human,companion,level)==null && !host.holdsBinding());
                 event("without_owner "+index);
+                mark("no_scope_verified");
                 if (index==2) {
                     deniedEarlierAccess();
                     event("a2_two_prior_leases_closed");
@@ -224,6 +243,7 @@ public final class OwnerPhysicalFixture {
                 }
                 require(s.saveEverything(true,true,true));
                 event("explicit_live "+index);
+                mark("fresh_scope_verified");
                 canQuit=true;
             }
         } catch (Exception bad) { fail("server_gate"); }
@@ -242,6 +262,7 @@ public final class OwnerPhysicalFixture {
         try {
             require(canQuit && !host.holdsBinding() && lastAccess!=null && !lastAccess.getAsBoolean() && seen.size()==index+1);
             event("native_stop_closed "+index);
+            mark("scope_closed");
             cleanStop=true;
         } catch (Exception bad) { fail("stop_gate"); }
     }
@@ -263,6 +284,15 @@ public final class OwnerPhysicalFixture {
                 }
             }
         }
+    }
+    /** Best-effort diagnosis, never an admission or success authority. All callers use fixed labels. */
+    private synchronized void mark(String phase) {
+        String row=index+" "+phase;
+        if (!phaseSeen.add(row)) return;
+        try {
+            Files.writeString(game.resolve("owner-physical-phase.private"),row+"\n",
+                    StandardOpenOption.CREATE,StandardOpenOption.APPEND,LinkOption.NOFOLLOW_LINKS);
+        } catch (Exception ignored) { }
     }
     private synchronized void event(String msg) throws Exception {
         Files.writeString(rt.resolve("evidence.txt"),msg+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND,LinkOption.NOFOLLOW_LINKS);

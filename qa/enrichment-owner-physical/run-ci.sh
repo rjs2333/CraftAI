@@ -7,9 +7,9 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 cd "$root"
 qa="$root/qa/enrichment-owner-physical"
 python3 -B "$qa/one_shot.py" github-gate
-home=$(mktemp -d "$RUNNER_TEMP/owner-physical.XXXXXXXX")
+home=$(mktemp -d "$RUNNER_TEMP/owner-physical-r2.XXXXXXXX")
 cleanup() {
-    case "$home" in "$RUNNER_TEMP"/owner-physical.*) rm -rf -- "$home" ;; *) return 1 ;; esac
+    case "$home" in "$RUNNER_TEMP"/owner-physical-r2.*) rm -rf -- "$home" ;; *) return 1 ;; esac
 }
 trap cleanup EXIT
 export HOME="$home" HMC_FILES_LOCATION="$home/hmc"
@@ -62,14 +62,14 @@ quiet owner_physical_witness python3 -B "$qa/materialize.py" --product "$root/bu
 
 witness="$game/mods/craftai-locator-owner-physical-witness.jar"
 printf '%s  %s\n' e49c66f4b804b122427adcb55c1d80fb7f112012d7d702252eebb3548ca863a2 "$game/mods/$product" | sha256sum --check --strict --status
-printf '%s  %s\n' 42703cf0fba697d442da404b3ad796885860840d115ede5f41893572e6e2839d "$witness" | sha256sum --check --strict --status
+printf '%s  %s\n' 494f7955f41360376c74446020072daeeb209acdf2ed3e9d454cc8d2b3ea01ca "$witness" | sha256sum --check --strict --status
 printf 'onboardAccessibility:false\npauseOnLostFocus:false\n' > "$game/options.txt"
 hmc_java="$(realpath "$JAVA_HOME_25_X64/bin/java")"
 export JAVA_HOME="$(realpath "$JAVA_HOME")"
 quiet stock_profile_runtime env -i HOME="$home" PATH="$PATH" JAVA_HOME="$JAVA_HOME" HMC_FILES_LOCATION="$HMC_FILES_LOCATION" \
   LANG=C.UTF-8 GITHUB_ACTIONS=true CI=true timeout 8m "$hmc_java" -jar "$hmc" launch --dry-run --target version-file "$profile"
 run=$(python3 -c 'import secrets; print(secrets.token_hex(8))')
-(set -o noclobber; printf '%s\n' "$run" > "$home/launch.private")
+(set -o noclobber; printf 'owner-r2 %s\n' "$run" > "$home/launch.private")
 printf '%s\n' 'STAGE one_private_xvfb_owner_physical_client'
 # The supervisor has a 360s internal budget; the outer guard includes teardown.
 if env -i HOME="$home" PATH="$PATH" JAVA_HOME="$JAVA_HOME" LANG=C.UTF-8 GITHUB_ACTIONS=true CI=true \
@@ -78,6 +78,8 @@ if env -i HOME="$home" PATH="$PATH" JAVA_HOME="$JAVA_HOME" LANG=C.UTF-8 GITHUB_A
   >"$home/owner-display.private" 2>&1; then
   python3 -B "$qa/verify_scope.py" "$game" "$run"
 else
+  # No raw output is shared. At most one exact allowlisted diagnostic line is reconstructed.
+  python3 -B "$qa/stage_diag.py" "$home/owner-display.private"
   # Only exact known fingerprints, never private stdout, paths, input events or logs.
   if grep -qx 'FAIL owner_physical_window_or_input' "$home/owner-display.private"; then
     printf '%s\n' 'FAIL owner_physical_window_or_input' >&2
