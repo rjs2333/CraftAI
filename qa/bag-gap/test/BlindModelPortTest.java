@@ -1,0 +1,69 @@
+package craftai.bagtest;
+
+import com.dwinovo.numen.agent.inbox.EventQueue;
+import com.dwinovo.numen.agent.llm.ConvoState;
+import com.dwinovo.numen.agent.loop.AgentLoop;
+import com.dwinovo.numen.agent.loop.HostPort;
+import com.dwinovo.numen.agent.loop.LoopEvent;
+import com.dwinovo.numen.agent.loop.MemoryPort;
+import com.dwinovo.numen.agent.loop.ToolPort;
+import com.dwinovo.numen.agent.provider.LlmToolCall;
+import com.dwinovo.numen.agent.script.ScriptCall;
+import com.dwinovo.numen.agent.tool.ScriptTool;
+import com.dwinovo.numen.agent.tool.ToolRegistry;
+import java.util.ArrayList;
+import java.util.List;
+
+public final class BlindModelPortTest {
+    public static void main(String[] argv) {
+        ToolRegistry.register(new ScriptTool());
+        for (int qty : new int[]{7, 13, 24}) {
+            exercise(qty);
+        }
+    }
+
+    private static void exercise(int qty) {
+        var transcript = new ConvoState();
+        var model = new BlindModel(transcript);
+        var events = new ArrayList<LoopEvent>();
+        var tools = new ToolPort() {
+            @Override public void run(List<LlmToolCall> calls, Sink sink) {
+                if (calls.size() != 1 || !calls.getFirst().arguments().contains("workshop.bag.gap")) {
+                    throw new AssertionError("unexpected script request");
+                }
+                var call = calls.getFirst();
+                sink.started(call);
+                sink.called(call, new ScriptCall.Called("workshop.bag.gap", "same", "", "ok"));
+                sink.finished(call, "BAG_GAP_OBS|observed|" + qty + "|32|" + (32 - qty) + "|100");
+                sink.settled();
+            }
+            @Override public void arrived(EventQueue.Entry entry, boolean retry) {}
+            @Override public List<String> cancel(boolean force) { return List.of(); }
+        };
+        var loop = new AgentLoop("offline-control", model, tools, transcript,
+                new EventQueue(EventQueue.Journal.NONE), new MemoryPort() {
+            @Override public boolean compactionDue() { return false; }
+            @Override public Compaction compaction(boolean b) { return null; }
+            @Override public void clear() {}
+        }, new HostPort() {
+            @Override public long now() { return 5000L; }
+            @Override public int initiativeLevel() { return EventQueue.DEFAULT_LEVEL; }
+            @Override public boolean externallyDriven() { return false; }
+            @Override public String injectionPreamble() { return ""; }
+            @Override public boolean bodyTaskRunning() { return false; }
+            @Override public String activity() { return ""; }
+        });
+        loop.subscribe(events::add);
+        loop.push(List.of(new EventQueue.Entry("query", BlindModel.PROMPT, 5000L, true)));
+        for (int i = 0; i < 6; i++) loop.tick();
+        if (model.calls() != 2 || model.result() == null || model.result().quantity() != qty
+                || model.result().shortfall() != 32 - qty
+                || events.stream().filter(e -> e instanceof LoopEvent.ToolFinished).count() != 1
+                || events.stream().filter(e -> e instanceof LoopEvent.ApiCalled).count() != 1
+                || events.stream().filter(e -> e instanceof LoopEvent.RunEnded).count() != 1) {
+            throw new AssertionError("offline substituted tools were not consumed by the real AgentLoop: " + events);
+        }
+        System.out.println("PASS offline AgentLoop control: two model turns, quantity " + qty
+                + " only in simulated tool response, resulting shortfall " + model.result().shortfall());
+    }
+}

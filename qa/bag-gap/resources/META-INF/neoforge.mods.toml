@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="craftai_bag_gap_witness"
+version="0.0.1"
+displayName="CraftAI disposable bag-gap witness"
+[[dependencies.craftai_bag_gap_witness]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.craftai_bag_gap_witness]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.267]"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.craftai_bag_gap_witness]]
+modId="numen"
+type="required"
+versionRange="[0.1.4]"
+ordering="AFTER"
+side="CLIENT"
+[[dependencies.craftai_bag_gap_witness]]
+modId="longlong_worksite_observer"
+type="required"
+versionRange="[0.2.1-flint-trial]"
+ordering="AFTER"
+side="CLIENT"
