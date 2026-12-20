@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="LGPL-3.0-only"
+[[mods]]
+modId="craftai_pneumatic_pressure_witness"
+version="0.0.1"
+displayName="CraftAI PneumaticCraft Pressure Lua Witness"
+description="One disposable CI inventory witness; not for serving or release."

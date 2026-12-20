@@ -1,0 +1,34 @@
+name: PneumaticCraft pressure reload (one isolated Lua world)
+on:
+  push:
+    branches: [feature/atm-pneumatic-pressure-live]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: craftai-pneumatic-pressure-lua-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pinned-thin-client:
+    if: github.repository == 'rjs2333/CraftAI' && github.ref == 'refs/heads/feature/atm-pneumatic-pressure-live' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Prepare the disposable Xvfb client
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          sudo apt-get install -y xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: Verify six exact pressure cases through MineAI Lua
+        env:
+          CRAFTAI_PNEUMATIC_LUA: explicit-pneumatic-pressure-v1
+        run: bash qa/pneumatic-pressure/run-ci.sh
