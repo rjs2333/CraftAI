@@ -113,7 +113,7 @@ JAVA_CODES = {
     "native_lua_receipt_mismatch", "alloy_not_registered", "wrong_loaded_awakening_recipe", "wrong_loaded_base_input",
     "wrong_live_recipe_product", "expected_unique_original_awakening_product", "native_negative_is_not_distinct",
     "unexpected_inventory_shape", "wrong_fixture_allocation", "native_slot_identity_mismatch", "real_program_deadline",
-    "unexpected_program_cut", "wrong_companion_spawn_site", "unbound_companion_not_empty",
+    "unexpected_program_cut", "wrong_companion_spawn_site",
     "companion_client_bind_timeout", "client_task_bind_lost", "observation_changed_held_slot",
 }
 

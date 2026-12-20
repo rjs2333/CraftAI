@@ -9,7 +9,7 @@
 
 逐份核对实际 MineAI ToolDispatcher 的 Lua 开始/单函数调用/结束/回执，再独立复查主背包每格计数和真实组件无变化、授权文件不变、未生成库存历史。正常退出后再用独立解析器按私下记录的同一新助手 UUID 读取实际 playerdata NBT，核对六个槽及普通、觉醒与三个反例的组件关系；两次检查 session.lock 已释放。level.dat 单独存在不够。上传量仅为固定白名单收据，不发布存档、原始日志、凭据、第三方 JAR、脚本或真实模型调用。
 
-根确认后，只在 rjs2333/CraftAI 的 feature/atm-awakened-alloy-live-bound 分支推一次，精确过滤的工作流自动启动，无需合进 main；只读权限，不配置 secrets 或可手动触发入口。发生错误时公开只输出固定阶段和错误码，原始日志留在临时 runner。任何原配方/固定依赖、游戏端回执或正常保存失败都不能称通过。只验 .267 薄切片；不代表完整 8.7/.268、生产、配方修改或带额外组件能否投料。
+根确认后，只在 rjs2333/CraftAI 的 feature/atm-awakened-alloy-live-starter 分支推一次，精确过滤的工作流自动启动，无需合进 main；只读权限，不配置 secrets 或可手动触发入口。发生错误时公开只输出固定阶段和错误码，原始日志留在临时 runner。任何原配方/固定依赖、游戏端回执或正常保存失败都不能称通过。只验 .267 薄切片；不代表完整 8.7/.268、生产、配方修改或带额外组件能否投料。
 
 
 ## 旧启动超时后的定向恢复
@@ -24,4 +24,13 @@
 
 第二次 run 50628325264（job 156221231419）已达到真实配方产物、召唤助手和 mixed_armed；旧代码没有实际 dispatch 的日志，也是在发布给客户端前打印 armed，因此不能说请求已发。同期 Powah 50628367426（job 156221347470）使用同样的原生 ToolDispatcher，但首个调用前助手是空背包，五案全部正常。此差异是具体修复方向，不等于已证明超时根因。
 
-这里复用 Powah 的居中召唤方式，先等客户端按同一个 UUID 从真实游戏跟踪到空的助手，再由服务端填入原有六格测试物品。使用空选中槽 8，锚定同一个伙伴，不让首次绑定与设备更新交错。任务先发布后标 armed；只有真实 ToolDispatcher sink.started 回执才标 dispatched。中间门即时检查，不固定等候；如果客户端无法绑定则限时明确失败。游戏启动上限、原觉醒配方、三案、回执断言和退出后的独立 NBT 校验都不放宽。
+这里复用 Powah 的居中召唤方式，先等客户端按同一个 UUID 从真实游戏跟踪到刚登录的助手，再由服务端填入原有六格测试物品。使用空选中槽 8，锚定同一个伙伴，不让首次绑定与设备更新交错。任务先发布后标 armed；只有真实 ToolDispatcher sink.started 回执才标 dispatched。中间门即时检查，不固定等候；如果客户端无法绑定则限时明确失败。游戏启动上限、原觉醒配方、三案、回执断言和退出后的独立 NBT 校验都不放宽。
+
+
+## 第三次试件拒绝：MI 首登手册
+
+官方 50629965883（job 156226293130）已达到游戏、原包有效产物和助手召唤，但旧试件自身的空背包先决断言错误拒绝了刚加入的助手；无 Lua 调用，正常关客户端不计测试通过。
+
+确切依赖中的调用链：MineAI 0.1.4 内置 SDK CompanionFactory.java:58–59 通过 PlayerList.placeNewPlayer 创建真实登录玩家；NeoForge 21.1.267 PlayerList.placeNewPlayer 字节码 1006 调 firePlayerLoggedIn；Modern Industrialization 2.5.14 的 MIServerConfig.java:63–66 默认 spawnWithGuideBook=true，GuidebookEvents.java:38–43 给首次登录 UUID 调 Inventory.add(MIItem.GUIDE_BOOK)，没有过滤 NumenPlayer。其 MIItem 注册名为 modern_industrialization:guidebook。Powah 薄切片未装 MI，且从未断言启动库存为空。旧回执只证明非空，没有逐项数字；新入口只有亲眼见到这个确切默认物才输出固定枚举 initial_mi_guidebook_seen，不公开原始库存。
+
+绑定前允许任意启动库存；有空快捷栏就只调整测试伙伴的选中槽，满栏时不动。真实客户端同一伙伴 ACK 之后，才由一次性夹具准备三案的既定槽位。关闭之后的独立六槽、组件、身份和锁检查原样保留。

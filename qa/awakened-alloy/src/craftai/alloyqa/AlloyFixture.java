@@ -53,6 +53,7 @@ public final class AlloyFixture {
     private static final Gson JSON = new Gson();
     private static final String API = "workshop.atm.awakened_alloy";
     private static final ResourceLocation TYPE = ResourceLocation.parse("modern_industrialization:star_altar");
+    private static final ResourceLocation MI_GUIDE = ResourceLocation.parse("modern_industrialization:guidebook");
     private static final ResourceLocation ALLOY = ResourceLocation.parse("allthemodium:unobtainium_vibranium_alloy_block");
     private static final Pattern RESULT = Pattern.compile(
             "ALLOY_OBS[|]([a-z_]+)[|](-?\\d+)[|](-?\\d+)[|](-?\\d+)[|](-?\\d+)[|](-?\\d+)[|](-?\\d+)");
@@ -269,9 +270,16 @@ public final class AlloyFixture {
                 Files.createDirectories(lease.getParent());
                 need(!Files.exists(lease), "existing_observer_policy");
                 marker("companion_ready");
-                need(body.getInventory().items.stream().allMatch(ItemStack::isEmpty), "unbound_companion_not_empty");
+                var initial = body.getInventory();
+                if (initial.items.stream().anyMatch(stack -> !stack.isEmpty()
+                        && MI_GUIDE.equals(BuiltInRegistries.ITEM.getKey(stack.getItem())))) {
+                    marker("initial_mi_guidebook_seen");
+                }
+                // MI may give its guidebook on normal joined-player initialization. Do not clear, drop,
+                // serialize or assume anything about that starter stock before the client binds.
+                initial.selected = SpawnSlot.poll(initial.selected, i -> initial.items.get(i).isEmpty());
                 binding = new Binding(body.getUUID(), System.nanoTime());
-                // Let the client track the empty player before updating its bag.
+                // The normal native client entity must be tracked before staging test cases.
                 return;
             }
             need(body.isAlive() && body.serverLevel() == level, "fixture_body_changed");
