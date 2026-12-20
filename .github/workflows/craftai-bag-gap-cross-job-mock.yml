@@ -1,0 +1,90 @@
+name: CraftAI bag-gap three-runner MOCK rehearsal
+on:
+  push:
+    branches: [feature/bag-gap-cross-job-mock]
+    paths:
+      - '.github/workflows/craftai-bag-gap-cross-job-mock.yml'
+      - 'qa/bag-gap-cross-job/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: craftai-bag-gap-cross-job-mock
+  cancel-in-progress: false
+
+jobs:
+  first:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tool_sha: ${{ steps.first.outputs.object_sha }}
+      runner_mark: ${{ steps.first.outputs.runner_mark }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Mock primary issues one exact read-only tool call
+        id: first
+        run: bash qa/bag-gap-cross-job/stage-ci.sh issue
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mock-tool-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-tool-out/call.json
+          retention-days: 1
+          if-no-files-found: error
+
+  middle:
+    if: github.run_attempt == 1
+    needs: first
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      receipt_sha: ${{ steps.middle.outputs.object_sha }}
+      runner_mark: ${{ steps.middle.outputs.runner_mark }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mock-tool-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-tool-in
+      - name: Keyless synthetic fixture accepts only the bound call
+        id: middle
+        env:
+          TOOL_SHA: ${{ needs.first.outputs.tool_sha }}
+          FIRST_RUNNER_HASH: ${{ needs.first.outputs.runner_mark }}
+        run: bash qa/bag-gap-cross-job/stage-ci.sh mock-game
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mock-receipt-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-receipt-out/receipt.json
+          retention-days: 1
+          if-no-files-found: error
+
+  last:
+    if: github.run_attempt == 1
+    needs: [first, middle]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mock-tool-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-tool-in
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mock-receipt-${{ github.run_id }}
+          path: ${{ runner.temp }}/craftai-receipt-in
+      - name: Mock primary uses the exact keyless receipt
+        env:
+          TOOL_SHA: ${{ needs.first.outputs.tool_sha }}
+          RECEIPT_SHA: ${{ needs.middle.outputs.receipt_sha }}
+          FIRST_RUNNER_HASH: ${{ needs.first.outputs.runner_mark }}
+          MIDDLE_RUNNER_HASH: ${{ needs.middle.outputs.runner_mark }}
+        run: bash qa/bag-gap-cross-job/stage-ci.sh consume
