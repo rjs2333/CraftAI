@@ -11,19 +11,19 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 MINEAI = "game/mods/mineai-0.1.4-neoforge-1.21.1.jar"
 MINEAI_URL = "https://github.com/ailiujiarui/MineAI/releases/download/v0.1.4-1.21.1/" + PurePosixPath(MINEAI).name
-NF_NAME = "neoforge-21.1.267"
+NF_NAME = "neoforge-21.1.268"
 NF_INSTALLER = NF_NAME + "-installer.jar"
 NF_BASE = "https://maven.neoforged.net/releases"
 MC_BASE = "https://libraries.minecraft.net"
 SEEDS = (
     ("mc/versions/1.21.1/1.21.1.json", "https://piston-meta.mojang.com/v1/packages/467f556e32880aa59b8eb2d209e83d96202cf94a/1.21.1.json", "1f5f480e653e64eef1a7b68641b7c28dbf3b2a7f2884847a9058c21a7919d991"),
     ("mc/versions/1.21.1/1.21.1.jar", "https://piston-data.mojang.com/v1/objects/30c73b1c5da787909b2f73340419fdf13b9def88/client.jar", "499f6897d1837516680f3114072d8106e11c9adcd933fe5cf051b551089b0c99"),
-    (NF_INSTALLER, f"{NF_BASE}/net/neoforged/neoforge/21.1.267/{NF_INSTALLER}", "25bbe66e82205abeccdfd23bdac61e6a8e9ff1333885f3c9f31d392a5ec97e60"),
+    (NF_INSTALLER, f"{NF_BASE}/net/neoforged/neoforge/21.1.268/{NF_INSTALLER}", "6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff"),
 )
 # The official NeoForge installer derives these two files; neither is redistributed.
 DERIVED = {
     "mc/libraries/net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-srg.jar",
-    "mc/libraries/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-client.jar",
+    "mc/libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-client.jar",
 }
 
 def require(condition, code):
