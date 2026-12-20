@@ -1,0 +1,30 @@
+name: Runic altar native formation qualification (.267)
+on:
+  push:
+    branches: [feature/atm-mainline-mi-native-qualification]
+    paths:
+      - '.github/workflows/runic-altar-native-qualification.yml'
+      - 'qa/runic-altar-qualification/**'
+permissions:
+  contents: read
+concurrency:
+  group: runic-altar-native-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.repository == 'rjs2333/CraftAI' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Prepare software graphics
+        shell: bash
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: Verify native jars and 160 game ticks without MineAI
+        env:
+          CRAFTAI_NATIVE_QUALIFICATION: explicit-reviewed-qualification
+        run: bash qa/runic-altar-qualification/run-reviewed-ci.sh

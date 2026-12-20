@@ -1,0 +1,50 @@
+[
+  {
+    "projectID": 416294,
+    "fileID": 8463898,
+    "name": "rhino-2101.2.8-build.91.jar",
+    "directory": "mods",
+    "fileLength": 980936,
+    "sha256": "1d53d962aa4dac54bcbb4f998c1845980cf194318f1d6b1580ea6ac15cce5ef3"
+  },
+  {
+    "projectID": 309858,
+    "fileID": 9308904,
+    "name": "forbidden_arcanus-1.21.1-2.6.2.jar",
+    "directory": "mods",
+    "fileLength": 3408442,
+    "sha256": "b6a37ddceb2d1a4260f2463983c4c24f0835244de4bdcb040027dca89d70772d"
+  },
+  {
+    "projectID": 1173950,
+    "fileID": 9366366,
+    "name": "guideme-21.1.22.jar",
+    "directory": "mods",
+    "fileLength": 9332340,
+    "sha256": "108337ff98c706b18ed2fbec077b3337ba72c08f8b46a273534886280e89ef0d"
+  },
+  {
+    "projectID": 238086,
+    "fileID": 9396059,
+    "name": "kubejs-neoforge-2101.7.2-build.381.jar",
+    "directory": "mods",
+    "fileLength": 2295092,
+    "sha256": "e4539156a6e93badf140d050306d2b4d7975037541b3c51f746cf78bf6fe14a2"
+  },
+  {
+    "projectID": 416935,
+    "fileID": 9616554,
+    "name": "valhelsia_core-neoforge-1.21.1-1.1.6.jar",
+    "directory": "mods",
+    "fileLength": 180813,
+    "sha256": "ee9e4bf0d1b3d714b09f432b7bdb4efd2ecd50480776e0f8de1bca746c02bb7a"
+  },
+  {
+    "projectID": 405388,
+    "fileID": 9878258,
+    "name": "Modern-Industrialization-2.5.14.jar",
+    "directory": "mods",
+    "fileLength": 7350768,
+    "sha256": "4325bb5f0ffad602f3d73f2849d94d0abb4344613fc2f21505f1dddf39e5e3b0"
+  }
+]
