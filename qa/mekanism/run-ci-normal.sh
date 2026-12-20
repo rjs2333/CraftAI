@@ -7,6 +7,8 @@ test -n "${RUNNER_TEMP:-}"
 test -x "${JAVA_HOME_21_X64:?missing Java 21}/bin/java"
 test -x "${JAVA_HOME_25_X64:?missing Java 25}/bin/java"
 command -v xvfb-run >/dev/null
+mode="${CRAFTAI_LIVE_MODE:-normal}"
+case "$mode" in normal|suite) ;; *) exit 2 ;; esac
 export JAVA_HOME="$JAVA_HOME_21_X64"
 export PATH="$JAVA_HOME/bin:$PATH"
 export LIBGL_ALWAYS_SOFTWARE=1
@@ -96,8 +98,8 @@ test ! -e "$game/servers.dat"
 
 # Route matches upstream MC-Runtime-Test's Xvfb launch, but targets the pinned version file.
 # No player credentials, account edits, server address, public port or hosted action token is used.
-if timeout 5m xvfb-run -a -s "-screen 0 960x600x24 +extension GLX +render -noreset"   "$hmc_java" -Dhmc.xvfb.check=true -jar "$hmc" launch --offline   --target version-file --jvm "-Djava.awt.headless=true -Dcraftai.live.game=$game -Dcraftai.live.run=$run -Xmx3G"   "$profile" > "$home/client-console.log" 2>&1; then
-  python3 -B qa/mekanism/verify_save.py "$game" "$run"
+if timeout 5m xvfb-run -a -s "-screen 0 960x600x24 +extension GLX +render -noreset"   "$hmc_java" -Dhmc.xvfb.check=true -jar "$hmc" launch --offline   --target version-file --jvm "-Djava.awt.headless=true -Dcraftai.live.game=$game -Dcraftai.live.run=$run -Dcraftai.live.mode=$mode -Xmx3G"   "$profile" > "$home/client-console.log" 2>&1; then
+  python3 -B qa/mekanism/verify_save.py "$game" "$run" --mode "$mode"
 else
   status=$?
   printf 'Exact fixture client did not close normally (exit %s); no result credited.\n' "$status" >&2

@@ -23,6 +23,6 @@ jobs:
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
-      - name: Run pinned disposable no-key normal fixture
+      - name: Run pinned disposable no-key evidence suite
         shell: bash
-        run: bash qa/mekanism/run-ci-normal.sh
+        run: CRAFTAI_LIVE_MODE=suite bash qa/mekanism/run-ci-normal.sh

@@ -93,8 +93,8 @@ def not_locked(path):
         os.close(fd)
 
 
-def saved_counts(world, expected_uuid, product):
-    need(world.is_dir() and not world.is_symlink() and not_locked(world / "session.lock"),
+def saved_counts(world, expected_uuid, product, *, snapshot=False):
+    need(world.is_dir() and not world.is_symlink() and (snapshot or not_locked(world / "session.lock")),
          "native world still active or invalid")
     player = world / "playerdata" / (str(expected_uuid) + ".dat")
     need(not player.parent.is_symlink(), "symlinked player save directory")
@@ -105,44 +105,135 @@ def saved_counts(world, expected_uuid, product):
          "not the requested survival overworld")
     need(uuid.UUID(bytes=struct.pack(">4i", *body["UUID"])) == expected_uuid, "native NBT UUID mismatch")
     current = sum(item["count"] for item in body["Inventory"] if item["id"] == product)
-    need(not_locked(world / "session.lock"), "native world lock changed during readback")
+    need(snapshot or not_locked(world / "session.lock"), "native world lock changed during readback")
     return current
 
 
-def verify(game, run):
-    need(re.fullmatch(r"[0-9a-f]{16}", run) is not None, "unexpected test run ID")
+def verify_case(rows, run, product, expected, epochs):
+    kinds = ["recipe", "before", "insert", "after", "delivery", "decision", "saved"]
+    need([entry["type"] for entry in rows] == kinds, "incomplete actual fixture receipts")
+    recipe, before, insert, after, delivery, decision, saved = (entry["receipt"] for entry in rows)
+    bodies = (recipe, before, insert, after, delivery)
+    scopes = [r["stamp"]["scope"] for r in bodies]
+    need(all(scope == scopes[0] for scope in scopes) and scopes[0]["launch"] == run
+         and scopes[0]["recipient"] == saved["body"], "split receipt, run or recipient")
+    ticks = [r["stamp"]["tick"] for r in bodies]
+    need(all(type(tick) is int and tick >= 0 for tick in ticks)
+         and sorted(set(ticks)) == ticks and len(ticks) == 5, "backdated or repeated evidence")
+    need(all(r["stamp"]["recipeEpoch"] == epochs for r in bodies), "wrong recipe reload epoch")
+    state, comparison, expected_count = expected
+    need(decision == {"state":state, "recipe":comparison}, "gate disagrees with controlled case")
+    definition = recipe["definition"]
+    need(definition["id"] == "mekanism:processing/iron/dust/from_ore"
+         and definition["input"] == "minecraft:iron_ore" and definition["consume"] == 1
+         and definition["output"] == product and definition["produce"] == (2 if epochs == 0 else 3),
+         "wrong exact effective recipe")
+    if state == "RECONCILED":
+        need(after["cycle"] == "NATIVE_COMPLETION" and after["completedRecipeId"] == definition["id"]
+             and after["power"] == "ON", "missing machine's actual native completion")
+    else:
+        need(after["cycle"] == "NOT_OBSERVED" and after.get("completedRecipeId") is None,
+             "negative case incorrectly credited a native completion")
+        if state == "UNPOWERED":
+            need(before["power"] == after["power"] == "OFF" and after["input"]["count"] == 1
+                 and after["output"]["count"] == delivery["recipientProductAfterTake"] == 0
+                 and delivery["accepted"] is False, "power-off case moved work")
+        else:
+            need(after["access"] == delivery["access"] == "EXTERNAL_TRANSFER"
+                 and after["input"]["count"] == 0 and after["output"]["count"] == expected_count
+                 and delivery["accepted"] is True, "foreign transfer did not reproduce the same deltas")
+    need(saved["world"] == "craftai-learning-" + run and saved["product"] == product
+         and saved["count"] == expected_count and delivery["recipientProductAfterTake"] == expected_count
+         and saved["native_fixture_actions"] is True and saved["model_called"] is False, "bad save intent")
+    return (saved, scopes[0], ticks[-1])
+
+
+def verify(game, run, mode="normal"):
+    need(re.fullmatch(r"[0-9a-f]{16}", run) is not None and mode in ("normal", "suite"), "unexpected test run")
     path = game / "craftai-live.jsonl"
     need(path.is_file() and not path.is_symlink() and path.stat().st_size < 50_000, "missing bounded evidence")
     lines = [json.loads(line, object_pairs_hook=unique_json) for line in path.read_text().splitlines()]
-    need([entry["type"] for entry in lines] == ["launch", "recipe", "before", "insert", "after",
-                                               "delivery", "decision", "saved"], "incomplete actual fixture receipts")
-    launch, recipe, before, insert, after, delivery, decision, saved = (entry["receipt"] for entry in lines)
     expected_world = "craftai-learning-" + run
-    need(launch == {"version":"21.1.267", "id":run, "world":expected_world}, "wrong exact launch")
+    need(lines and lines[0] == {"type":"launch", "receipt":{"version":"21.1.267", "id":run, "world":expected_world}},
+         "wrong exact launch")
     need([p.name for p in (game / "saves").iterdir()] == [expected_world], "not exactly one new test save")
-    scopes = [record["stamp"]["scope"] for record in (recipe, before, insert, after, delivery)]
-    need(all(scope == scopes[0] for scope in scopes) and scopes[0]["launch"] == run
-         and scopes[0]["recipient"] == saved["body"], "split receipt, run or recipient")
-    ticks = [record["stamp"]["tick"] for record in (recipe, before, insert, after, delivery)]
-    need(all(type(tick) is int and tick >= 0 for tick in ticks)
-         and sorted(set(ticks)) == ticks and len(ticks) == 5, "backdated or repeated evidence")
-    need(decision == {"state":"RECONCILED", "recipe":"NO_PRIOR"} and after["cycle"] == "NATIVE_COMPLETION"
-         and after["completedRecipeId"] == recipe["definition"]["id"], "normal gate was not accepted")
     product = "mekanism:dust_iron"
-    need(saved["world"] == expected_world and saved["product"] == product and saved["count"] == 2
-         and saved["native_fixture_actions"] is True and saved["model_called"] is False,
-         "missing exact save intent")
-    count = saved_counts(game / "saves" / expected_world, uuid.UUID(saved["body"]), product)
-    need(count == 2, "saved companion inventory differs from normal case")
-    return {"minecraft": "1.21.1", "neoforge":"21.1.267", "fixture":"normal",
-            "result":"pass", "actual_stage_receipts": len(lines), "native_completion":True,
-            "independent_same_companion_save":True, "product":product, "count":count,
-            "model_called":False, "private_receipts_sha256":hashlib.sha256(path.read_bytes()).hexdigest()}
+    checks = {
+        "BASELINE": ("RECONCILED", "NO_PRIOR", 2),
+        "CHANGED_YIELD": ("RECONCILED", "CHANGED", 3),
+        "UNPOWERED": ("UNPOWERED", "SAME", 0),
+        "FOREIGN_TRANSFER": ("EXTERNAL_TRANSFER", "SAME", 3),
+    }
+    expected_world_dir = game / "saves" / expected_world
+    need(not_locked(expected_world_dir / "session.lock"), "native world still active")
+    if mode == "normal":
+        saved, *_ = verify_case(lines[1:], run, product, checks["BASELINE"], 0)
+        count = saved_counts(expected_world_dir, uuid.UUID(saved["body"]), product)
+        need(count == 2, "saved companion inventory differs from normal case")
+        evidence = {"native_completion": True, "independent_same_companion_save": True,
+                    "count": count}
+    else:
+        sections = {}
+        current = None
+        extras = {}
+        special = {"recall_before_reload", "recall_after_reload", "recall_changed_yield",
+                   "recall_power_off", "external_move"}
+        for line in lines[1:]:
+            if line["type"] == "case":
+                current = line["receipt"]["name"]
+                need(current in checks and current not in sections, "unexpected or repeated case")
+                sections[current] = (line["receipt"]["epoch"], [])
+            elif line["type"] in special:
+                kind = line["type"]
+                need(kind not in extras, "duplicate transition observation")
+                extras[kind] = (current, line["receipt"])
+            else:
+                need(current is not None, "unlabeled fixture receipt")
+                sections[current][1].append(line)
+        need(list(sections) == list(checks), "not all cases completed in order")
+        need(extras.get("recall_before_reload") == ("BASELINE", {"next":"REUSE_RECIPE", "epoch":0})
+             and extras.get("recall_after_reload") == ("BASELINE", {"next":"CHECK_RECIPE", "epoch":1})
+             and extras.get("recall_changed_yield") == ("CHANGED_YIELD", {"next":"REUSE_RECIPE", "produce":3})
+             and extras.get("recall_power_off") == ("UNPOWERED", {"next":"WAIT_FOR_POWER", "epoch":1}),
+             "missing recall/reload/power causal observations")
+        need(extras.get("external_move", (None,))[0] == "FOREIGN_TRANSFER"
+             and extras["external_move"][1]["consumed_by_external_actor"] == 1
+             and extras["external_move"][1]["stored_product"] == 3,
+             "missing actual foreign movement stages")
+        saved_trials = {}
+        identity = None
+        previous_tick = -1
+        trials = set()
+        for case, expected in checks.items():
+            epoch, records = sections[case]
+            need(epoch == (0 if case == "BASELINE" else 1), "bad per-case epoch")
+            saved, scope, tick = verify_case(records, run, product, expected, epoch)
+            started = records[0]["receipt"]["stamp"]["tick"]
+            need(previous_tick < started <= tick and scope["trial"] not in trials,
+                 "overlapping or replayed fixture trials")
+            previous_tick = tick
+            trials.add(scope["trial"])
+            comparison_scope = {k:v for k,v in scope.items() if k != "trial"}
+            if identity is None:
+                identity = comparison_scope
+            need(comparison_scope == identity, "counterexamples were not on the same machine and recipient")
+            world = game / "craftai-case-snapshots" / case / expected_world
+            count = saved_counts(world, uuid.UUID(saved["body"]), product, snapshot=True)
+            need(count == expected[2], "sealed case inventory differs from actual receipt")
+            saved_trials[case] = {"result": expected[0], "recipe": expected[1], "independent_saved_count": count}
+        count = saved_counts(expected_world_dir, uuid.UUID(identity["recipient"]), product)
+        need(count == 3, "final original world does not match the last sealed case")
+        evidence = {"cases": saved_trials, "independent_same_companion_save": True,
+                    "final_saved_count":count}
+    return {"minecraft": "1.21.1", "neoforge":"21.1.267", "fixture":mode, "result":"pass",
+            "actual_stage_receipts": len(lines), "product":product, "model_called":False,
+            "private_receipts_sha256":hashlib.sha256(path.read_bytes()).hexdigest(), **evidence}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("run")
+    parser.add_argument("--mode", choices=("normal", "suite"), default="normal")
     args = parser.parse_args()
-    print(json.dumps(verify(args.game.resolve(strict=True), args.run), ensure_ascii=False, indent=2))
+    print(json.dumps(verify(args.game.resolve(strict=True), args.run, args.mode), ensure_ascii=False, indent=2))

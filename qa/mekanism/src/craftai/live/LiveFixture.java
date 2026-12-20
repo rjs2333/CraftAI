@@ -9,9 +9,12 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import longlong.learning.MachineTrialEvidence;
+import longlong.learning.SameMachineRecall;
 import static longlong.learning.MachineTrialEvidence.*;
 import longlong.worksite.Policy;
 import mekanism.api.Action;
@@ -21,6 +24,7 @@ import mekanism.api.recipes.MekanismRecipe;
 import mekanism.common.recipe.MekanismRecipeType;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.machine.TileEntityEnrichmentChamber;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
@@ -29,6 +33,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -59,6 +65,32 @@ public final class LiveFixture {
     private final String run = System.getProperty("craftai.live.run", "");
     private final String location = System.getProperty("craftai.live.game", "");
     private final String worldName = "craftai-learning-" + run;
+    private final String mode = System.getProperty("craftai.live.mode", "normal");
+    private final boolean suite = mode.equals("suite");
+    private final SameMachineRecall recall = new SameMachineRecall(2_400L);
+    private Case example = Case.BASELINE;
+    private Result finalized;
+    private Definition learned;
+    private CompletableFuture<Void> reload;
+    private long reloadAt;
+    private long epoch;
+    private ServerPlayer fixtureActor;
+
+    private enum Case {
+        BASELINE(State.RECONCILED, RecipeComparison.NO_PRIOR, 2),
+        CHANGED_YIELD(State.RECONCILED, RecipeComparison.CHANGED, 3),
+        UNPOWERED(State.UNPOWERED, RecipeComparison.SAME, 0),
+        FOREIGN_TRANSFER(State.EXTERNAL_TRANSFER, RecipeComparison.SAME, 3);
+        final State state;
+        final RecipeComparison comparison;
+        final int savedProduct;
+
+        Case(State state, RecipeComparison comparison, int savedProduct) {
+            this.state = state;
+            this.comparison = comparison;
+            this.savedProduct = savedProduct;
+        }
+    }
     private volatile boolean close;
     private volatile boolean requested;
     private boolean stopping;
@@ -78,7 +110,7 @@ public final class LiveFixture {
     private final UUID worldInstance = UUID.randomUUID();
 
     public LiveFixture() {
-        if (!run.matches("[a-f0-9]{16}") || location.isEmpty()) return;
+        if (!run.matches("[a-f0-9]{16}") || location.isEmpty() || (!suite && !mode.equals("normal"))) return;
         NeoForge.EVENT_BUS.addListener(this::clientTick);
         NeoForge.EVENT_BUS.addListener(this::serverTick);
     }
@@ -133,7 +165,11 @@ public final class LiveFixture {
                 if (human.serverLevel() != level) return;
                 var at = human.blockPosition().offset(2, 4, 0);
                 if (!clearAround(at)) return;
-                stage(server, human.getUUID(), human.blockPosition().offset(1, 0, 0), at);
+                stage(server, human, human.blockPosition().offset(1, 0, 0), at);
+                return;
+            }
+            if (finalized != null) {
+                advance(server);
                 return;
             }
             guard();
@@ -154,28 +190,33 @@ public final class LiveFixture {
                 insert = new Insert(stamp(), slot(slots.craftaiInput().getStack()), Access.EXCLUSIVE, true);
                 log("insert", insert);
             } else if (after != null && tick > after.stamp().tick()) {
-                var out = slots.craftaiOutput().extractItem(recipe.definition().produce(),
-                        Action.EXECUTE, AutomationType.MANUAL);
-                Slot taken = slot(out);
-                demand(body.getInventory().add(out), "native recipient rejected delivery");
-                var delivery = new Delivery(stamp(), slot(slots.craftaiOutput().getStack()), taken,
-                        Access.EXCLUSIVE, true, count(PRODUCT));
-                var result = MachineTrialEvidence.verify(new Trial(recipe, before, insert, after, delivery), null);
-                log("delivery", delivery);
-                log("decision", result);
-                demand(result.state() == State.RECONCILED && count(PRODUCT) == 2, "gate rejected normal fixture");
-                server.saveEverything(true, true, true);
-                log("saved", Map.of("body", body.getUUID(), "world", worldName, "product", PRODUCT,
-                        "count", count(PRODUCT), "native_fixture_actions", true, "model_called", false));
-                armed = null;
-                close = true;
+                finish(server);
+            } else if (suite && after == null && example == Case.UNPOWERED) {
+                demand(power() == Power.OFF && slots.craftaiInput().getStack().getCount() == 1
+                        && slots.craftaiOutput().getStack().isEmpty() && count(PRODUCT) == 0,
+                        "power-off trial moved work");
+                if (tick - insert.stamp().tick() > machine.getTicksRequired() + 40L) {
+                    after = observedAfter(Access.EXCLUSIVE, Cycle.NOT_OBSERVED, null);
+                    log("after", after);
+                }
+            } else if (suite && after == null && example == Case.FOREIGN_TRANSFER) {
+                var bypassed = fixtureActor.getInventory().removeItem(0, 3);
+                var raw = slots.craftaiInput().extractItem(1, Action.EXECUTE, AutomationType.MANUAL);
+                demand(raw.is(Items.IRON_ORE) && raw.getCount() == 1 && fixtureActor.getInventory().add(raw)
+                        && PRODUCT.equals(id(bypassed)) && bypassed.getCount() == 3
+                        && slots.craftaiOutput().getStack().isEmpty(), "required separate actor transfer not proved");
+                // Deliberately stage an external transfer through the test adapter, never call native completion.
+                slots.craftaiOutput().setStack(bypassed);
+                log("external_move", Map.of("tick", tick, "consumed_by_external_actor", 1, "stored_product", 3));
+                after = observedAfter(Access.EXTERNAL_TRANSFER, Cycle.NOT_OBSERVED, null);
+                log("after", after);
             }
         } catch (Exception failure) {
             fail(failure);
         }
     }
 
-    private void stage(IntegratedServer s, UUID owner, BlockPos bodyAt, BlockPos at) throws Exception {
+    private void stage(IntegratedServer s, ServerPlayer human, BlockPos bodyAt, BlockPos at) throws Exception {
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, s);
         var block = MekanismBlocks.ENRICHMENT_CHAMBER.get();
         demand(level.setBlockAndUpdate(at, block.defaultBlockState()), "machine placement failed");
@@ -183,9 +224,21 @@ public final class LiveFixture {
         machine = (TileEntityEnrichmentChamber) level.getBlockEntity(at);
         slots = (ElectricSlots) machine;
         machine.getEnergyContainer().setEnergy(machine.getEnergyContainer().getMaxEnergy());
-        body = Companions.summon(s, owner, "CraftAI_LiveQA", level, Vec3.atBottomCenterOf(bodyAt));
+        fixtureActor = human;
+        body = Companions.summon(s, human.getUUID(), "CraftAI_LiveQA", level, Vec3.atBottomCenterOf(bodyAt));
         demand(body != null && count(PRODUCT) == 0 && count("minecraft:iron_ore") == 0,
                 "recipient has unstaged inventory");
+        scope = new Scope(run, worldInstance.toString(), level.dimension().location().toString(),
+                UUID.randomUUID().toString(), new Policy.Cell(at.getX(), at.getY(), at.getZ()),
+                BuiltInRegistries.BLOCK.getKey(block).toString(), UUID.randomUUID().toString(),
+                body.getUUID().toString());
+        setupRecipe(s);
+        armed = this;
+    }
+
+    private void setupRecipe(IntegratedServer s) throws Exception {
+        demand(body.getInventory().getItem(0).isEmpty() && count(PRODUCT) == 0 && count("minecraft:iron_ore") == 0,
+                "stale material or product before new case");
         body.getInventory().setItem(0, new ItemStack(Items.IRON_ORE));
         var selected = s.getRecipeManager().getRecipesFor(MekanismRecipeType.ENRICHING.getRecipeType(),
                 new SingleRecipeInput(new ItemStack(Items.IRON_ORE)), level);
@@ -193,18 +246,155 @@ public final class LiveFixture {
         effective = selected.getFirst().value();
         var output = effective.getOutput(new ItemStack(Items.IRON_ORE));
         long consumed = effective.getInput().getNeededAmount(new ItemStack(Items.IRON_ORE));
-        demand(PRODUCT.equals(id(output)) && output.getCount() == 2 && consumed == 1,
-                "current production definition differs from pinned normal case");
+        int expectedYield = example == Case.BASELINE ? 2 : 3;
+        demand(PRODUCT.equals(id(output)) && output.getCount() == expectedYield && consumed == 1,
+                "current production definition differs from the pinned case");
         resourceManager = s.getResourceManager();
-        scope = new Scope(run, worldInstance.toString(), level.dimension().location().toString(),
-                UUID.randomUUID().toString(), new Policy.Cell(at.getX(), at.getY(), at.getZ()),
-                BuiltInRegistries.BLOCK.getKey(block).toString(), UUID.randomUUID().toString(),
-                body.getUUID().toString());
         recipe = new Recipe(stamp(), RecipeSource.EFFECTIVE_EXACT,
                 new Definition(IRON_RECIPE.toString(), "mekanism:enriching", "minecraft:iron_ore",
                         (int) consumed, PRODUCT, output.getCount()));
+        if (suite) log("case", Map.of("name", example.name(), "epoch", epoch));
         log("recipe", recipe);
-        armed = this;
+    }
+
+    private After observedAfter(Access access, Cycle cycle, String id) {
+        return new After(stamp(), slot(slots.craftaiInput().getStack()),
+                slot(slots.craftaiOutput().getStack()), power(), access, cycle, id, count(PRODUCT));
+    }
+
+    private void finish(IntegratedServer server) throws Exception {
+        boolean deliver = example != Case.UNPOWERED;
+        Slot taken = new Slot(null, 0);
+        if (deliver) {
+            var out = slots.craftaiOutput().extractItem(recipe.definition().produce(),
+                    Action.EXECUTE, AutomationType.MANUAL);
+            taken = slot(out);
+            demand(body.getInventory().add(out), "native recipient rejected delivery");
+        }
+        var delivery = new Delivery(stamp(), slot(slots.craftaiOutput().getStack()), taken,
+                example == Case.FOREIGN_TRANSFER ? Access.EXTERNAL_TRANSFER : Access.EXCLUSIVE,
+                deliver, count(PRODUCT));
+        var trial = new Trial(recipe, before, insert, after, delivery);
+        var result = MachineTrialEvidence.verify(trial, learned);
+        log("delivery", delivery);
+        log("decision", result);
+        demand(result.state() == example.state && result.recipe() == example.comparison
+                && count(PRODUCT) == example.savedProduct, "gate result differs from the expected case");
+        if (suite && result.state() == State.RECONCILED) {
+            demand(recall.learn(trial, stamp(), level.getGameTime()), "verified observation did not train clue");
+            learned = recipe.definition();
+        }
+        server.saveEverything(true, true, true);
+        if (suite) snapshot(server);
+        log("saved", Map.of("body", body.getUUID(), "world", worldName, "product", PRODUCT,
+                "count", count(PRODUCT), "native_fixture_actions", true, "model_called", false));
+        if (suite && example != Case.FOREIGN_TRANSFER) finalized = result;
+        else {
+            armed = null;
+            close = true;
+        }
+    }
+
+    private void snapshot(IntegratedServer server) throws Exception {
+        Path current = server.getWorldPath(LevelResource.ROOT).normalize();
+        demand(current.equals(game.resolve("saves").resolve(worldName)), "wrong source for native save snapshot");
+        Path receipt = game.resolve("craftai-case-snapshots").resolve(example.name()).resolve(worldName);
+        Files.createDirectories(receipt.resolve("playerdata"));
+        String player = body.getUUID() + ".dat";
+        Files.copy(current.resolve("level.dat"), receipt.resolve("level.dat"), LinkOption.NOFOLLOW_LINKS);
+        Files.copy(current.resolve("playerdata").resolve(player), receipt.resolve("playerdata").resolve(player),
+                LinkOption.NOFOLLOW_LINKS);
+    }
+
+    private SameMachineRecall.Decision recallNow() {
+        var query = new SameMachineRecall.Query(IRON_RECIPE.toString(), "mekanism:enriching", "minecraft:iron_ore");
+        return recall.check(query, new SameMachineRecall.CurrentDevice(stamp(), power()), level.getGameTime());
+    }
+
+    private void advance(IntegratedServer server) throws Exception {
+        if (example == Case.BASELINE && reload == null) {
+            guard();
+            demand(recallNow().next() == SameMachineRecall.Next.REUSE_RECIPE, "baseline was not recalled");
+            log("recall_before_reload", Map.of("next", recallNow().next(), "epoch", epoch));
+            var old = takeRecipientProduct(2);
+            demand(old.getCount() == 2, "could not remove completed baseline product");
+            reloadAt = level.getGameTime();
+            reload = overwrite(server);
+            return;
+        }
+        if (example == Case.BASELINE) {
+            demand(level.getGameTime() - reloadAt < 400, "fixture recipe reload exceeded its wait bound");
+            if (!reload.isDone()) return;
+            reload.join();
+            demand(server.getResourceManager() != resourceManager
+                    && server.getRecipeManager().byKey(IRON_RECIPE).orElseThrow().value() != effective,
+                    "datapack reload had no distinct effective generation");
+            epoch++;
+            demand(recallNow().next() == SameMachineRecall.Next.CHECK_RECIPE, "pre-reload clue was reused");
+            log("recall_after_reload", Map.of("next", recallNow().next(), "epoch", epoch));
+            example = Case.CHANGED_YIELD;
+        } else if (example == Case.CHANGED_YIELD) {
+            guard();
+            var decision = recallNow();
+            demand(decision.next() == SameMachineRecall.Next.REUSE_RECIPE
+                    && decision.definition().orElseThrow().produce() == 3,
+                    "reconciled new yield did not replace old clue");
+            log("recall_changed_yield", Map.of("next", decision.next(), "produce", 3));
+            demand(fixtureActor.getInventory().getItem(0).isEmpty(), "fixture actor already guarded");
+            fixtureActor.getInventory().setItem(0, takeRecipientProduct(3));
+            machine.getEnergyContainer().setEnergy(0);
+            example = Case.UNPOWERED;
+        } else if (example == Case.UNPOWERED) {
+            guard();
+            demand(recallNow().next() == SameMachineRecall.Next.WAIT_FOR_POWER, "power cut invalidated recipe");
+            log("recall_power_off", Map.of("next", recallNow().next(), "epoch", epoch));
+            demand(slots.craftaiInput().extractItem(1, Action.EXECUTE, AutomationType.MANUAL).is(Items.IRON_ORE),
+                    "could not clear the known unprocessed input");
+            machine.getEnergyContainer().setEnergy(machine.getEnergyContainer().getMaxEnergy());
+            example = Case.FOREIGN_TRANSFER;
+        } else {
+            throw new IllegalStateException("test advanced beyond declared case list");
+        }
+        scope = new Scope(scope.launch(), scope.world(), scope.dimension(), UUID.randomUUID().toString(),
+                scope.at(), scope.block(), scope.instance(), scope.recipient());
+        before = null;
+        insert = null;
+        after = null;
+        finalized = null;
+        setupRecipe(server);
+    }
+
+    private ItemStack takeRecipientProduct(int exact) {
+        var inv = body.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            var entry = inv.getItem(i);
+            if (PRODUCT.equals(id(entry)) && entry.getCount() == exact) {
+                return inv.removeItem(i, exact);
+            }
+        }
+        throw new IllegalStateException("no single known trial product stack");
+    }
+
+    private CompletableFuture<Void> overwrite(IntegratedServer server) throws Exception {
+        var pack = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve("craftai-learning-override");
+        Files.createDirectory(pack);
+        int format = SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA);
+        Files.writeString(pack.resolve("pack.mcmeta"),
+                JSON.toJson(Map.of("pack", Map.of("pack_format", format, "description", "CraftAI test override"))),
+                StandardOpenOption.CREATE_NEW);
+        Path entry = pack.resolve("data/mekanism/recipe/processing/iron/dust/from_ore.json");
+        Files.createDirectories(entry.getParent());
+        Files.writeString(entry, JSON.toJson(Map.of("type", "mekanism:enriching",
+                "input", Map.of("count", 1, "tag", "c:ores/iron"),
+                "output", Map.of("count", 3, "id", PRODUCT))), StandardOpenOption.CREATE_NEW);
+        var repository = server.getPackRepository();
+        var requestedPacks = new ArrayList<>(repository.getSelectedIds());
+        repository.reload();
+        String added = "file/craftai-learning-override";
+        demand(repository.getAvailableIds().contains(added) && !requestedPacks.contains(added),
+                "exact change datapack not available");
+        requestedPacks.add(added);
+        return server.reloadResources(requestedPacks);
     }
 
     private void guard() {
@@ -233,7 +423,7 @@ public final class LiveFixture {
     }
 
     private Power power() { return machine.getEnergyContainer().getEnergy() > 0 ? Power.ON : Power.OFF; }
-    private Stamp stamp() { return new Stamp(scope, 0L, level.getGameTime()); }
+    private Stamp stamp() { return new Stamp(scope, epoch, level.getGameTime()); }
     private static String id(ItemStack s) { return BuiltInRegistries.ITEM.getKey(s.getItem()).toString(); }
     private static Slot slot(ItemStack s) { return s.isEmpty() ? new Slot(null, 0) : new Slot(id(s), s.getCount()); }
 
@@ -289,9 +479,9 @@ public final class LiveFixture {
             demand(actual == found.effective && operations == 1 && found.insert != null
                     && found.after == null && found.level.getGameTime() > found.insert.stamp().tick(),
                     "native completion outside expected one-cycle trial");
-            found.after = new After(found.stamp(), slot(found.slots.craftaiInput().getStack()),
-                    slot(found.slots.craftaiOutput().getStack()), found.power(), Access.EXCLUSIVE,
-                    Cycle.NATIVE_COMPLETION, IRON_RECIPE.toString(), found.count(PRODUCT));
+            demand(found.example == Case.BASELINE || found.example == Case.CHANGED_YIELD,
+                    "negative fixture unexpectedly executed a native completion");
+            found.after = found.observedAfter(Access.EXCLUSIVE, Cycle.NATIVE_COMPLETION, IRON_RECIPE.toString());
             found.log("after", found.after);
         } catch (Exception problem) {
             found.fail(problem);
