@@ -1,0 +1,32 @@
+name: Mekanism recipe pair qualification (.267)
+on:
+  push:
+    branches: [qa/mekanism-recipe-pair]
+    paths: ['.github/workflows/qa-mekanism-recipe-pair.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    # Create the isolated branch at the reviewed PR #2 base, then advance it once without force.
+    if: >-
+      github.repository == 'rjs2333/CraftAI' && github.event.created == false &&
+      github.event.before == 'c82d1b6a24ad2112b0462ffd2cb758ad72b3636d' &&
+      github.event.forced == false && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Prepare software graphics
+        shell: bash
+        run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: Verify two native recipe cases, no model or artifacts
+        shell: bash
+        env:
+          CRAFTAI_LIVE_MODE: recipe_pair
+        run: bash qa/mekanism/run-ci-normal.sh

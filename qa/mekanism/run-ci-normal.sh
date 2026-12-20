@@ -8,14 +8,13 @@ test -x "${JAVA_HOME_21_X64:?missing Java 21}/bin/java"
 test -x "${JAVA_HOME_25_X64:?missing Java 25}/bin/java"
 command -v xvfb-run >/dev/null
 mode="${CRAFTAI_LIVE_MODE:-normal}"
-case "$mode" in normal|suite) ;; *) exit 2 ;; esac
+case "$mode" in normal|suite|recipe_pair) ;; *) exit 2 ;; esac
 export JAVA_HOME="$JAVA_HOME_21_X64"
 export PATH="$JAVA_HOME/bin:$PATH"
 export LIBGL_ALWAYS_SOFTWARE=1
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
 cd "$root"
 home=$(mktemp -d "$RUNNER_TEMP/craftai-mekanism.XXXXXXXX")
-run=$(python3 -c 'import secrets; print(secrets.token_hex(8))')
 export HOME="$home"
 export HMC_FILES_LOCATION="$home/hmc"
 game="$home/game"
@@ -96,12 +95,43 @@ python3 -B qa/mekanism/build.py "$inputs" "$mc" "$game/mods"
 test ! -e "$game/saves"
 test ! -e "$game/servers.dat"
 
-# Route matches upstream MC-Runtime-Test's Xvfb launch, but targets the pinned version file.
-# No player credentials, account edits, server address, public port or hosted action token is used.
-if timeout 5m xvfb-run -a -s "-screen 0 960x600x24 +extension GLX +render -noreset"   "$hmc_java" -Dhmc.xvfb.check=true -jar "$hmc" launch --offline   --target version-file --jvm "-Djava.awt.headless=true -Dcraftai.live.game=$game -Dcraftai.live.run=$run -Dcraftai.live.mode=$mode -Xmx3G"   "$profile" > "$home/client-console.log" 2>&1; then
-  python3 -B qa/mekanism/verify_save.py "$game" "$run" --mode "$mode"
+launch_case() {
+  local lane="$1" isolated_game="$2" status run
+  test ! -e "$isolated_game/saves"
+  test ! -e "$isolated_game/servers.dat"
+  run=$(python3 -c 'import secrets; print(secrets.token_hex(8))')
+  # Route matches upstream MC-Runtime-Test's Xvfb launch, but targets the pinned version file.
+  # No player credentials, account edits, server address, public port or hosted action token is used.
+  if timeout 5m xvfb-run -a -s "-screen 0 960x600x24 +extension GLX +render -noreset" \
+    "$hmc_java" -Dhmc.xvfb.check=true -jar "$hmc" launch --offline --target version-file \
+    --jvm "-Djava.awt.headless=true -Dcraftai.live.game=$isolated_game -Dcraftai.live.run=$run -Dcraftai.live.mode=$lane -Xmx3G" \
+    "$profile" > "$home/client-$lane.log" 2>&1; then
+    python3 -B qa/mekanism/verify_save.py "$isolated_game" "$run" --mode "$lane"
+  else
+    status=$?
+    printf 'Exact fixture client did not close normally (exit %s); no result credited.\n' "$status" >&2
+    exit "$status"
+  fi
+}
+
+if [[ "$mode" == recipe_pair ]]; then
+  clean_game="$home/game-pair-clean"
+  mkdir -m 0700 "$clean_game" "$clean_game/mods"
+  install -m 0600 "$game/options.txt" "$clean_game/options.txt"
+  install -m 0600 "$game/mods/"*.jar "$clean_game/mods/"
+  launch_case recipe_base "$game"
+  python3 - "$HMC_FILES_LOCATION/config.properties" "$game" "$clean_game" <<'PY_GAME'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+old, new = ("hmc.files.game=" + value + "\n" for value in sys.argv[2:])
+data = p.read_text()
+if data.count(old) != 1:
+    raise SystemExit("disposable HeadlessMC profile did not target the exact original game directory")
+p.write_text(data.replace(old,new))
+PY_GAME
+  launch_case recipe_swap "$clean_game"
+  printf 'PASS two independently saved .267 qualification worlds; model requests = 0.\n'
 else
-  status=$?
-  printf 'Exact fixture client did not close normally (exit %s); no result credited.\n' "$status" >&2
-  exit "$status"
+  launch_case "$mode" "$game"
 fi

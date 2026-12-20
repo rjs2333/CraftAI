@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -37,6 +38,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.GameRules;
@@ -67,6 +69,8 @@ public final class LiveFixture {
     private final String worldName = "craftai-learning-" + run;
     private final String mode = System.getProperty("craftai.live.mode", "normal");
     private final boolean suite = mode.equals("suite");
+    private final boolean swap = mode.equals("recipe_swap");
+    private final boolean qualification = swap || mode.equals("recipe_base");
     private final SameMachineRecall recall = new SameMachineRecall(2_400L);
     private Case example = Case.BASELINE;
     private Result finalized;
@@ -107,10 +111,12 @@ public final class LiveFixture {
     private After after;
     private ItemStackToItemStackRecipe effective;
     private Object resourceManager;
+    private Item recipeInput = Items.IRON_ORE;
+    private int recipeSlot;
     private final UUID worldInstance = UUID.randomUUID();
 
     public LiveFixture() {
-        if (!run.matches("[a-f0-9]{16}") || location.isEmpty() || (!suite && !mode.equals("normal"))) return;
+        if (!run.matches("[a-f0-9]{16}") || location.isEmpty() || (!suite && !qualification && !mode.equals("normal"))) return;
         NeoForge.EVENT_BUS.addListener(this::clientTick);
         NeoForge.EVENT_BUS.addListener(this::serverTick);
     }
@@ -172,6 +178,18 @@ public final class LiveFixture {
                 advance(server);
                 return;
             }
+            if (qualification && recipe == null) {
+                demand(swap && reload != null && level.getGameTime() - reloadAt < 400, "route reload did not complete");
+                if (!reload.isDone()) return;
+                reload.join();
+                demand(server.getResourceManager() != resourceManager
+                        && server.getRecipeManager().byKey(IRON_RECIPE).orElseThrow().value() != effective,
+                        "route reload did not replace effective object");
+                epoch++;
+                setupQualification(server);
+                armed = this;
+                return;
+            }
             guard();
             long tick = level.getGameTime();
             demand(tick - recipe.stamp().tick() <= 800, "no native completion in bounded trial");
@@ -181,12 +199,13 @@ public final class LiveFixture {
                 log("before", before);
             } else if (insert == null) {
                 var inv = body.getInventory();
-                var raw = inv.getItem(0);
-                demand(raw.is(Items.IRON_ORE) && raw.getCount() == 1, "wrong staged input");
+                var raw = inv.getItem(recipeSlot);
+                demand(raw.is(recipeInput) && raw.getCount() == 1, "wrong staged input");
+                var inputId = id(raw);
                 var left = slots.craftaiInput().insertItem(raw.copy(), Action.EXECUTE, AutomationType.MANUAL);
                 demand(left.isEmpty(), "native insertion refused");
-                inv.removeItem(0, 1);
-                demand(count("minecraft:iron_ore") == 0 && count(PRODUCT) == 0, "wrong input movement");
+                inv.removeItem(recipeSlot, 1);
+                demand(count(inputId) == 0 && count(PRODUCT) == 0, "wrong input movement");
                 insert = new Insert(stamp(), slot(slots.craftaiInput().getStack()), Access.EXCLUSIVE, true);
                 log("insert", insert);
             } else if (after != null && tick > after.stamp().tick()) {
@@ -232,8 +251,61 @@ public final class LiveFixture {
                 UUID.randomUUID().toString(), new Policy.Cell(at.getX(), at.getY(), at.getZ()),
                 BuiltInRegistries.BLOCK.getKey(block).toString(), UUID.randomUUID().toString(),
                 body.getUUID().toString());
-        setupRecipe(s);
+        if (swap) {
+            resourceManager = s.getResourceManager();
+            effective = (ItemStackToItemStackRecipe) s.getRecipeManager().byKey(IRON_RECIPE).orElseThrow().value();
+            reloadAt = level.getGameTime();
+            reload = overwrite(s, true);
+            return;
+        }
+        if (qualification) setupQualification(s);
+        else setupRecipe(s);
         armed = this;
+    }
+
+    /** No model is involved in this qualification. Read both inputs against the current target before execution. */
+    private void setupQualification(IntegratedServer s) throws Exception {
+        demand(body.getInventory().getItem(0).isEmpty() && body.getInventory().getItem(1).isEmpty()
+                && count("minecraft:iron_ore") == 0 && count("minecraft:iron_nugget") == 0 && count(PRODUCT) == 0,
+                "route stocks were not pristine");
+        machine.getEnergyContainer().setEnergy(machine.getEnergyContainer().getMaxEnergy());
+        body.getInventory().setItem(0, new ItemStack(Items.IRON_ORE));
+        body.getInventory().setItem(1, new ItemStack(Items.IRON_NUGGET));
+        var rows = new ArrayList<Map<String, Object>>();
+        Item discovered = null;
+        for (var probe : List.of(Items.IRON_NUGGET, Items.IRON_ORE)) {
+            var sample = new ItemStack(probe);
+            String inputId = id(sample);
+            var matched = s.getRecipeManager().getRecipesFor(MekanismRecipeType.ENRICHING.getRecipeType(),
+                    new SingleRecipeInput(sample), level).stream()
+                    .filter(holder -> PRODUCT.equals(id(holder.value().getOutput(sample)))).toList();
+            if (matched.isEmpty()) {
+                rows.add(Map.of("status", "no_match", "input_id", inputId));
+                continue;
+            }
+            demand(discovered == null && matched.size() == 1 && matched.getFirst().id().equals(IRON_RECIPE),
+                    "route probe missing a unique target definition");
+            var selected = matched.getFirst().value();
+            var output = selected.getOutput(sample);
+            long consumed = selected.getInput().getNeededAmount(sample);
+            demand(consumed == 1 && output.getCount() == 2, "route probe differs beyond input");
+            discovered = probe;
+            effective = selected;
+            rows.add(Map.of("status", "effective_exact", "input_id", inputId, "recipe_id", IRON_RECIPE.toString(),
+                    "consume", consumed, "output", PRODUCT, "yield", output.getCount()));
+        }
+        demand(discovered == (swap ? Items.IRON_NUGGET : Items.IRON_ORE), "route probe did not flip ore to nugget");
+        demand(power() == Power.ON && slots.craftaiInput().getStack().isEmpty()
+                && slots.craftaiOutput().getStack().isEmpty() && count("minecraft:iron_ore") == 1
+                && count("minecraft:iron_nugget") == 1, "route station is not identical and ready");
+        recipeInput = discovered;
+        recipeSlot = swap ? 1 : 0;
+        resourceManager = s.getResourceManager();
+        log("route_read", Map.of("stamp", stamp(), "rows", rows, "powered", true, "output_clear", true,
+                "stocks", Map.of("minecraft:iron_ore", 1, "minecraft:iron_nugget", 1)));
+        recipe = new Recipe(stamp(), RecipeSource.EFFECTIVE_EXACT,
+                new Definition(IRON_RECIPE.toString(), "mekanism:enriching", id(new ItemStack(discovered)), 1, PRODUCT, 2));
+        log("recipe", recipe);
     }
 
     private void setupRecipe(IntegratedServer s) throws Exception {
@@ -324,7 +396,7 @@ public final class LiveFixture {
             var old = takeRecipientProduct(2);
             demand(old.getCount() == 2, "could not remove completed baseline product");
             reloadAt = level.getGameTime();
-            reload = overwrite(server);
+            reload = overwrite(server, false);
             return;
         }
         if (example == Case.BASELINE) {
@@ -382,7 +454,7 @@ public final class LiveFixture {
         throw new IllegalStateException("no single known trial product stack");
     }
 
-    private CompletableFuture<Void> overwrite(IntegratedServer server) throws Exception {
+    private CompletableFuture<Void> overwrite(IntegratedServer server, boolean inputSwap) throws Exception {
         var pack = server.getWorldPath(LevelResource.DATAPACK_DIR).resolve("craftai-learning-override");
         Files.createDirectory(pack);
         int format = SharedConstants.getCurrentVersion().getPackVersion(PackType.SERVER_DATA);
@@ -392,8 +464,8 @@ public final class LiveFixture {
         Path entry = pack.resolve("data/mekanism/recipe/processing/iron/dust/from_ore.json");
         Files.createDirectories(entry.getParent());
         Files.writeString(entry, JSON.toJson(Map.of("type", "mekanism:enriching",
-                "input", Map.of("count", 1, "tag", "c:ores/iron"),
-                "output", Map.of("count", 3, "id", PRODUCT))), StandardOpenOption.CREATE_NEW);
+                "input", inputSwap ? Map.of("count", 1, "item", "minecraft:iron_nugget") : Map.of("count", 1, "tag", "c:ores/iron"),
+                "output", Map.of("count", inputSwap ? 2 : 3, "id", PRODUCT))), StandardOpenOption.CREATE_NEW);
         var repository = server.getPackRepository();
         var requestedPacks = new ArrayList<>(repository.getSelectedIds());
         repository.reload();

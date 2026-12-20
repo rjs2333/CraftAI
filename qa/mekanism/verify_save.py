@@ -109,7 +109,7 @@ def saved_counts(world, expected_uuid, product, *, snapshot=False):
     return current
 
 
-def verify_case(rows, run, product, expected, epochs):
+def verify_case(rows, run, product, expected, epochs, *, input_id="minecraft:iron_ore", yields=None):
     kinds = ["recipe", "before", "insert", "after", "delivery", "decision", "saved"]
     need([entry["type"] for entry in rows] == kinds, "incomplete actual fixture receipts")
     recipe, before, insert, after, delivery, decision, saved = (entry["receipt"] for entry in rows)
@@ -125,8 +125,8 @@ def verify_case(rows, run, product, expected, epochs):
     need(decision == {"state":state, "recipe":comparison}, "gate disagrees with controlled case")
     definition = recipe["definition"]
     need(definition["id"] == "mekanism:processing/iron/dust/from_ore"
-         and definition["input"] == "minecraft:iron_ore" and definition["consume"] == 1
-         and definition["output"] == product and definition["produce"] == (2 if epochs == 0 else 3),
+         and definition["input"] == input_id and definition["consume"] == 1
+         and definition["output"] == product and definition["produce"] == (yields if yields is not None else (2 if epochs == 0 else 3)),
          "wrong exact effective recipe")
     if state == "RECONCILED":
         need(after["cycle"] == "NATIVE_COMPLETION" and after["completedRecipeId"] == definition["id"]
@@ -148,8 +148,28 @@ def verify_case(rows, run, product, expected, epochs):
     return (saved, scopes[0], ticks[-1])
 
 
+def verify_route_binding(lines, product, consumed, retained):
+    ore, nugget = "minecraft:iron_ore", "minecraft:iron_nugget"
+    need({consumed,retained} == {ore,nugget} and len(lines) == 9 and lines[1]["type"] == "route_read",
+         "missing native read of both qualified inputs")
+    route = lines[1]["receipt"]
+    need(route["stamp"] == lines[2]["receipt"]["stamp"]
+         and route["powered"] is True and route["output_clear"] is True
+         and route["stocks"] == {ore:1,nugget:1} and all(type(n) is int for n in route["stocks"].values()),
+         "route and actual execution are not the same fresh ready station")
+    need(route["rows"] == [
+        {"input_id":i,"status":"effective_exact","recipe_id":"mekanism:processing/iron/dust/from_ore",
+         "consume":1,"yield":2,"output":product} if i == consumed else {"input_id":i,"status":"no_match"}
+        for i in (nugget,ore)] and all(type(row.get("consume")) is int and type(row.get("yield")) is int
+                                      for row in route["rows"] if row["status"] == "effective_exact"),
+         "not an observed exact route and independently unavailable other input")
+    witness = lines[4]["receipt"]["observedInput"]
+    need(witness == {"item":consumed,"count":1} and type(witness["count"]) is int,
+         "machine input is not the independently observed choice")
+
+
 def verify(game, run, mode="normal"):
-    need(re.fullmatch(r"[0-9a-f]{16}", run) is not None and mode in ("normal", "suite"), "unexpected test run")
+    need(re.fullmatch(r"[0-9a-f]{16}", run) is not None and mode in ("normal", "suite", "recipe_base", "recipe_swap"), "unexpected test run")
     path = game / "craftai-live.jsonl"
     need(path.is_file() and not path.is_symlink() and path.stat().st_size < 50_000, "missing bounded evidence")
     lines = [json.loads(line, object_pairs_hook=unique_json) for line in path.read_text().splitlines()]
@@ -171,6 +191,9 @@ def verify(game, run, mode="normal"):
             "stale material or product before new case", "recipe absent or ambiguous",
             "current production definition differs from the pinned case",
             "native recipient rejected delivery", "gate result differs from the expected case",
+            "route reload did not complete", "route reload did not replace effective object", "route stocks were not pristine",
+            "route probe missing a unique target definition", "route probe differs beyond input",
+            "route probe did not flip ore to nugget", "route station is not identical and ready",
             "verified observation did not train clue", "wrong source for native save snapshot",
             "baseline was not recalled", "could not remove completed baseline product",
             "fixture recipe reload exceeded its wait bound", "datapack reload had no distinct effective generation",
@@ -185,7 +208,7 @@ def verify(game, run, mode="normal"):
         status_symbols = {"unclassified", "startup", "transition", "baseline-read", "insertion",
                           "await-completion", "delivery-or-save", "none", "launch", "case", "recipe",
                           "before", "insert", "after", "delivery", "decision", "saved", "external_move",
-                          "gate_diagnostic",
+                          "gate_diagnostic", "route_read",
                           "BASELINE", "CHANGED_YIELD", "UNPOWERED", "FOREIGN_TRANSFER",
                           "recall_before_reload", "recall_after_reload", "recall_changed_yield", "recall_power_off",
                           "IllegalStateException", "NoSuchFileException", "FileAlreadyExistsException",
@@ -223,7 +246,19 @@ def verify(game, run, mode="normal"):
     }
     expected_world_dir = game / "saves" / expected_world
     need(not_locked(expected_world_dir / "session.lock"), "native world still active")
-    if mode == "normal":
+    if mode in ("recipe_base", "recipe_swap"):
+        # Qualifier only, never used as a model answer or placed in the model-facing receipt.
+        ore, nugget = "minecraft:iron_ore", "minecraft:iron_nugget"
+        swap = mode == "recipe_swap"
+        consumed, retained = (nugget,ore) if swap else (ore,nugget)
+        verify_route_binding(lines,product,consumed,retained)
+        saved, *_ = verify_case(lines[2:], run, product, checks["BASELINE"], int(swap), input_id=consumed, yields=2)
+        body = uuid.UUID(saved["body"])
+        counted = {i:saved_counts(expected_world_dir,body,i) for i in (product,consumed,retained)}
+        need(counted == {product:2,consumed:0,retained:1}, "saved product or exact material movement unverified")
+        evidence = {"native_completion":True,"independent_same_companion_save":True,"saved_counts":counted,
+                    "current_matching_input":consumed,"nonmatching_input":retained}
+    elif mode == "normal":
         saved, *_ = verify_case(lines[1:], run, product, checks["BASELINE"], 0)
         count = saved_counts(expected_world_dir, uuid.UUID(saved["body"]), product)
         need(count == 2, "saved companion inventory differs from normal case")
@@ -292,6 +327,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path)
     parser.add_argument("run")
-    parser.add_argument("--mode", choices=("normal", "suite"), default="normal")
+    parser.add_argument("--mode", choices=("normal", "suite", "recipe_base", "recipe_swap"), default="normal")
     args = parser.parse_args()
     print(json.dumps(verify(args.game.resolve(strict=True), args.run, args.mode), ensure_ascii=False, indent=2))
