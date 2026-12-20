@@ -278,8 +278,13 @@ public final class LiveFixture {
         var result = MachineTrialEvidence.verify(trial, learned);
         log("delivery", delivery);
         log("decision", result);
-        demand(result.state() == example.state && result.recipe() == example.comparison
-                && count(PRODUCT) == example.savedProduct, "gate result differs from the expected case");
+        if (result.state() != example.state || result.recipe() != example.comparison
+                || count(PRODUCT) != example.savedProduct) {
+            log("gate_diagnostic", Map.of("state", result.state(), "comparison", result.recipe(),
+                    "power", after.power(), "recipient_count", count(PRODUCT),
+                    "machine_product_count", after.output().count()));
+            throw new IllegalStateException("gate result differs from the expected case");
+        }
         if (suite && result.state() == State.RECONCILED) {
             demand(recall.learn(trial, stamp(), level.getGameTime()), "verified observation did not train clue");
             learned = recipe.definition();
@@ -332,6 +337,8 @@ public final class LiveFixture {
             epoch++;
             demand(recallNow().next() == SameMachineRecall.Next.CHECK_RECIPE, "pre-reload clue was reused");
             log("recall_after_reload", Map.of("next", recallNow().next(), "epoch", epoch));
+            // Same machine and same starting supply as baseline: only the effective yield changes.
+            machine.getEnergyContainer().setEnergy(machine.getEnergyContainer().getMaxEnergy());
             example = Case.CHANGED_YIELD;
         } else if (example == Case.CHANGED_YIELD) {
             guard();

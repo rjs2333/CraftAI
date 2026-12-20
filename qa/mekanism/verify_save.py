@@ -185,14 +185,31 @@ def verify(game, run, mode="normal"):
         status_symbols = {"unclassified", "startup", "transition", "baseline-read", "insertion",
                           "await-completion", "delivery-or-save", "none", "launch", "case", "recipe",
                           "before", "insert", "after", "delivery", "decision", "saved", "external_move",
+                          "gate_diagnostic",
                           "BASELINE", "CHANGED_YIELD", "UNPOWERED", "FOREIGN_TRANSFER",
                           "recall_before_reload", "recall_after_reload", "recall_changed_yield", "recall_power_off",
                           "IllegalStateException", "NoSuchFileException", "FileAlreadyExistsException",
                           "CompletionException", "IllegalArgumentException", "IOException", "SecurityException",
                           "NullPointerException", "UnsupportedOperationException", "NoSuchElementException"}
         safe = [value if value in status_symbols else "unclassified" for value in (case, phase, last, cause)]
+        gate = next((line["receipt"] for line in lines if line["type"] == "gate_diagnostic"), None)
+        details = {}
+        if gate is not None:
+            for field, values in {
+                "state": {"INCOMPLETE", "INVALID_IDENTITY", "DIFFERENT_TRIAL", "RECIPE_RELOADED", "NOT_FRESH",
+                          "RECIPE_UNKNOWN", "NOT_CLEAN_BASELINE", "UNPOWERED", "POWER_UNKNOWN", "EXTERNAL_TRANSFER",
+                          "ACCESS_UNKNOWN", "INSERT_UNCONFIRMED", "CYCLE_UNOBSERVED", "RESULT_MISMATCH",
+                          "DELIVERY_UNCONFIRMED", "RECONCILED"},
+                "comparison": {"NOT_CHECKED", "NO_PRIOR", "SAME", "CHANGED"},
+                "power": {"ON", "OFF", "UNKNOWN"},
+            }.items():
+                if gate.get(field) in values: details[field] = gate[field]
+            for field in ("recipient_count", "machine_product_count"):
+                count = gate.get(field)
+                if type(count) is int and 0 <= count <= 64: details[field] = count
         raise ValueError("fixture unknown: case=%s phase=%s last=%s error=%s" % tuple(safe)
-                         + (f": {reason}" if reason in allow else ""))
+                         + (f": {reason}" if reason in allow else "")
+                         + (f"; gate={json.dumps(details)}" if details else ""))
     expected_world = "craftai-learning-" + run
     need(lines and lines[0] == {"type":"launch", "receipt":{"version":"21.1.267", "id":run, "world":expected_world}},
          "wrong exact launch")
