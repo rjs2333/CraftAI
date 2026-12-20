@@ -1,0 +1,38 @@
+# Inactive candidate destination .github/workflows/mekanism-enrichment-locator-live.yml
+name: Mekanism enrichment locator independent singleplayer proof
+on:
+  push:
+    branches: [qa/mekanism-enrichment-locator-live]
+permissions:
+  contents: read
+concurrency:
+  group: craftai-native-locator-isolated-once
+  cancel-in-progress: false
+jobs:
+  pinned-keyless-one-world:
+    if: >-
+      github.repository == 'rjs2333/CraftAI' &&
+      github.ref == 'refs/heads/qa/mekanism-enrichment-locator-live' &&
+      github.run_attempt == 1 &&
+      github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Prepare disposable Xvfb display
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: One native locator client and independent closed-save readback
+        env:
+          CRAFTAI_LOCATOR_ONE_SHOT: explicit-native-locator-v1
+        run: bash qa/enrichment-locator-live/run-ci.sh
