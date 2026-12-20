@@ -12,7 +12,11 @@ CraftAI 是一个面向 MineAI / Numen 的 Minecraft 附属实验项目。这里
 ./check core
 ```
 
-这是无需 Minecraft 和模型服务的核心回归，会编译纯逻辑并运行六套测试。不会启动游戏，也不会生成模组 JAR。GitHub Actions 在 Ubuntu 24.04 上运行同一条命令，不持有模型或部署密钥。
+这是无需 Minecraft 和模型服务的核心回归，会编译纯逻辑并运行七套测试。不会启动游戏，也不会生成模组 JAR。GitHub Actions 在 Ubuntu 24.04 上运行同一条命令，不持有模型或部署密钥。
+
+## 备料缺口
+
+`workshop.bag.gap("minecraft:iron_ingot", 32)` 只看已授权的 MineAI 主背包和快捷栏：实测持有 20 个会返回 `shortfall=12`；查不到时返回 `shortfall=-1`，不会把未知当作空包。它不移动物品、不读取箱子，且不拿历史计数充当当前数据。
 
 ## 完整离线构建（可选）
 

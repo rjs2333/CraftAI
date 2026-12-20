@@ -6,6 +6,8 @@ import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
 import com.dwinovo.numen.sdk.ServerCall;
 import longlong.ledger.OwnBag;
+import longlong.ledger.BagTarget;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.storage.LevelResource;
 import java.io.IOException;
@@ -18,6 +20,36 @@ public final class OwnBagApi {
     public record BagResult(@Doc("observed, historical, unknown, invalid_item or unavailable.") String status,
                             @Doc("Quantity. A negative value means no authorized measurement.") long quantity,
                             @Doc("Time of this observation in ticks. Negative if unavailable.") long observedTick) {}
+
+    public record GapRequest(@Doc("Exact registry id, e.g. minecraft:iron_ingot.") String id,
+                             @Doc("Desired number in your own main inventory and hotbar, from 1 to 36000000.") int target) {}
+    public record GapResult(@Doc("observed, invalid_target, invalid_item, unknown or unavailable.") String status,
+                            @Doc("Fresh quantity; -1 if not measured.") long quantity,
+                            @Doc("Requested target quantity.") int target,
+                            @Doc("Additional items needed, zero if enough; -1 if not known.") long shortfall,
+                            @Doc("Fresh observation tick; -1 if unavailable.") long observedTick) {}
+
+    static GapResult gapFrom(BagResult bag, int target) {
+        if (!BagTarget.valid(target)) return new GapResult("invalid_target", -1, target, -1, -1);
+        if (!bag.status().equals("observed")) {
+            String status = bag.status().equals("historical") ? "unknown" : bag.status();
+            return new GapResult(status, -1, target, -1, -1);
+        }
+        long gap = BagTarget.shortfall(bag.quantity(), target);
+        if (gap < 0 || bag.observedTick() < 0) return new GapResult("unknown", -1, target, -1, -1);
+        return new GapResult("observed", bag.quantity(), target, gap, bag.observedTick());
+    }
+
+    @Fn("Check your own current main inventory and hotbar against a target count. Does not collect or move items; never estimates from history.")
+    @Example("return workshop.bag.gap(\"minecraft:iron_ingot\", 32)")
+    public static GapResult gap(ServerCall call, GapRequest request) {
+        if (call.isReplay()) return new GapResult("unavailable", -1, request.target(), -1, -1);
+        if (!BagTarget.valid(request.target())) return new GapResult("invalid_target", -1, request.target(), -1, -1);
+        var id = request.id();
+        if (!Policy.registryId(id) || !BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id)))
+            return new GapResult("invalid_item", -1, request.target(), -1, -1);
+        return gapFrom(query(call.her(), id, true), request.target());
+    }
 
     static BagResult query(NumenPlayer body, String id, boolean refresh) {
         var settings = Observer.authorized(body);
