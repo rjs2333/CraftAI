@@ -2,8 +2,8 @@
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
-import sys
 import time
 
 REQUEST = re.compile(r"([1-9][0-9]?) (key|escape|click ([0-9]{1,4}) ([0-9]{1,4}))\n", re.ASCII)
@@ -16,19 +16,22 @@ def xdo(*args):
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
 
 
-def drive(path):
+def drive(path, bound, alive=lambda:True):
     if os.environ.get("CRAFTAI_OWNER_PHYSICAL_ONE_SHOT") != "approved_local_xvfb" or not re.fullmatch(r":[0-9]+", os.environ.get("DISPLAY", "")):
         return False
     if not path.is_absolute() or path.is_symlink():
         return False
     deadline, seq = time.monotonic()+270, 0
-    while time.monotonic()<deadline:
+    while time.monotonic()<deadline and alive():
         if not path.is_file():
             time.sleep(.05)
             continue
         if path.is_symlink():
             return False
-        request = REQUEST.fullmatch(path.read_text()[:65])
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        with os.fdopen(fd,"rb") as f:
+            if not stat.S_ISREG(os.fstat(f.fileno()).st_mode): return False
+            request=REQUEST.fullmatch(f.read(65).decode("ascii"))
         if request is None:
             return False
         n, action = int(request[1]), request[2].split(" ")[0]
@@ -41,7 +44,9 @@ def drive(path):
         if len(ids)!=1 or not ids[0].isdigit():
             return False
         window = ids[0]
+        if not bound(window): return False
         xdo("windowfocus", "--sync", window)
+        if xdo("getwindowfocus").strip()!=window or not bound(window): return False
         if action == "key":
             xdo("key", "--clearmodifiers", "ctrl+shift+F8")
         elif action == "escape":
@@ -56,10 +61,4 @@ def drive(path):
             return True
     return False
 
-
-if __name__=="__main__":
-    ok=False
-    try: ok=drive(Path(sys.argv[1]))
-    except (OSError, ValueError, subprocess.SubprocessError, UnicodeError, IndexError): pass
-    print("PASS real_xvfb_input_delivered" if ok else "FAIL owner_physical_input_driver")
-    sys.exit(0 if ok else 1)
+# Import-only: no standalone process can direct keyboard input with a display string alone.

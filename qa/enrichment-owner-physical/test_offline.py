@@ -50,16 +50,22 @@ with TemporaryDirectory() as temp:
         request=control/"key.request"
         with patch.dict("os.environ",{"DISPLAY":":99","CRAFTAI_OWNER_PHYSICAL_ONE_SHOT":"approved_local_xvfb"}):
             request.write_text("1 click 506 240\n")
-            assert not drive(request)
+            assert not drive(request, lambda _:True)
             request.write_text("42 key\n")
-            assert not drive(request)
+            assert not drive(request, lambda _:True)
         with patch.dict("os.environ",{"DISPLAY":":99","CRAFTAI_OWNER_PHYSICAL_ONE_SHOT":"not-approved"}):
             request.write_text("1 key\n")
-            assert not drive(request)
+            assert not drive(request, lambda _:True)
+    with patch("drive_local_xvfb.xdo",return_value="95\n") as one_query, patch.dict(
+            "os.environ",{"DISPLAY":":99","CRAFTAI_OWNER_PHYSICAL_ONE_SHOT":"approved_local_xvfb"}):
+        request.write_text("1 key\n")
+        assert not drive(request,lambda _:False)
+        assert one_query.call_args_list[0].args[0]=="search" and one_query.call_count==1
     used=[]
     def input_stub(*args):
         if args[0]=="search": return "95\n"
         if args[0]=="windowfocus": return ""
+        if args[0]=="getwindowfocus": return "95\n"
         used.append(args)
         i=len(used)
         if i<len(SEQUENCE):
@@ -69,6 +75,6 @@ with TemporaryDirectory() as temp:
     request.write_text("1 key\n")
     with patch("drive_local_xvfb.xdo",side_effect=input_stub), patch.dict(
             "os.environ",{"DISPLAY":":99","CRAFTAI_OWNER_PHYSICAL_ONE_SHOT":"approved_local_xvfb"}):
-        assert drive(request)
+        assert drive(request, lambda _:True)
     assert len(used)==10 and sum(x[0]=="mousemove" for x in used)==4
 print("PASS scope receipt substitutions, real POSIX lock contention, isolated input sequence with desktop stub")
