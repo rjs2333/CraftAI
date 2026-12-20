@@ -61,12 +61,14 @@ def proof(game, run):
         seen = [entry["type"] for entry in rows if entry["type"] in {
             "launch","private_stage","blind_prompt","tool_started","tool_api","tool_finished","substitute_used","saved"}]
         raise ValueError("blind real-game chain failed: " + json.dumps({"reason":diagnostic, "seen":seen}))
-    kinds = ["launch", "private_stage", "blind_prompt", "tool_started", "tool_api", "tool_finished",
+    # MineAI 0.1.4 SerialCalls.finish emits finished(result), then each
+    # native called(...) trace, then advances/settles before the next model request.
+    kinds = ["launch", "private_stage", "blind_prompt", "tool_started", "tool_finished", "tool_api",
              "substitute_used", "saved"]
     found_kinds = [entry["type"] for entry in rows]
     need(found_kinds == kinds, "partial/misordered real-game tool chain: " + str(
         [kind for kind in found_kinds if kind in kinds]))
-    launch, staged, prompt, started, exact, finished, result, saved = [row["receipt"] for row in rows]
+    launch, staged, prompt, started, finished, exact, result, saved = [row["receipt"] for row in rows]
     name = "craftai-bag-gap-" + run
     need(launch == {"run":run, "world":name, "version":"21.1.267"} and saved["world"] == name,
          "not an exact isolated .267 game")

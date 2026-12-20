@@ -33,8 +33,8 @@ public final class BlindModelPortTest {
                 }
                 var call = calls.getFirst();
                 sink.started(call);
-                sink.called(call, new ScriptCall.Called("workshop.bag.gap", "same", "", "ok"));
                 sink.finished(call, "BAG_GAP_OBS|observed|" + qty + "|32|" + (32 - qty) + "|100");
+                sink.called(call, new ScriptCall.Called("workshop.bag.gap", "same", "", "ok"));
                 sink.settled();
             }
             @Override public void arrived(EventQueue.Entry entry, boolean retry) {}
@@ -56,7 +56,14 @@ public final class BlindModelPortTest {
         loop.subscribe(events::add);
         loop.push(List.of(new EventQueue.Entry("query", BlindModel.PROMPT, 5000L, true)));
         for (int i = 0; i < 6; i++) loop.tick();
-        if (model.calls() != 2 || model.result() == null || model.result().quantity() != qty
+        int finishEvent = -1, apiEvent = -1, finalEvent = -1;
+        for (int i = 0; i < events.size(); i++) {
+            if (events.get(i) instanceof LoopEvent.ToolFinished) finishEvent = i;
+            if (events.get(i) instanceof LoopEvent.ApiCalled) apiEvent = i;
+            if (events.get(i) instanceof LoopEvent.AssistantMessage answer && !answer.turn().hasToolCalls()) finalEvent = i;
+        }
+        if (!(0 <= finishEvent && finishEvent < apiEvent && apiEvent < finalEvent)
+                || model.calls() != 2 || model.result() == null || model.result().quantity() != qty
                 || model.result().shortfall() != 32 - qty
                 || events.stream().filter(e -> e instanceof LoopEvent.ToolFinished).count() != 1
                 || events.stream().filter(e -> e instanceof LoopEvent.ApiCalled).count() != 1
