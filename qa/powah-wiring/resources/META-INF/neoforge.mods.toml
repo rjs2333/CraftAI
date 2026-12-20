@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="LGPL-3.0-only"
+[[mods]]
+modId="craftai_powah_wiring_witness"
+version="0.0.1"
+displayName="CraftAI Powah physical wiring QA"
+description="Disposable simultaneous source/cable/rod/orb witness, not a release mod."
