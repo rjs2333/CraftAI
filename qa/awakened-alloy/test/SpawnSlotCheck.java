@@ -19,6 +19,17 @@ public final class SpawnSlotCheck {
         if (SpawnSlot.poll(0, i -> true) != 8) {
             throw new AssertionError("old_empty_start_path_not_preserved");
         }
+        if (!FixtureProfile.awakeningName().equals("AwakeAlloyQA") || FixtureProfile.awakeningName().length() != 12
+                || !FixtureProfile.checked("1234567890ABCDEF").equals("1234567890ABCDEF")) {
+            throw new AssertionError("valid_game_profile_boundary_rejected");
+        }
+        try {
+            FixtureProfile.checked("AwakenedAlloyLuaQA"); // old 18-ASCII profile
+            throw new AssertionError("oversized_18_character_game_profile_accepted");
+        } catch (IllegalArgumentException expected) {
+            if (!"fixture_profile_name_invalid".equals(expected.getMessage())) throw expected;
+        }
+        System.out.println("PASS 18-character fixture profile rejected, 12-character new name and 16 boundary accepted");
         System.out.println("PASS startup guide, non-default occupied slot, full hotbar and empty control");
     }
 }

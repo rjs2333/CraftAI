@@ -4,8 +4,8 @@ set -euo pipefail
 umask 077
 test "${GITHUB_ACTIONS:-}" = true
 test "${GITHUB_REPOSITORY:-}" = rjs2333/CraftAI
-test "${GITHUB_REF:-}" = refs/heads/feature/atm-awakened-alloy-live-starter
-test "${CRAFTAI_AWAKENED_LUA:-}" = explicit-awakened-alloy-starter-v1
+test "${GITHUB_REF:-}" = refs/heads/feature/atm-awakened-alloy-live-profile
+test "${CRAFTAI_AWAKENED_LUA:-}" = explicit-awakened-alloy-profile-v1
 test -n "${RUNNER_TEMP:-}"
 test -x "${JAVA_HOME_21_X64:?missing Java 21}/bin/java"
 test -x "${JAVA_HOME_25_X64:?missing Java 25}/bin/java"

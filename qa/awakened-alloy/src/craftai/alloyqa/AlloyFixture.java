@@ -263,7 +263,7 @@ public final class AlloyFixture {
                 ordinary = new ItemStack(product.getItem());
                 var front = owner.blockPosition();
                 need(level.getBlockState(front).isAir(), "wrong_companion_spawn_site");
-                body = Companions.summon(server, owner.getUUID(), "AwakenedAlloyLuaQA", level,
+                body = Companions.summon(server, owner.getUUID(), FixtureProfile.awakeningName(), level,
                         Vec3.atBottomCenterOf(front));
                 need(body != null && body.gameMode.getGameModeForPlayer() == GameType.SURVIVAL, "wrong_test_companion");
                 lease = world.resolve("serverconfig/worksite-observer.json");
