@@ -26,6 +26,7 @@ import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** QA overlay only, in the same CraftAI artifact and package as Observer. No Lua registration. */
 public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bridge {
@@ -35,6 +36,7 @@ public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bri
     private final NumenPlayer companion;
     private final Scope scope;
     private final Epochs epochs;
+    private final LocatorOwnerInput.NativePermit ownerPermit;
     private final EnrichmentLocator.Store book;
     private final Map<Point,PlacementRef> placements=new HashMap<>();
     private long lastGrant=-1, lastReload=-1, samples=0;
@@ -54,6 +56,7 @@ public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bri
     private record NativeSite(Site site, TileEntityEnrichmentChamber tile) {}
     private record Candidate(Route route, int count) {}
     private record Allowed(Grant grant, Observer.Settings policy) {}
+    private record Published(Object resources,Object recipes) {}
 
     static final class Gate {
         private Gate() {}
@@ -61,12 +64,28 @@ public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bri
             return owner!=null && companion!=null && !owner.equals(companion)
                     && nativeAccess.test(owner) && nativeAccess.test(companion);
         }
+        static <T> Optional<T> afterEpoch(OptionalLong epoch,long previous,Supplier<T> grabReferences) {
+            if (epoch==null || epoch.isEmpty() || epoch.getAsLong()<0 || epoch.getAsLong()<previous)
+                return Optional.empty();
+            return Optional.ofNullable(grabReferences.get());
+        }
         static <T,R> Optional<R> after(Optional<T> approved,Function<T,R> read) {
             return approved.map(read);
         }
     }
 
-    public MekanismEnrichmentHostBridge(NumenPlayer companion, Epochs epochs) {
+    public MekanismEnrichmentHostBridge(NumenPlayer companion, Epochs epochs) { this(companion,epochs,null); }
+
+    static MekanismEnrichmentHostBridge fromOwner(LocatorOwnerInput.NativePermit permit) {
+        Objects.requireNonNull(permit);
+        return new MekanismEnrichmentHostBridge(permit.body(),new Epochs(){
+            @Override public OptionalLong authorization(){ return permit.authority(); }
+            @Override public OptionalLong reload(){ return permit.publication(); }
+        },permit);
+    }
+
+    private MekanismEnrichmentHostBridge(NumenPlayer companion, Epochs epochs,LocatorOwnerInput.NativePermit ownerPermit) {
+        this.ownerPermit=ownerPermit;
         this.companion=Objects.requireNonNull(companion);
         this.level=companion.serverLevel();
         this.epochs=Objects.requireNonNull(epochs);
@@ -92,6 +111,8 @@ public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bri
         var installed=authorize(scope).orElseThrow(()->new IllegalStateException("locator_lua_host_unavailable"));
         // Each opt-in is a fresh position-only store. Expired or revoked leases can never resurrect a note.
         var local=new EnrichmentLocator.Store();
+        if (ownerPermit!=null) return EnrichmentLocatorLua.installOwner(ownerPermit,lifetime,
+                ()->local.automaticSession(scope,this));
         return EnrichmentLocatorLua.install(companion,lifetime,
                 ()->authorize(scope).filter(installed::equals).isPresent(),
                 ()->local.automaticSession(scope,this));
@@ -173,9 +194,9 @@ public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bri
         provenance=Provenance.UNAVAILABLE;
         if (!scope.equals(wanted) || companion.serverLevel()!=level || companion.isRemoved()
                 || level.getServer().getPlayerList().getPlayer(companion.getUUID())!=companion) return null;
-        var policy=Observer.authorized(companion);
+        var policy=ownerPermit==null?Observer.authorized(companion):null;
         var owner=companion.resolveOwnerPlayer();
-        if (policy==null || !policy.bag() || owner==null || owner.serverLevel()!=level
+        if ((ownerPermit==null && (policy==null || !policy.bag())) || owner==null || owner.serverLevel()!=level
                 || level.getServer().getPlayerList().getPlayer(owner.getUUID())!=owner) return null;
         var grantEpoch=epochs.authorization();
         if (grantEpoch==null || grantEpoch.isEmpty() || grantEpoch.getAsLong()<0 || grantEpoch.getAsLong()<lastGrant) {
@@ -183,16 +204,15 @@ public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bri
             return null;
         }
         var recipeEpoch=epochs.reload();
-        var resourceIdentity=level.getServer().getResourceManager();
-        var recipeIdentity=level.getRecipeManager();
-        if (recipeEpoch==null || recipeEpoch.isEmpty() || recipeEpoch.getAsLong()<0 || recipeEpoch.getAsLong()<lastReload
-                || resourceIdentity==null || recipeIdentity==null || (resources!=null
-                && ((resources!=resourceIdentity || manager!=recipeIdentity)!=(recipeEpoch.getAsLong()>lastReload)))) {
+        var published=Gate.afterEpoch(recipeEpoch,lastReload,
+                ()->new Published(level.getServer().getResourceManager(),level.getRecipeManager())).orElse(null);
+        if (published==null || published.resources==null || published.recipes==null || (resources!=null
+                && ((resources!=published.resources || manager!=published.recipes)!=(recipeEpoch.getAsLong()>lastReload)))) {
             provenance=Provenance.RELOAD_EPOCH_UNKNOWN;
             return null;
         }
-        resources=resourceIdentity;
-        manager=recipeIdentity;
+        resources=published.resources;
+        manager=published.recipes;
         lastReload=recipeEpoch.getAsLong();
         lastGrant=grantEpoch.getAsLong();
         provenance=Provenance.READY;
@@ -201,7 +221,8 @@ public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bri
 
     private NativeSite site(Allowed allowed,Point at) {
         var p=new BlockPos(at.x(),at.y(),at.z());
-        if (!Observer.visibleStation(companion,allowed.policy,new Policy.Cell(at.x(),at.y(),at.z()),BLOCK)) {
+        if (!(ownerPermit!=null?ownerPermit.approved(p)
+                :Observer.visibleStation(companion,allowed.policy,new Policy.Cell(at.x(),at.y(),at.z()),BLOCK))) {
             placements.remove(at);
             return null;
         }

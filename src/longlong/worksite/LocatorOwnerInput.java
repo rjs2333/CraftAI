@@ -21,6 +21,8 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 import java.util.Objects;
+import java.util.OptionalLong;
+import java.util.function.Function;
 
 /** Only installed by an opt-in local client host and its typed optional Mekanism station verifier. */
 final class LocatorOwnerInput implements LocatorServerLifecycle.OwnerAuthority {
@@ -32,13 +34,18 @@ final class LocatorOwnerInput implements LocatorServerLifecycle.OwnerAuthority {
     private static final double RANGE=5.0;
     private final StationAccess station;
     private final LocatorServerLifecycle lifecycle;
+    private final Function<NativePermit,AutoCloseable> attach;
+    private AutoCloseable attached;
     private Grant active;
-    private long generation;
+    private long generation,explicitWithdrawals;
     private record Grant(BlockPos point,LocatorWorldBoundary.Scope scope,LocatorOwnerWindow window,
                          LocatorServerLifecycle.Access access) {}
 
-    LocatorOwnerInput(StationAccess station) {
+    LocatorOwnerInput(StationAccess station) { this(station,null); }
+
+    LocatorOwnerInput(StationAccess station,Function<NativePermit,AutoCloseable> attach) {
         this.station=Objects.requireNonNull(station);
+        this.attach=attach;
         this.lifecycle=new LocatorServerLifecycle(this);
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e)->{
             if (active!=null && active.scope.server()==e.getServer() && e.getServer().isSameThread()) invalidate();
@@ -80,13 +87,53 @@ final class LocatorOwnerInput implements LocatorServerLifecycle.OwnerAuthority {
             invalidate();
             return false;
         }
-        active=new Grant(at,scope,window,access);
+        var bound=new Grant(at,scope,window,access);
+        active=bound;
+        if (attach!=null) {
+            try {
+                var route=Objects.requireNonNull(attach.apply(new NativePermit(bound)));
+                if (active!=bound) { route.close(); return false; }
+                attached=route;
+            } catch (Exception refused) {
+                invalidate();
+                return false;
+            }
+        }
         return true;
     }
 
-    void revokeFromOwner(ServerPlayer owner) {
+    /** Opaque package-local handle minted only after the real owner approval. It cannot renew itself. */
+    final class NativePermit {
+        private final Grant bound;
+        private NativePermit(Grant bound) { this.bound=bound; }
+        NumenPlayer body(){ return (NumenPlayer)bound.scope.companion(); }
+        OptionalLong authority() {
+            var level=(ServerLevel)bound.scope.level();
+            if (!level.getServer().isSameThread() || active!=bound) return OptionalLong.empty();
+            var proof=current((ServerPlayer)bound.scope.owner(),body(),level);
+            return proof==null || active!=bound ? OptionalLong.empty():OptionalLong.of(proof.generation());
+        }
+        OptionalLong publication() {
+            return authority().isEmpty()?OptionalLong.empty():bound.access.publication();
+        }
+        boolean approved(BlockPos at) { return bound.point.equals(at) && authority().isPresent(); }
+    }
+
+    private void revokeFromOwner(ServerPlayer owner) {
         if (owner!=null && local(owner,owner.serverLevel())) invalidate();
     }
+
+    /** A trusted local keyboard action, not expiry/logout or a failed replacement. */
+    void withdrawFromOwner(ServerPlayer owner) {
+        var grant=active;
+        if (owner==null || grant==null || grant.scope.owner()!=owner || !local(owner,owner.serverLevel())) return;
+        var proof=current(owner,(NumenPlayer)grant.scope.companion(),owner.serverLevel());
+        if (proof==null || active!=grant || explicitWithdrawals==Long.MAX_VALUE) return;
+        invalidate();
+        explicitWithdrawals++;
+    }
+
+    long withdrawals(){ return explicitWithdrawals; }
 
     @Override public LocatorWorldBoundary.Proof current(ServerPlayer owner,NumenPlayer body,ServerLevel level) {
         var grant=active;
@@ -132,10 +179,13 @@ final class LocatorOwnerInput implements LocatorServerLifecycle.OwnerAuthority {
     private void invalidate() {
         var previous=active;
         active=null;
+        var route=attached;
+        attached=null;
         if (previous!=null) {
             previous.window.revoke();
             if (previous.access!=null) previous.access.close();
         }
+        if (route!=null) try { route.close(); } catch (Exception withheld) { /* opaque authority is already burned */ }
     }
 
     private static boolean local(ServerPlayer owner,ServerLevel level) {

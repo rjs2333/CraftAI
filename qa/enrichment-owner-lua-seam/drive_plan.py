@@ -1,0 +1,49 @@
+"""Private new-window plan; standalone execution does not send input."""
+import os
+from pathlib import Path
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"enrichment-owner-physical"))
+try:
+    from drive_local_xvfb import drive, xdo
+    from one_shot import RUN, canonical, proc_identity
+    from run_display import launcher_child, stop_private
+finally:
+    sys.path.pop(0)
+
+EXPECTED=("key","escape","key","click","withdraw")
+MODE=b"-Dcraftai.live.mode=enrichment_owner_lua_seam"
+
+
+def child_exact(pid,launcher,start,run,game,identity=proc_identity,session=os.getsid,argv=None):
+    if not RUN.fullmatch(run) or not canonical(game) or not launcher_child(pid,launcher,start,identity):
+        return False
+    try:
+        if session(pid)!=launcher: return False
+        before=identity(pid)
+        if argv is None:
+            with (Path("/proc")/str(pid)/"cmdline").open("rb") as source:
+                raw=source.read(131073)
+            if len(raw)>131072 or not raw.endswith(b"\0"): return False
+            a=raw.split(b"\0")
+        else:
+            a=argv(pid)
+        return (MODE in a and os.fsencode("-Dcraftai.live.run="+run) in a
+                and os.fsencode("-Dcraftai.live.game="+str(game)) in a
+                and b"launch" not in a and b"--offline" not in a
+                and identity(pid)==before and launcher_child(pid,launcher,start,identity))
+    except (OSError,ValueError,IndexError):
+        return False
+
+
+def window_binder(launcher,start,run,game,alive):
+    def bound(window):
+        if not alive(): return False
+        v=xdo("getwindowpid",window).strip()
+        return v.isdigit() and len(v)<=10 and child_exact(int(v),launcher,start,run,game)
+    return bound
+
+
+def drive_seam(path,bound,alive,trace):
+    # In production this callback is built only by the private supervisor. Test may inject a stub.
+    return drive(path,bound,alive,trace,EXPECTED)

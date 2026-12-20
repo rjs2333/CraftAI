@@ -73,11 +73,12 @@ public final class EnrichmentLocatorLua {
         private final ServerLevel level;
         private final Fence fence;
         private final BooleanSupplier authorizationUnchanged;
+        private final Supplier<?> currentPolicy;
         private final Supplier<EnrichmentLocator.Session> fresh;
-        private Lease(NumenPlayer body,ServerLevel level,Observer.Settings policy,Duration life,
-                      BooleanSupplier authorizationUnchanged,Supplier<EnrichmentLocator.Session> fresh) {
+        private Lease(NumenPlayer body,ServerLevel level,Object policy,Duration life,
+                      Supplier<?> currentPolicy,BooleanSupplier authorizationUnchanged,Supplier<EnrichmentLocator.Session> fresh) {
             this.body=body; this.level=level; this.fresh=fresh;
-            this.authorizationUnchanged=authorizationUnchanged;
+            this.authorizationUnchanged=authorizationUnchanged; this.currentPolicy=currentPolicy;
             this.fence=new Fence(body,level,policy,System.nanoTime(),level.getGameTime(),life);
         }
         @Override public void close() {
@@ -96,7 +97,22 @@ public final class EnrichmentLocatorLua {
         var policy=Observer.authorized(body);
         if (policy==null || !policy.bag() || !authorizationUnchanged.getAsBoolean())
             throw new IllegalStateException("locator_host_unavailable");
-        var value=new Lease(body,level,policy,lifetime,authorizationUnchanged,fresh);
+        return bind(new Lease(body,level,policy,lifetime,()->Observer.authorized(body),authorizationUnchanged,fresh));
+    }
+
+    /** Only the exact opaque owner scope can open this non-fixture path; no policy files are consulted. */
+    static Lease installOwner(LocatorOwnerInput.NativePermit grant,Duration lifetime,
+                              Supplier<EnrichmentLocator.Session> fresh) {
+        if (!ENABLED || grant==null || fresh==null) throw new IllegalStateException("locator_host_disabled");
+        var body=grant.body();
+        var level=body.serverLevel();
+        if (!live(body,level) || grant.authority().isEmpty()) throw new IllegalStateException("locator_host_unavailable");
+        return bind(new Lease(body,level,grant,lifetime,()->grant.authority().isPresent()?grant:null,
+                ()->grant.authority().isPresent(),fresh));
+    }
+
+    private static Lease bind(Lease value) {
+        var body=value.body;
         synchronized(leases) {
             long now=System.nanoTime();
             leases.values().removeIf(ref->{var old=ref.get(); return old==null || old.fence.expired(now);});
@@ -152,7 +168,7 @@ public final class EnrichmentLocatorLua {
         // Revalidate UUID indirectly by lookup and body/level directly by identity. No old policy survives
         // observed change/revocation. Only the native adapter can attest the current authority epoch.
         try {
-            if (!ready(lease.fence,body,level,Observer.authorized(body),System.nanoTime(),level.getGameTime(),
+            if (!ready(lease.fence,body,level,lease.currentPolicy.get(),System.nanoTime(),level.getGameTime(),
                     lease.authorizationUnchanged)) {
                 remove(lease);
                 return withheld("unavailable");

@@ -6,7 +6,7 @@ import stat
 import subprocess
 import time
 
-REQUEST = re.compile(r"([1-9][0-9]?) (key|escape|click ([0-9]{1,4}) ([0-9]{1,4}))\n", re.ASCII)
+REQUEST = re.compile(r"([1-9][0-9]?) (key|escape|withdraw|click ([0-9]{1,4}) ([0-9]{1,4}))\n", re.ASCII)
 # A1 closes and cancels before explicit confirmation; B and A2 each confirm once.
 EXPECTED = ("key", "escape", "key", "click", "key", "click", "key", "click", "key", "click")
 
@@ -16,7 +16,7 @@ def xdo(*args):
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
 
 
-def drive(path, bound, alive=lambda:True, trace=lambda _reason,_count:None):
+def drive(path, bound, alive=lambda:True, trace=lambda _reason,_count:None, expected=EXPECTED):
     if os.environ.get("CRAFTAI_OWNER_PHYSICAL_ONE_SHOT") != "approved_local_xvfb" or not re.fullmatch(r":[0-9]+", os.environ.get("DISPLAY", "")):
         trace("display_preflight",0)
         return False
@@ -45,7 +45,7 @@ def drive(path, bound, alive=lambda:True, trace=lambda _reason,_count:None):
         if n == seq:
             time.sleep(.05)
             continue
-        if n != seq+1 or action != EXPECTED[seq]:
+        if n != seq+1 or action != expected[seq]:
             trace("request_order",seq)
             return False
         try:
@@ -74,6 +74,8 @@ def drive(path, bound, alive=lambda:True, trace=lambda _reason,_count:None):
             return False
         if action == "key":
             xdo("key", "--clearmodifiers", "ctrl+shift+F8")
+        elif action == "withdraw":
+            xdo("key", "--clearmodifiers", "ctrl+shift+F7")
         elif action == "escape":
             xdo("key", "--clearmodifiers", "Escape")
         else:
@@ -83,7 +85,7 @@ def drive(path, bound, alive=lambda:True, trace=lambda _reason,_count:None):
                 return False
             xdo("mousemove", "--window", window, str(xx), str(yy), "click", "1")
         seq += 1
-        if seq == len(EXPECTED):
+        if seq == len(expected):
             trace("complete",seq)
             return True
     trace(("next_request_timeout" if seq else "zero_request_timeout") if alive() else "wrapper_exited",seq)
