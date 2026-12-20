@@ -1,0 +1,33 @@
+{
+  "suite": "industrial_bees_readonly",
+  "approval": "industrial-bees-shared-explicit",
+  "mods": [
+    {"id":"industrialforegoing","project":266515,"file":9917947,"name":"industrialforegoing-1.21-3.6.40.jar","sha256":"cc1295e726fab8bc532e9e0a67c3c81b4d573f942158e723bc814114564f4f66"},
+    {"id":"titanium","project":287342,"file":9917135,"name":"titanium-1.21-4.0.57.jar","sha256":"8a0ef19c0e1aac80dc7628f60e8fa699fd859ef04e7e9e7890d66bb078a50a6c"},
+    {"id":"productivebees","project":377897,"file":8987967,"name":"productivebees-1.21.1-13.14.0.jar","sha256":"2a7ecbcebb8bb91eca141261addfcdbc112f0be160b618ed47960c3b20ff0bf4"}
+  ],
+  "nested_compile": {"entry":"META-INF/jarjar/productivelib-1.21.1-0.2.0.jar","sha256":"6671c8aa783d5fc3056b5a24b041edcf51b9c774b68fd85a790ae3346e4550e7"},
+  "cases": [
+    ["industrial","STOCK_ETHER","if_stock_ether","effective_exact",[10,1]],
+    ["bees","WITHERED_DECLARED","pb_withered_declared","effective_declared",[2,1,1,1000,50]],
+    ["industrial","NATIVE_LAVA","if_native_lava","effective_exact",[100,1]],
+    ["probe","ARS_ABSENT","probe_ars_absent","mod_unavailable",[-1,-1]],
+    ["probe","BAG_LOOKUP","probe_bag_lookup","unknown",[-1,-1]],
+    ["industrial","INVALID","if_invalid","invalid_id",[-1,0]],
+    ["industrial","MISSING_ID","if_missing_id","missing_recipe",[-1,0]],
+    ["industrial","NON_LASER","if_non_laser","wrong_recipe_type",[-1,0]],
+    ["bees","MISSING_BEE","pb_missing_bee","missing_recipe",[0,-1,-1,-1,-1]],
+    ["industrial","DENIED","if_denied","unavailable",[-1,0]],
+    ["bees","DENIED","pb_scope_denied","unavailable",[0,-1,-1,-1,-1]]
+  ],
+  "result_keys": {
+    "industrial":["declaredMb","conditionRows"],
+    "bees":["declarationRows","combMin","combMax","declaredCombChancePermille","declaredPollenChancePermille"],
+    "probe":["primary","secondary"]
+  },
+  "archive": {
+    "project": 925200,
+    "file": 10130060,
+    "sha256":"3eaae2c40ba2305f6892761f01ea66866fdd193edc4611c187514e26b2d41cce"
+  }
+}

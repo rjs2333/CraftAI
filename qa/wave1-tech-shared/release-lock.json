@@ -1,0 +1,21 @@
+{
+  "shared_parent": "2c61f63c0780485088d82d171978eda1c210a643",
+  "shared_tree":"cb801d9063727dab482f623a7e197bc6eaf438ee",
+  "merged_product_sha256": "de1ce41d71b9d62d73b4275307c62a2f159ff10eb4203fc5ac0421849b0c9442",
+  "witness_sha256": "e8b811d3a34787bb449bab77a13eeae6faa560051f30abaa318597e47262aaf5",
+  "shared_sources": {
+    "build-witness.py": "873bedd6d90ecb3f28f375ca56c507e9c58d2d111dbc63f65b7d701f79424ebc",
+    "check-staged-mods.py": "477088fb37402ac655de0ea7b2f744600601e600afd95a13e158a3fae9aff1b9",
+    "verify-shared.py": "a7f50383e29d0e91dec46575a9fd8e4198dd95b060923c40a4c53df55c1959ec",
+    "read_native.py": "8f2582e168a5d0a5fe50b675e11a1e47aa0ea8d798f1cdcf532e74b63bad0cbb",
+    "run-private.sh": "1495d4c8dfa9fe9072c80243a01a3ab297c1bc55c02c643bfe1bc0cbd38b8a59",
+    "dependencies.sha256": "c803c50019364f9a1644196b5af25ec77117b993bafc52cc70a4ee2397085ab5",
+    "resources/META-INF/neoforge.mods.toml": "741b3c6b2c5d109e31e6b74be703fc4a9a46b52c098b45a44315953d52976734",
+    "src/craftai/wave/SharedFixture.java": "7b453ad03bfd4fe31b8773179b23b592ff03bbf6f5b41afcfa65a4242d76d725",
+    "test-closeout.py": "d2d9c7efe3581d6bf1fa4efc6b8cbd637d50fb9b3c9b756eddf2245ab4b05534",
+    "launch-adapter.sh": "78af215be39ad803fd17b0a6add1698402f6f667ef92d80b9e6e51fef2346905",
+    "run-ci.sh": "ba0930d518d61ba7a5313caf003af1c08f6cc821cde39caccc39239da0e35aee",
+    "summarize-startup.py": "ae2c13fa021096b3ad9d04d77cfdbe823700fb71b2b851b2679753ec465e923e",
+    "src/craftai/wave/ReadonlyProbe.java": "55376feb5499606a7cd794ea579bd181699be69315569a783bcd7d1f4c09fcc1"
+  }
+}

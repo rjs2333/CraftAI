@@ -1,0 +1,45 @@
+name: Wave 1 Industrial Foregoing and Productive Bees shared native Lua
+on:
+  push:
+    branches: [qa/wave1-tech-shared-live]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: craftai-wave1-tech-shared-native
+  cancel-in-progress: false
+
+jobs:
+  pinned-tech-thin-client:
+    if: >-
+      github.repository == 'rjs2333/CraftAI' &&
+      github.ref == 'refs/heads/qa/wave1-tech-shared-live' &&
+      github.run_attempt == 1 &&
+      github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Prepare disposable Xvfb display
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          sudo apt-get install -y xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: One shared native industrial and bees fixture
+        env:
+          CRAFTAI_WAVE_ONE_SHOT: explicit-wave1-tech-thin-v1
+        run: |
+          set -euo pipefail
+          export CRAFTAI_TECH_STAGE="$RUNNER_TEMP/craftai-tech-profile-$GITHUB_RUN_ID"
+          python3 -B qa/wave1-tech-shared/stage-ci.py --out "$CRAFTAI_TECH_STAGE"
+          bash "$CRAFTAI_TECH_STAGE/run-ci.sh"

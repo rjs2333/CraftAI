@@ -1,0 +1,32 @@
+{
+  "shared_archetype_witness": "425c2d82c07fad5768baedf2f0ec547f445a40f7ada26bcc27b9ba3fdc3d0386",
+  "shared": {
+    "build-witness.py": "873bedd6d90ecb3f28f375ca56c507e9c58d2d111dbc63f65b7d701f79424ebc",
+    "check-staged-mods.py": "477088fb37402ac655de0ea7b2f744600601e600afd95a13e158a3fae9aff1b9",
+    "verify-shared.py": "bbc6901449acc48f40e77e3e13afbcb15a635b030c4acd7babb86507d2a1e542",
+    "read_native.py": "8f2582e168a5d0a5fe50b675e11a1e47aa0ea8d798f1cdcf532e74b63bad0cbb",
+    "run-private.sh": "1495d4c8dfa9fe9072c80243a01a3ab297c1bc55c02c643bfe1bc0cbd38b8a59",
+    "dependencies.sha256": "c803c50019364f9a1644196b5af25ec77117b993bafc52cc70a4ee2397085ab5",
+    "resources/META-INF/neoforge.mods.toml": "741b3c6b2c5d109e31e6b74be703fc4a9a46b52c098b45a44315953d52976734",
+    "src/craftai/wave/SharedFixture.java": "1350b0154e97aa5c88217994258cdc9d2928dffb93ec5e83bfc15b59b6e58954",
+    "test-closeout.py": "130222b084a051aa4c5218d3825bbe2afee7886cea471db1d69dd539ce851167"
+  },
+  "merged_product": {
+    "parent": "37b4e41",
+    "sha256": "de1ce41d71b9d62d73b4275307c62a2f159ff10eb4203fc5ac0421849b0c9442"
+  },
+  "case_modules": {
+    "industrial": {
+      "commit": "bec9b3f908b8971027a3a714b2c32231fdfdc0c1",
+      "sha256": "a5e7583cb66ba01492418fed98620cbcf2b862c0b1f948c70c9b1aa383e8af3c"
+    },
+    "bees": {
+      "commit": "c0945c9b4dfdada833b6747645de8b880473882d",
+      "sha256": "144f4de816573873ddbdca6c0839eef9859570c2da97e32fbf1f4894470dba0b"
+    },
+    "probe": {
+      "origin": "shared wave1-magic ReadonlyProbe",
+      "sha256": "55376feb5499606a7cd794ea579bd181699be69315569a783bcd7d1f4c09fcc1"
+    }
+  }
+}
