@@ -1,0 +1,47 @@
+name: Mekanism owner consent Lua seam confirmation R3
+on:
+  push:
+    branches: [qa/mekanism-enrichment-owner-lua-seam-confirm-r3]
+permissions:
+  contents: read
+concurrency:
+  group: craftai-owner-lua-seam-confirm-r3-first-push
+  cancel-in-progress: false
+jobs:
+  owner-lua-seam-keyless:
+    if: >-
+      github.repository == 'rjs2333/CraftAI' &&
+      github.ref == 'refs/heads/qa/mekanism-enrichment-owner-lua-seam-confirm-r3' &&
+      github.run_attempt == 1 &&
+      github.event.created == true &&
+      github.event.deleted == false &&
+      github.event.forced == false &&
+      github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Ref, event, parent SHA and tree gate
+        env:
+          CRAFTAI_OWNER_LUA_SEAM_GITHUB_GATE: one-native-owner-lua-seam-confirm-r3
+        run: |
+          test -f qa/enrichment-owner-lua-seam/checkout_gate.py
+          test ! -L qa/enrichment-owner-lua-seam/checkout_gate.py
+          test -f qa/enrichment-owner-lua-seam/run-ci.sh
+          test ! -L qa/enrichment-owner-lua-seam/run-ci.sh
+          python3 -B qa/enrichment-owner-lua-seam/checkout_gate.py github-gate
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Prepare the private Xvfb and input tool
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y xvfb xauth xdotool x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: One native client, actual keyboard, and independent scope closeout
+        env:
+          CRAFTAI_OWNER_LUA_SEAM_GITHUB_GATE: one-native-owner-lua-seam-confirm-r3
+        run: bash qa/enrichment-owner-lua-seam/run-ci.sh

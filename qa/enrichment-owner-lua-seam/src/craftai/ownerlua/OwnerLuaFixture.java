@@ -34,6 +34,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -65,7 +66,10 @@ public final class OwnerLuaFixture {
     private volatile Ticket pending;
     private volatile Receipt receipt;
     private int ui,sequence,step;
-    private String priorBinding="none";
+    private String priorBinding="none",priorApproval="none";
+    private ConfirmScreen approvalScreen;
+    private AbstractWidget approvalButton;
+    private volatile boolean confirmationKeyObserved;
     private long start, priorTick;
     private Ticket dispatched;
     private ToolDispatcher dispatcher;
@@ -78,6 +82,8 @@ public final class OwnerLuaFixture {
         host=new OwnerLuaInspection();
         mark("game","mod_ready");
         NeoForge.EVENT_BUS.addListener(this::client);
+        NeoForge.EVENT_BUS.addListener(this::confirmKey);
+        NeoForge.EVENT_BUS.addListener(this::confirmPointer);
         NeoForge.EVENT_BUS.addListener(this::server);
         NeoForge.EVENT_BUS.addListener(this::stopping);
         NeoForge.EVENT_BUS.addListener(this::stopped);
@@ -107,6 +113,7 @@ public final class OwnerLuaFixture {
                 return;
             }
             if (!opened || closing) return;
+            observeApproval();
             if (System.nanoTime()-start>=125_000_000_000L) { fail("client_initial_deadline"); return; }
             if (canClose) { closeLocal(mc); return; }
             if (!staged || mc.player==null || mc.level==null || body==null || ClientNumenLookup.resolve(body)==null) return;
@@ -128,22 +135,29 @@ public final class OwnerLuaFixture {
             }
             if ((ui==1 || ui==4) && mc.screen instanceof ConfirmScreen confirm) {
                 need(confirm.getTitle().equals(Component.literal("只读授权这台富集室？")));
-                if (ui==1) { mark("ui","cancel_dialog_seen"); input("escape"); }
-                else {
+                if (ui==1) {
+                    mark("ui","cancel_dialog_seen");
+                    input("escape");
+                    ui=2;
+                } else {
                     mark("ui","confirm_dialog_seen");
-                    var yes=confirm.children().stream().filter(AbstractWidget.class::isInstance)
+                    approvalScreen=confirm;
+                    approvalButton=confirm.children().stream().filter(AbstractWidget.class::isInstance)
                             .map(AbstractWidget.class::cast).filter(x->x.getMessage().equals(CommonComponents.GUI_YES))
                             .findFirst().orElseThrow();
-                    int x=(int)((yes.getX()+yes.getWidth()/2.0)*mc.getWindow().getGuiScale());
-                    int y=(int)((yes.getY()+yes.getHeight()/2.0)*mc.getWindow().getGuiScale());
-                    input("click "+x+" "+y);
-                    mark("ui","approve_input_requested");
+                    ui=5;
+                    if (isFocusedYes(confirm)) queueApprovalKey();
+                    else { input("tab"); mark("ui","focus_input_requested"); }
                 }
-                ui++;
+                return;
+            }
+            if (ui==5) {
+                if (mc.screen!=approvalScreen) { fail("confirmation_focus_lost"); return; }
+                if (isFocusedYes(approvalScreen)) queueApprovalKey();
                 return;
             }
             if (ui==2 && mc.screen==null) { mark("ui","cancelled_gui"); cancelledUI=true; ui=3; }
-            if (ui==5 && wantWithdraw && mc.screen==null) { input("withdraw"); mark("ui","withdrawal_input_requested"); ui=6; }
+            if (ui==6 && wantWithdraw && mc.screen==null) { input("withdraw"); mark("ui","withdrawal_input_requested"); ui=7; }
 
             var next=pending;
             if (next==null || receipt!=null || mc.screen!=null) return;
@@ -157,6 +171,59 @@ public final class OwnerLuaFixture {
             }
             if (receipt==null && !failed) dispatcher.tick();
         } catch (Exception ex) { fail("client"); }
+    }
+
+    private void observeApproval() {
+        var approval=host.approvalPhase();
+        if (!approval.equals(priorApproval)) { priorApproval=approval; mark("approval",approval); }
+    }
+
+    private boolean isFocusedYes(ConfirmScreen confirm) {
+        return confirm!=null && confirm==approvalScreen && approvalButton!=null && approvalButton.active
+                && approvalButton.visible && approvalButton.getMessage().equals(CommonComponents.GUI_YES)
+                && confirm.getFocused()==approvalButton;
+    }
+
+    private void queueApprovalKey() throws Exception {
+        if (!Minecraft.getInstance().isWindowActive()) { fail("confirmation_focus_lost"); return; }
+        mark("ui","yes_focus_verified");
+        input("accept");
+        mark("ui","approve_input_requested");
+        ui=6;
+    }
+
+    static final class ConfirmKeys {
+        static boolean secondConfirm(int phase){ return phase>=4 && phase<=6; }
+        static boolean intercepted(int phase,int key) {
+            // The exact locked .267 CommonInputs.selected includes all three.
+            return secondConfirm(phase) && (key==32 || key==257 || key==335);
+        }
+        static boolean allowed(int phase,int key,boolean activeWindow,boolean exactScreen,
+                               boolean exactYes,boolean alreadyAccepted) {
+            return phase==6 && key==257 && activeWindow && exactScreen && exactYes && !alreadyAccepted;
+        }
+    }
+
+    private void confirmKey(ScreenEvent.KeyPressed.Pre e) {
+        int key=e.getKeyCode();
+        if (!ConfirmKeys.intercepted(ui,key)) return;
+        var mc=Minecraft.getInstance();
+        boolean same=mc.screen==approvalScreen && e.getScreen()==approvalScreen;
+        // These are test-only guards. Never invoke setFocused, onPress, or the callback.
+        if (!ConfirmKeys.allowed(ui,key,mc.isWindowActive(),same,isFocusedYes(approvalScreen),confirmationKeyObserved)) {
+            e.setCanceled(true);
+            if (!confirmationKeyObserved)
+                fail(ui!=6 || key!=257?"confirmation_key_unexpected":"confirmation_focus_lost");
+            return;
+        }
+        mark("ui","approve_key_received");
+        confirmationKeyObserved=true;
+    }
+
+    private void confirmPointer(ScreenEvent.MouseButtonPressed.Pre e) {
+        if (!ConfirmKeys.secondConfirm(ui)) return;
+        e.setCanceled(true);
+        if (!confirmationKeyObserved) fail("confirmation_pointer_unexpected");
     }
 
     private void server(ServerTickEvent.Post event) {
@@ -222,7 +289,7 @@ public final class OwnerLuaFixture {
             }
             switch (step) {
                 case 0 -> { if (cancelledUI) { need(!host.bound() && host.reads()==0); send("cancelled",false,false,false,tick); } }
-                case 1 -> { wantApprove=true; if (host.bound()) { need(host.reads()==0); send("owner_read",true,true,false,tick); } }
+                case 1 -> { wantApprove=true; if (host.bound()) { need(confirmationKeyObserved && host.reads()==0); send("owner_read",true,true,false,tick); } }
                 case 2 -> send("owner_recall",false,true,false,tick);
                 case 3 -> send("wrong_site",true,false,true,tick);
                 case 4 -> { wantWithdraw=true; if (!host.bound() && host.withdrawals()==1) { mark("ui","native_withdrawal_seen"); need(host.reads()==2); send("withdrawn",false,false,false,tick); } }

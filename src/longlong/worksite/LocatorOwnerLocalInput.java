@@ -43,13 +43,21 @@ final class LocatorOwnerLocalInput {
             }
             if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK) return;
             var point=hit.getBlockPos().immutable();
+            host.observeApproval(LocatorOwnerInput.ApprovalStep.client_confirm_opened);
             mc.setScreen(new ConfirmScreen(accepted->{
+                host.observeApproval(accepted?LocatorOwnerInput.ApprovalStep.client_yes
+                        :LocatorOwnerInput.ApprovalStep.client_declined);
                 mc.setScreen(null);
-                if (!accepted || mc.player!=local || mc.level!=clientLevel || mc.getSingleplayerServer()!=initial) return;
+                if (!accepted) return;
+                if (mc.player!=local || mc.level!=clientLevel || mc.getSingleplayerServer()!=initial) {
+                    host.observeApproval(LocatorOwnerInput.ApprovalStep.client_context_denied);
+                    return;
+                }
                 initial.execute(()->{
                     var owner=initial.getPlayerList().getPlayer(identity);
-                    boolean admitted=owner!=null && owner.serverLevel().dimension().equals(dimension)
-                            && host.approve(owner,point);
+                    boolean matches=owner!=null && owner.serverLevel().dimension().equals(dimension);
+                    if (!matches) host.observeApproval(LocatorOwnerInput.ApprovalStep.server_owner_missing);
+                    boolean admitted=matches && host.approve(owner,point);
                     mc.execute(()->{
                         if (mc.player!=local || mc.level!=clientLevel || mc.getSingleplayerServer()!=initial) return;
                         mc.gui.setOverlayMessage(Component.literal(admitted?"富集室只读授权：30 秒":"没有授予富集室读取权限"),false);

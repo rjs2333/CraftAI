@@ -9,7 +9,7 @@ import zlib
 from contextlib import redirect_stdout,redirect_stderr
 from io import StringIO
 
-from drive_plan import drive_seam, child_exact, MODE
+from drive_plan import drive_seam, child_exact, window_binder, MODE
 from verify_save import closeout, CASES, END
 
 
@@ -52,21 +52,39 @@ with TemporaryDirectory() as tmp:
         dangling.unlink()
         body["Inventory"][0]["count"]=0
         refuse(okay)
-    sent=[]
     request=control/"key.request"
-    seq=["key","escape","key","click 340 290","withdraw"]
-    request.write_text("1 key\n")
-    def fake_xdo(*args):
+    for seq in (["key","escape","key","accept","withdraw"],
+                ["key","escape","key","tab","accept","withdraw"]):
+        sent=[]
+        def fake_xdo(*args):
+            if args[0] in ("search","getwindowfocus"): return "95\n"
+            if args[0]=="windowfocus": return ""
+            sent.append(args)
+            i=len(sent)
+            if i<len(seq): request.write_text(f"{i+1} {seq[i]}\n")
+            return ""
+        request.write_text("1 key\n")
+        with patch("drive_local_xvfb.xdo",side_effect=fake_xdo),patch.dict(
+                "os.environ",{"DISPLAY":":99","CRAFTAI_OWNER_PHYSICAL_ONE_SHOT":"approved_local_xvfb"}):
+            assert drive_seam(request,lambda _:True,lambda:True,lambda _kind,_seq:None)
+        assert sent[-1][-1]=="ctrl+shift+F7" and sent[-2][-1]=="Return" and len(sent)==len(seq)
+        assert all("click" not in args for args in sent)
+        assert (("Tab" in [x[-1] for x in sent])==("tab" in seq))
+    # Same PID/focus is not proof that a raw coordinate click is valid for this modality.
+    # Once the protected keys reach confirmation, the old coordinate request is rejected.
+    sent=[]
+    def old_click(*args):
         if args[0] in ("search","getwindowfocus"): return "95\n"
         if args[0]=="windowfocus": return ""
         sent.append(args)
-        i=len(sent)
-        if i<len(seq): request.write_text(f"{i+1} {seq[i]}\n")
+        remaining={1:"2 escape",2:"3 key",3:"4 click 340 290"}
+        request.write_text(remaining[len(sent)]+"\n")
         return ""
-    with patch("drive_local_xvfb.xdo",side_effect=fake_xdo),patch.dict(
+    request.write_text("1 key\n")
+    with patch("drive_local_xvfb.xdo",side_effect=old_click),patch.dict(
             "os.environ",{"DISPLAY":":99","CRAFTAI_OWNER_PHYSICAL_ONE_SHOT":"approved_local_xvfb"}):
-        assert drive_seam(request,lambda _:True,lambda:True,lambda _kind,_seq:None)
-    assert sent[-1][-1]=="ctrl+shift+F7" and len(sent)==5
+        assert not drive_seam(request,lambda _:True,lambda:True,lambda _kind,_seq:None)
+    assert len(sent)==3 and all("click" not in x for x in sent)
     lineage={600:(444,150),444:(1,100),700:(1,151)}
     flags=[MODE,("-Dcraftai.live.run="+run).encode(),("-Dcraftai.live.game="+str(game)).encode()]
     def window(pid, start=100, args=flags, sid=444):
@@ -75,6 +93,11 @@ with TemporaryDirectory() as tmp:
     assert not window(600,start=900) and not window(600,sid=700)
     assert not window(600,args=[b"-Dcraftai.live.mode=enrichment_owner_physical",*flags[1:]])
     assert not window(600,args=[*flags,b"--offline"])
+    with patch("drive_plan.xdo",return_value="600") as xdo,patch("drive_plan.child_exact",return_value=True):
+        bind=window_binder(444,100,run,game,lambda:True)
+        assert bind("80") and bind("80")
+        assert not bind("81")  # Same PID/argv would pass, but the original X11 window is pinned.
+        assert xdo.call_count==2 and all(c.args==("getwindowpid","80") for c in xdo.call_args_list)
     from run_review_display import closeout_or_denied
     output=StringIO()
     for e in (struct.error("PRIVATE_SENTINEL"),zlib.error("PRIVATE_SENTINEL"),RuntimeError("PRIVATE_SENTINEL")):

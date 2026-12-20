@@ -8,7 +8,7 @@
 
 ## 一档、两台原生机器、五个 Lua 调用
 
-用同一 .267 创造超平坦、固定 .85 Mek/MineAI 0.1.4、一个新短名原生同伴。两台富集室都供电，但只准其中一台；受控自有铁矿 1。真实键鼠序列为 F8→Esc；F8→Yes；F7。每个 Lua 收据必须是 ToolDispatcher started→唯一实际 callee→ended→finished→settled：
+用同一 .267 创造超平坦、固定 .85 Mek/MineAI 0.1.4、一个新短名原生同伴。两台富集室都供电，但只准其中一台；受控自有铁矿 1。真实键鼠序列为 F8→Esc；F8→同一框实际聚焦 Yes 后原生 Enter（必要才一次 Tab）；F7。每个 Lua 收据必须是 ToolDispatcher started→唯一实际 callee→ended→finished→settled：
 
 | Lua 调用 | 结果 | 累计真实 recipe samples | 明确撤权 |
 |---|---|---:|---:|

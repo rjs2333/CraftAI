@@ -15,8 +15,8 @@ from verify_save import closeout
 from seam_diag import Report
 
 PINS={
-    "worksite-observer-0.2.1-flint-trial-neoforge-1.21.1.jar":"63ca1b238c195564d2732b28e24c0159459540d10cad91098fa6cc9bb3f7a95a",
-    "craftai-locator-owner-lua-seam-witness.jar":"af4a00ebfbc2bf290078aef6f0826d3e248c96803da07cf9a68baafb260c7f65",
+    "worksite-observer-0.2.1-flint-trial-neoforge-1.21.1.jar":"06f0fe38bdf4e85b8b9188e481487676270889d92f59c84db2547f714673f457",
+    "craftai-locator-owner-lua-seam-witness.jar":"e5131d231212b0cdf3b34af55d7e5dd29d7c53d1bd2e2adfcc27fe343add9afa",
     "Mekanism-1.21.1-10.7.19.85.jar":"004dbc9f3106f4d192aeaa1ee1190dd16ec9ca8059ed3d093b80034f4c574f43",
     "mineai-0.1.4-neoforge-1.21.1.jar":"192af40b070bc8be9b20e447efeffa1115a066b3d5bb7dc2b50544f648f46969",
 }
@@ -31,7 +31,7 @@ def exact(file,digest):
 
 
 def claim(home,run):
-    if not canonical(home) or not re.fullmatch(r"owner-lua-seam-r2\.[A-Za-z0-9]{8}",home.name) or not re.fullmatch(r"[a-f0-9]{16}",run):
+    if not canonical(home) or not re.fullmatch(r"owner-lua-seam-r3\.[A-Za-z0-9]{8}",home.name) or not re.fullmatch(r"[a-f0-9]{16}",run):
         return False
     token=home/"run.private"
     fd=os.open(token,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
@@ -39,14 +39,14 @@ def claim(home,run):
         s=os.fstat(fp.fileno())
         if (not stat.S_ISREG(s.st_mode) or s.st_uid!=os.getuid() or stat.S_IMODE(s.st_mode)!=0o600
                 or not 0<=time.time()-s.st_mtime<=60
-                or fp.read(40)!=f"owner-lua-seam-r2 {run}\n".encode("ascii")): return False
+                or fp.read(48)!=f"owner-lua-seam-confirm-r3 {run}\n".encode("ascii")): return False
     (home/"claimed.private").mkdir(mode=0o700)
     return True
 
 
 def run_once(argv,report=None):
     if report is None: report=Report()
-    if len(argv)!=4 or os.environ.get("CRAFTAI_OWNER_LUA_SEAM_GATE")!="review-single-world-diag-r2": return None
+    if len(argv)!=4 or os.environ.get("CRAFTAI_OWNER_LUA_SEAM_GATE")!="review-single-world-confirm-r3": return None
     report.stage="preflight"
     home,profile,launcher=map(Path,argv[:3])
     run=argv[3]
@@ -55,7 +55,7 @@ def run_once(argv,report=None):
     runner=Path(os.environ.get("RUNNER_TEMP",""))
     java_home=Path(os.environ.get("JAVA_HOME",""))
     if (not re.fullmatch(r":[0-9]+",display) or not re.fullmatch(r"[a-f0-9]{16}",run)
-        or not re.fullmatch(r"owner-lua-seam-r2\.[A-Za-z0-9]{8}",home.name) or home.parent!=runner
+        or not re.fullmatch(r"owner-lua-seam-r3\.[A-Za-z0-9]{8}",home.name) or home.parent!=runner
         or not all(canonical(p) for p in (home,runner,profile,launcher,auth,java_home))
         or any(c.isspace() for c in str(home)) or not home.is_dir() or home.stat().st_uid!=os.getuid()
         or stat.S_IMODE(home.stat().st_mode)!=0o700 or not auth.is_file()

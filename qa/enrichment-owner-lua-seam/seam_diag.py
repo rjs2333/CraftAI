@@ -7,11 +7,14 @@ import sys
 
 FIELDS={
     "game":set("none mod_ready world_requested integrated_seen body_staged close_started native_stopping native_stopped close_returned".split()),
-    "ui":set("none body_client_ack cancel_dialog_seen cancelled_gui confirm_dialog_seen approve_input_requested withdrawal_input_requested native_withdrawal_seen".split()),
+    "ui":set("none body_client_ack cancel_dialog_seen cancelled_gui confirm_dialog_seen focus_input_requested yes_focus_verified approve_input_requested approve_key_received withdrawal_input_requested native_withdrawal_seen".split()),
     "binding":set("none attach_attempt attached attach_refused".split()),
+    "approval":set(("none client_confirm_opened client_declined client_yes client_context_denied server_owner_missing "
+                     "server_entered owner_scope_denied companion_missing companion_ambiguous owner_ray_denied "
+                     "station_denied lease_denied attach_denied server_bound").split()),
     "case":set("none cancelled owner_read owner_recall wrong_site withdrawn".split()),
     "callback":set("none queued started called ending_observed ended_ok finish_observed finished settle_observed settled validated".split()),
-    "fixture":set("none client server dispatcher stopping stopped client_initial_deadline client_request_deadline server_request_deadline callback_status native_counters".split()),
+    "fixture":set("none client server dispatcher stopping stopped client_initial_deadline client_request_deadline server_request_deadline callback_status native_counters confirmation_focus_lost confirmation_key_unexpected confirmation_pointer_unexpected".split()),
 }
 STAGES=set("entry preflight pins profile claim spawn input client_wait client_exit save_readback complete".split())
 DRIVER=set(("not_started","io_or_x11","display_preflight","unsafe_request_path","bad_request","request_order",
@@ -20,6 +23,11 @@ DRIVER=set(("not_started","io_or_x11","display_preflight","unsafe_request_path",
             "zero_request_timeout","next_request_timeout","wrapper_exited","complete"))
 SAVE=set("none receipt_order receipt_values locks policy_absent nbt_checked inventory_checked".split())
 ORDER=("stage","driver","accepted",*FIELDS,"save")
+MAX_ACCEPTED=6
+
+
+def valid_count(n):
+    return type(n) is int and 0<=n<=MAX_ACCEPTED
 
 
 def bounded(path,maximum):
@@ -51,7 +59,7 @@ def progress(game):
 
 def line(row):
     if (set(row)!=set(ORDER) or row["stage"] not in STAGES or row["driver"] not in DRIVER
-            or type(row["accepted"]) is not int or not 0<=row["accepted"]<=5
+            or not valid_count(row["accepted"])
             or row["save"] not in SAVE or any(row[k] not in v for k,v in FIELDS.items())):
         raise ValueError("invalid fixed diagnostic")
     return "DIAG owner_lua_seam "+" ".join(f"{key}={row[key]}" for key in ORDER)
@@ -65,7 +73,7 @@ class Report:
         self.accepted=0
         self.save="none"
     def input(self,reason,accepted):
-        if reason in DRIVER and type(accepted) is int and 0<=accepted<=5:
+        if reason in DRIVER and valid_count(accepted):
             self.driver,self.accepted=reason,accepted
     def save_progress(self,phase):
         if phase in SAVE: self.save=phase

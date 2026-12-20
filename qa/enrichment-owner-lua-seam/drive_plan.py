@@ -11,7 +11,8 @@ try:
 finally:
     sys.path.pop(0)
 
-EXPECTED=("key","escape","key","click","withdraw")
+EXPECTED=("key","escape","key","accept","withdraw")
+VIA_TAB=("key","escape","key","tab","accept","withdraw")
 MODE=b"-Dcraftai.live.mode=enrichment_owner_lua_seam"
 
 
@@ -37,13 +38,17 @@ def child_exact(pid,launcher,start,run,game,identity=proc_identity,session=os.ge
 
 
 def window_binder(launcher,start,run,game,alive):
+    pinned_window=None
     def bound(window):
-        if not alive(): return False
+        nonlocal pinned_window
+        if not alive() or (pinned_window is not None and window!=pinned_window): return False
         v=xdo("getwindowpid",window).strip()
-        return v.isdigit() and len(v)<=10 and child_exact(int(v),launcher,start,run,game)
+        if not (v.isdigit() and len(v)<=10 and child_exact(int(v),launcher,start,run,game)): return False
+        pinned_window=window
+        return True
     return bound
 
 
 def drive_seam(path,bound,alive,trace):
     # In production this callback is built only by the private supervisor. Test may inject a stub.
-    return drive(path,bound,alive,trace,EXPECTED)
+    return drive(path,bound,alive,trace,EXPECTED,VIA_TAB)

@@ -11,13 +11,14 @@ from run_review_display import claim
 sha="1"*40
 env={"GITHUB_ACTIONS":"true","RUNNER_ENVIRONMENT":"github-hosted","GITHUB_REPOSITORY":gate.REPO,
      "GITHUB_REF":gate.REF,"GITHUB_EVENT_NAME":"push","GITHUB_RUN_ATTEMPT":"1","GITHUB_SHA":sha,
-     "CRAFTAI_OWNER_LUA_SEAM_GITHUB_GATE":"one-native-owner-lua-seam-diag-r2"}
+     "CRAFTAI_OWNER_LUA_SEAM_GITHUB_GATE":"one-native-owner-lua-seam-confirm-r3"}
 event={"repository":{"full_name":gate.REPO},"ref":gate.REF,"after":sha,"before":"0"*40,
        "created":True,"deleted":False,"forced":False}
 assert gate.exact_event(env,event)
 for change in ({"GITHUB_RUN_ATTEMPT":"2"},{"GITHUB_EVENT_NAME":"workflow_dispatch"},
                {"GITHUB_REF":"refs/heads/qa/mekanism-enrichment-owner-physical-close-r3"},
                {"GITHUB_REF":"refs/heads/qa/mekanism-enrichment-owner-lua-seam-live"},
+               {"GITHUB_REF":"refs/heads/qa/mekanism-enrichment-owner-lua-seam-diag-r2"},
                {"GITHUB_REPOSITORY":"some-fork/CraftAI"},{"RUNNER_ENVIRONMENT":"self-hosted"}):
     assert not gate.exact_event(env|change,event)
 for change in ({"before":"2"*40},{"after":"2"*40},{"forced":True},{"created":False},{"deleted":True}):
@@ -45,9 +46,9 @@ with TemporaryDirectory() as d:
     last.unlink()
     last.touch()
 
-    newhome=tmp/"owner-lua-seam-r2.a1b2c3d4"
+    newhome=tmp/"owner-lua-seam-r3.a1b2c3d4"
     newhome.mkdir()
-    oldhome=tmp/"owner-lua-seam.a1b2c3d4"
+    oldhome=tmp/"owner-lua-seam-r2.a1b2c3d4"
     oldhome.mkdir()
     oldtoken=oldhome/"run.private"
     marker=newhome/"run.private"
@@ -55,12 +56,12 @@ with TemporaryDirectory() as d:
     marker.write_text(f"owner-r3 {run}\n")
     marker.chmod(0o600)
     assert not claim(newhome,run)
-    marker.write_text(f"owner-lua-seam-v1 {run}\n")
+    marker.write_text(f"owner-lua-seam-r2 {run}\n")
     assert not claim(newhome,run)
-    oldtoken.write_text(f"owner-lua-seam-r2 {run}\n")
+    oldtoken.write_text(f"owner-lua-seam-confirm-r3 {run}\n")
     oldtoken.chmod(0o600)
     assert not claim(oldhome,run)
-    marker.write_text(f"owner-lua-seam-r2 {run}\n")
+    marker.write_text(f"owner-lua-seam-confirm-r3 {run}\n")
     assert claim(newhome,run)
     try: second=claim(newhome,run)
     except FileExistsError: second=False

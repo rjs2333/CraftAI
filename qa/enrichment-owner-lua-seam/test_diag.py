@@ -10,7 +10,7 @@ import subprocess
 import sys
 import zlib
 
-from seam_diag import Report,progress,reconstruct
+from seam_diag import Report,progress,reconstruct,MAX_ACCEPTED
 from run_review_display import run_once,closeout_or_denied
 
 with TemporaryDirectory() as d:
@@ -24,9 +24,14 @@ with TemporaryDirectory() as d:
     r.stage="input"
     r.input("wrapper_exited",4)
     assert "case=owner_recall callback=ending_observed fixture=callback_status" in r.render()
+    assert MAX_ACCEPTED==6
+    r.input("complete",6)
+    assert r.driver=="complete" and r.accepted==6 and "accepted=6" in r.render()
+    r.input("wrapper_exited",7)
+    assert r.driver=="complete" and r.accepted==6
     captured.write_text("raw:/private/USER_UUID\n"+r.render()+"\n")
     assert reconstruct(captured)==r.render() and "private/" not in r.render()
-    for untrusted in (r.render()+" path=/private", r.render().replace("accepted=4","accepted=9"),
+    for untrusted in (r.render()+" path=/private", r.render().replace("accepted=6","accepted=7"),
                       r.render().replace("callback_status","SECRET"),r.render()+"\n"+r.render()):
         captured.write_text(untrusted+"\n")
         assert reconstruct(captured) is None
@@ -44,7 +49,7 @@ with TemporaryDirectory() as d:
     assert progress(alias)["game"]=="none"
 
     # Exercise the real supervisor preflight and failure paths with files and a fake Popen/driver.
-    home=game/"owner-lua-seam-r2.a1b2c3d4"
+    home=game/"owner-lua-seam-r3.a1b2c3d4"
     home.mkdir(mode=0o700)
     root=home/"game"
     (root/"mods").mkdir(parents=True)
@@ -61,7 +66,7 @@ with TemporaryDirectory() as d:
     hmc_java.touch()
     auth=game/"xauth"
     auth.touch()
-    env={"CRAFTAI_OWNER_LUA_SEAM_GATE":"review-single-world-diag-r2","DISPLAY":":99","XAUTHORITY":str(auth),
+    env={"CRAFTAI_OWNER_LUA_SEAM_GATE":"review-single-world-confirm-r3","DISPLAY":":99","XAUTHORITY":str(auth),
          "RUNNER_TEMP":str(game),"JAVA_HOME":str(game),"PATH":"/bin"}
     args=[str(home),str(profile),str(hmc_java),"1"*16]
     with patch.dict(os.environ,env,clear=True):

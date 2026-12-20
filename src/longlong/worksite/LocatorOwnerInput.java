@@ -31,6 +31,17 @@ final class LocatorOwnerInput implements LocatorServerLifecycle.OwnerAuthority {
         boolean allowed(ServerPlayer owner,NumenPlayer companion,ServerLevel level,BlockPos point,BlockEntity station);
     }
 
+    enum ApprovalStep {
+        none,client_confirm_opened,client_declined,client_yes,client_context_denied,
+        server_owner_missing,server_entered,owner_scope_denied,companion_missing,companion_ambiguous,
+        owner_ray_denied,station_denied,lease_denied,attach_denied,server_bound
+    }
+
+    private volatile ApprovalStep approvalStep=ApprovalStep.none;
+    void observeApproval(ApprovalStep phase){ approvalStep=phase; }
+    ApprovalStep approvalStep(){ return approvalStep; }
+    private boolean denied(ApprovalStep phase){ observeApproval(phase); return false; }
+
     private static final double RANGE=5.0;
     private final StationAccess station;
     private final LocatorServerLifecycle lifecycle;
@@ -60,24 +71,25 @@ final class LocatorOwnerInput implements LocatorServerLifecycle.OwnerAuthority {
 
     /** Not a command, packet handler or Lua method. Called only after integrated local input confirmation. */
     boolean approve(ServerPlayer owner,BlockPos at) {
-        if (owner==null || at==null || generation==Long.MAX_VALUE) return false;
+        observeApproval(ApprovalStep.server_entered);
+        if (owner==null || at==null || generation==Long.MAX_VALUE) return denied(ApprovalStep.owner_scope_denied);
         var level=owner.serverLevel();
         var game=level.getServer();
-        if (!local(owner,level)) return false;
+        if (!local(owner,level)) return denied(ApprovalStep.owner_scope_denied);
         revokeFromOwner(owner);
         NumenPlayer body=null;
         for (var player:game.getPlayerList().getPlayers()) {
             if (player instanceof NumenPlayer candidate && connected(owner,candidate,level)) {
-                if (body!=null) return false; // owner must choose exactly one active body in a later UI
+                if (body!=null) return denied(ApprovalStep.companion_ambiguous); // require one actual body
                 body=candidate;
             }
         }
-        if (body==null) return false;
+        if (body==null) return denied(ApprovalStep.companion_missing);
         at=at.immutable();
         var boundary=new Loaded(level);
-        if (!onOwnerRay(owner,at,boundary)) return false;
+        if (!onOwnerRay(owner,at,boundary)) return denied(ApprovalStep.owner_ray_denied);
         var tile=visibleStation(owner,body,level,at,boundary);
-        if (tile==null) return false;
+        if (tile==null) return denied(ApprovalStep.station_denied);
         var scope=new LocatorWorldBoundary.Scope(game,level,owner,body);
         var proof=new LocatorWorldBoundary.Proof(scope,++generation);
         var window=new LocatorOwnerWindow(proof,tile,System.nanoTime());
@@ -85,20 +97,21 @@ final class LocatorOwnerInput implements LocatorServerLifecycle.OwnerAuthority {
         var access=lifecycle.open(owner,body,level);
         if (access==null) {
             invalidate();
-            return false;
+            return denied(ApprovalStep.lease_denied);
         }
         var bound=new Grant(at,scope,window,access);
         active=bound;
         if (attach!=null) {
             try {
                 var route=Objects.requireNonNull(attach.apply(new NativePermit(bound)));
-                if (active!=bound) { route.close(); return false; }
+                if (active!=bound) { route.close(); return denied(ApprovalStep.attach_denied); }
                 attached=route;
             } catch (Exception refused) {
                 invalidate();
-                return false;
+                return denied(ApprovalStep.attach_denied);
             }
         }
+        observeApproval(ApprovalStep.server_bound);
         return true;
     }
 

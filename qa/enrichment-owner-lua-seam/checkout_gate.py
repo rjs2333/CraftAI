@@ -6,24 +6,31 @@ import re
 import subprocess
 import sys
 
-BRANCH="qa/mekanism-enrichment-owner-lua-seam-diag-r2"
+BRANCH="qa/mekanism-enrichment-owner-lua-seam-confirm-r3"
 REF="refs/heads/"+BRANCH
 REPO="rjs2333/CraftAI"
 EMPTY="0"*40
-PARENT="c7e8e53ea1823776ebeee8b70a71d4a04723e8cf"
-PARENT_TREE="9bbcd1febf837f50b734be4ac851c50a86c7896c"
+PARENT="cb88061128d411ac4027eefcc20612743d74cd5c"
+PARENT_TREE="72dee2f61e774a5269c50059390d3a91decaacee"
 NEW={
-    ".github/workflows/mekanism-enrichment-owner-lua-seam-diag-r2.yml",
+    ".github/workflows/mekanism-enrichment-owner-lua-seam-confirm-r3.yml",
     "qa/enrichment-owner-lua-seam/DIAGNOSE.zh-CN.md",
+    "qa/enrichment-owner-lua-seam/README.zh-CN.md",
     "qa/enrichment-owner-lua-seam/checkout_gate.py",
+    "qa/enrichment-owner-lua-seam/drive_plan.py",
+    "qa/enrichment-owner-lua-seam/materialize.py",
     "qa/enrichment-owner-lua-seam/overlay/longlong/worksite/OwnerLuaInspection.java",
     "qa/enrichment-owner-lua-seam/run-ci.sh",
     "qa/enrichment-owner-lua-seam/run_review_display.py",
     "qa/enrichment-owner-lua-seam/seam_diag.py",
     "qa/enrichment-owner-lua-seam/src/craftai/ownerlua/OwnerLuaFixture.java",
+    "qa/enrichment-owner-lua-seam/test/craftai/ownerlua/OwnerLuaConfirmKeysTest.java",
     "qa/enrichment-owner-lua-seam/test_checkout_gate.py",
     "qa/enrichment-owner-lua-seam/test_diag.py",
-    "qa/enrichment-owner-lua-seam/verify_save.py",
+    "qa/enrichment-owner-lua-seam/test_offline.py",
+    "qa/enrichment-owner-physical/drive_local_xvfb.py",
+    "src/longlong/worksite/LocatorOwnerInput.java",
+    "src/longlong/worksite/LocatorOwnerLocalInput.java",
 }
 SHA=re.compile(r"[a-f0-9]{40}",re.ASCII)
 
@@ -35,7 +42,7 @@ def exact_event(env, event):
     return (env.get("GITHUB_ACTIONS")=="true" and env.get("RUNNER_ENVIRONMENT")=="github-hosted"
             and env.get("GITHUB_REPOSITORY")==REPO and env.get("GITHUB_REF")==REF
             and env.get("GITHUB_EVENT_NAME")=="push" and env.get("GITHUB_RUN_ATTEMPT")=="1"
-            and env.get("CRAFTAI_OWNER_LUA_SEAM_GITHUB_GATE")=="one-native-owner-lua-seam-diag-r2"
+            and env.get("CRAFTAI_OWNER_LUA_SEAM_GITHUB_GATE")=="one-native-owner-lua-seam-confirm-r3"
             and bool(SHA.fullmatch(sha)) and sha!=EMPTY
             and event["repository"].get("full_name")==REPO and event.get("ref")==REF
             and event.get("before")==EMPTY and event.get("after")==sha

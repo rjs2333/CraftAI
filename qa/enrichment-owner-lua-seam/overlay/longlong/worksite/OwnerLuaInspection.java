@@ -29,6 +29,7 @@ public final class OwnerLuaInspection {
         }));
     }
 
+    public String approvalPhase(){ return host.approvalStep().name(); }
     public String bindingPhase(){ return binding; }
     public boolean bound(){ return host.holdsBinding(); }
     public long withdrawals(){ return host.withdrawals(); }
