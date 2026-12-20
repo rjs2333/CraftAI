@@ -69,6 +69,8 @@ public final class Observer {
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
+            if (EnrichmentLocatorLua.enabled())
+                numen.api("enrichment_locator", "Read a host-approved enrichment chamber or refresh its remembered location.", EnrichmentLocatorLua.class);
             numen.api("mekanism", "Read exact effective Mekanism recipes.", MekanismRecipeApi.class);
             numen.api("runic", "Read the approved local runic altar.", RunicAltarApi.class);
             numen.api("cooperation", "Read the local division of labour.", CooperationApi.class);

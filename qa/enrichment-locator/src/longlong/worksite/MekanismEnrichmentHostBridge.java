@@ -17,6 +17,7 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.neoforged.fml.ModList;
 
 import java.lang.ref.WeakReference;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -82,6 +83,19 @@ public final class MekanismEnrichmentHostBridge implements EnrichmentLocator.Bri
     public EnrichmentLocator.Session session() { return book.session(scope,this); }
     /** Optional local-host workflow only. No public MineAI/Lua endpoint is registered here. */
     public EnrichmentLocator.Session automaticSession() { return book.automaticSession(scope,this); }
+    /** A real local host must both enable startup registration and bind this currently authorized body.
+     * Hold the returned lease on the logical server and close it on world/companion shutdown.
+     */
+    public AutoCloseable enableLua(Duration lifetime) {
+        requireThread();
+        if (!EnrichmentLocatorLua.enabled()) throw new IllegalStateException("locator_lua_host_unavailable");
+        var installed=authorize(scope).orElseThrow(()->new IllegalStateException("locator_lua_host_unavailable"));
+        // Each opt-in is a fresh position-only store. Expired or revoked leases can never resurrect a note.
+        var local=new EnrichmentLocator.Store();
+        return EnrichmentLocatorLua.install(companion,lifetime,
+                ()->authorize(scope).filter(installed::equals).isPresent(),
+                ()->local.automaticSession(scope,this));
+    }
     public long samples() { requireThread(); return samples; }
     public Provenance provenance() { requireThread(); return provenance; }
 
