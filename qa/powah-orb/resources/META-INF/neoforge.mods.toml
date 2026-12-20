@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="LGPL-3.0-only"
+[[mods]]
+modId="craftai_powah_orb_witness"
+version="0.0.1"
+displayName="CraftAI Powah Orb Lua Witness"
+description="One disposable CI native orb witness; not for serving or release."
