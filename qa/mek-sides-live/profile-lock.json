@@ -1,0 +1,27 @@
+{
+  "base_product": "407a20dadd66c24d107adcce0f9cbc28f6c4b907",
+  "base_product_tree": "d08fffd775c5c8776476eb8115483592d007df17",
+  "product_sha256": "c8eb02319997b1b12ef33f21731a3bb969d50f5e0554f4352993e9029fb9fbe1",
+  "shared_parent": "2c61f63c0780485088d82d171978eda1c210a643",
+  "modus": {
+    "project": 268560,
+    "file": 7904058,
+    "name": "Mekanism-1.21.1-10.7.19.85.jar",
+    "sha256": "004dbc9f3106f4d192aeaa1ee1190dd16ec9ca8059ed3d093b80034f4c574f43",
+    "url": "https://cdn.modrinth.com/data/Ce6I4WUE/versions/5KzzycBT/Mekanism-1.21.1-10.7.19.85.jar"
+  },
+  "shared_sources": {
+    "build-witness.py": "873bedd6d90ecb3f28f375ca56c507e9c58d2d111dbc63f65b7d701f79424ebc",
+    "check-staged-mods.py": "477088fb37402ac655de0ea7b2f744600601e600afd95a13e158a3fae9aff1b9",
+    "verify-shared.py": "a7f50383e29d0e91dec46575a9fd8e4198dd95b060923c40a4c53df55c1959ec",
+    "read_native.py": "8f2582e168a5d0a5fe50b675e11a1e47aa0ea8d798f1cdcf532e74b63bad0cbb",
+    "run-private.sh": "1495d4c8dfa9fe9072c80243a01a3ab297c1bc55c02c643bfe1bc0cbd38b8a59",
+    "dependencies.sha256": "c803c50019364f9a1644196b5af25ec77117b993bafc52cc70a4ee2397085ab5",
+    "resources/META-INF/neoforge.mods.toml": "741b3c6b2c5d109e31e6b74be703fc4a9a46b52c098b45a44315953d52976734",
+    "src/craftai/wave/SharedFixture.java": "7b453ad03bfd4fe31b8773179b23b592ff03bbf6f5b41afcfa65a4242d76d725",
+    "launch-adapter.sh": "78af215be39ad803fd17b0a6add1698402f6f667ef92d80b9e6e51fef2346905",
+    "summarize-startup.py": "ae2c13fa021096b3ad9d04d77cfdbe823700fb71b2b851b2679753ec465e923e"
+  },
+  "shared_tree": "cb801d9063727dab482f623a7e197bc6eaf438ee",
+  "witness_sha256": "56dd9d7eb8ad31facd40006c59009cdde220ac8ec401a056bce73a145a834e24"
+}
