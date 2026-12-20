@@ -11,6 +11,8 @@ import com.dwinovo.numen.client.agent.ToolDispatcher;
 import com.dwinovo.numen.entity.Companions;
 import com.dwinovo.numen.entity.NumenPlayer;
 import com.google.gson.Gson;
+import com.stal111.forbidden_arcanus.common.block.ArcaneCrystalObeliskBlock;
+import com.stal111.forbidden_arcanus.common.block.properties.ObeliskPart;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -27,6 +29,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -50,6 +53,7 @@ public final class AltarLuaFixture {
     private static final String API = "workshop.runic.altar";
     private static final String ALTAR = "modern_industrialization:star_altar";
     private static final ResourceLocation ID = ResourceLocation.parse(ALTAR);
+    private static final ResourceLocation OBELISK = ResourceLocation.parse("forbidden_arcanus:arcane_crystal_obelisk");
     private static final Pattern RESULT = Pattern.compile(
             "ALTAR_OBS[|]([a-z_]+)[|]([a-z_:]*)[|]([a-z_]+)[|]([a-z_]+)[|](-?\\d+)"
             + "[|](-?\\d+)[|](-?\\d+)[|](-?\\d+)[|](-?\\d+)");
@@ -74,6 +78,7 @@ public final class AltarLuaFixture {
     private BlockPos memberToBreak;
     private MultiblockMachineBlockEntity controller;
     private List<BlockPos> members;
+    private List<BlockPos> obeliskFeet;
     private int completed;
     private long waitSince;
     private int placed;
@@ -288,12 +293,37 @@ public final class AltarLuaFixture {
         var floor = front.below();
         need(!positions.contains(floor) && level.getBlockState(floor).isAir()
                 && level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState()), "fixture_view_floor_refused");
+        var target = BuiltInRegistries.BLOCK.get(OBELISK);
+        need(target instanceof ArcaneCrystalObeliskBlock, "original_obelisk_registration_missing");
+        var obelisk = (ArcaneCrystalObeliskBlock) target;
+        obeliskFeet = positions.stream().filter(p -> work.getSimpleMember(p) != null
+                && work.getSimpleMember(p).getPreviewState().is(obelisk)).sorted().toList();
+        need(obeliskFeet.size() == 8 && obeliskFeet.stream().allMatch(p -> !positions.contains(p.above())
+                && !positions.contains(p.above(2))), "original_obelisk_columns_disagree");
         memberToBreak = positions.stream().filter(p -> work.getSimpleMember(p) != null
-                && (work.getHatchFlags(p) == null || work.getHatchFlags(p).values().isEmpty()))
+                && (work.getHatchFlags(p) == null || work.getHatchFlags(p).values().isEmpty())
+                && obeliskFeet.stream().noneMatch(foot -> p.equals(foot) || p.equals(foot.below())))
                 .sorted().findFirst().orElseThrow(() -> new IllegalStateException("no_nonport_member_for_break"));
         members = List.copyOf(positions);
         placed = work.buildMultiblock(level);
         need(placed >= 500 && placed <= members.size() && installed(level) == 0, "fixture_native_build_or_hatch_mismatch");
+        // MI's preview placement sets the foot block but does not run Forbidden Arcanus' normal
+        // placement callback. The official shape leaves the native middle and top slots empty.
+        // Call that callback only in this disposable world's eight bounded original columns.
+        for (var foot : obeliskFeet) {
+            var expected = obelisk.defaultBlockState();
+            need(level.hasChunkAt(foot) && level.getBlockState(foot.above()).isAir()
+                    && level.getBlockState(foot.above(2)).isAir() && expected.canSurvive(level, foot),
+                    "native_obelisk_placement_preconditions_missing");
+            if (level.getBlockState(foot).isAir()) {
+                need(level.setBlockAndUpdate(foot, expected), "obelisk_base_placement_refused");
+            }
+            var lower = level.getBlockState(foot);
+            need(lower.is(obelisk) && lower.getValue(ArcaneCrystalObeliskBlock.PART) == ObeliskPart.LOWER,
+                    "wrong_obelisk_base_state");
+            obelisk.setPlacedBy(level, foot, lower, owner, new ItemStack(obelisk));
+        }
+        need(completeObelisks(level) == 8, "native_obelisk_placement_incomplete");
         var pos = Vec3.atBottomCenterOf(front);
         owner.teleportTo(pos.x, pos.y, pos.z);
         body = Companions.summon(level.getServer(), owner.getUUID(), "RunicAltarLuaQA", level, pos);
@@ -306,8 +336,22 @@ public final class AltarLuaFixture {
                 "owner", owner.getUUID().toString(), "dimension", "minecraft:overworld",
                 "companions", List.of(body.getUUID().toString()), "sites", List.of(site), "radius", 6)),
                 StandardOpenOption.CREATE_NEW);
-        log("built", Map.of("members_placed", placed, "native_builder", true, "installed_hatches", installed(level)));
+        log("built", Map.of("members_placed", placed, "native_builder", true, "installed_hatches", installed(level),
+                "native_obelisk_triplets", completeObelisks(level)));
         return true;
+    }
+
+    private long completeObelisks(ServerLevel level) {
+        return obeliskFeet.stream().filter(p -> level.hasChunkAt(p)
+                && obeliskPart(level, p, ObeliskPart.LOWER)
+                && obeliskPart(level, p.above(), ObeliskPart.MIDDLE)
+                && obeliskPart(level, p.above(2), ObeliskPart.UPPER)).count();
+    }
+
+    private static boolean obeliskPart(ServerLevel level, BlockPos p, ObeliskPart part) {
+        var state = level.getBlockState(p);
+        return state.getBlock() instanceof ArcaneCrystalObeliskBlock
+                && state.getValue(ArcaneCrystalObeliskBlock.PART) == part;
     }
 
     private static boolean cleanView(java.util.Set<BlockPos> shape, BlockPos controllerPos, BlockPos actor) {
@@ -354,6 +398,7 @@ public final class AltarLuaFixture {
                     Map.entry("expected_formed", formed),
                     Map.entry("native_formed", nativeFormed),
                     Map.entry("installed_hatches", installed),
+                    Map.entry("native_obelisk_triplets", completeObelisks(level)),
                     Map.entry("lua_status", got.status),
                     Map.entry("lua_shape", got.shape),
                     Map.entry("lua_ports", got.ports),
@@ -375,7 +420,9 @@ public final class AltarLuaFixture {
             for (var role : f.values()) counts.merge(role.id().toString(), 1, Integer::sum);
         }
         log("direct", Map.of("case", p.example.name(), "id", p.id(), "tick", tick, "formed", formed,
-                "eligible_cells", cells, "roles", counts, "installed_hatches", installed));
+                "eligible_cells", cells, "roles", counts, "installed_hatches", installed,
+                "native_obelisk_triplets", completeObelisks(level)));
+        need(completeObelisks(level) == 8, "native_obelisk_columns_lost_before_receipt");
         need(cells == 11 && counts.equals(Map.of("modern_industrialization:energy_input", 11,
                 "modern_industrialization:item_input", 11, "modern_industrialization:item_output", 11)),
                 "unexpected_official_template_roles");

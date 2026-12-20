@@ -15,6 +15,8 @@ NUMEN_API = "META-INF/jarjar/com.dwinovo.numen.api.numen_api-neoforge-1.21.1-0.1
 NUMEN_SHA = "bab412612b6535ec817ab8c032cf085485933e8621c1052840ecc6e72df0535e"
 MI = "Modern-Industrialization-2.5.14.jar"
 MI_SHA = "4325bb5f0ffad602f3d73f2849d94d0abb4344613fc2f21505f1dddf39e5e3b0"
+FORBIDDEN = "forbidden_arcanus-1.21.1-2.6.2.jar"
+FORBIDDEN_SHA = "b6a37ddceb2d1a4260f2463983c4c24f0835244de4bdcb040027dca89d70772d"
 CANDIDATE = "worksite-observer-0.2.1-flint-trial-neoforge-1.21.1.jar"
 
 
@@ -36,7 +38,7 @@ def main(inputs, mods):
     for line in (ROOT / "dependencies.sha256").read_text().splitlines():
         expected, relative = line.split("  ", 1)
         libs.append(exact(inputs / relative, expected))
-    libs.append(exact(mods / MI, MI_SHA))
+    libs.extend((exact(mods / MI, MI_SHA), exact(mods / FORBIDDEN, FORBIDDEN_SHA)))
     candidate = ROOT / "build" / CANDIDATE
     if not candidate.is_file():
         raise ValueError("run the CraftAI full check with these inputs first")

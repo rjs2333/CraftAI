@@ -11,3 +11,7 @@
 ## GitHub 一轮
 
 推送到 rjs2333/CraftAI 精确分支 feature/atm-mainline-mi-live 自动运行一次，权限只有 contents: read，无 secrets。查看同提交的 Verify original Runic Star Altar observations through MineAI Lua 步骤：必须明确 PASS、三次回执、两个真实状态及未装端口，不以静态编译推断成功。未进入默认分支时不用 Run workflow 按钮，也不用先合 main；需要重复时查看原运行后使用 Re-run jobs。若薄客户端缺确实需要的真实组件，先定位；若不可复现而再跑全包 .268，必须先单列 CraftAI / MineAI 版本兼容验证。
+
+## 原生摆放注意
+
+固定 8.7 模板中有八个奥术水晶方尖碑底部，上方两格不属于星坛模板。MI 的模板工装只写默认 LOWER，不会走 Forbidden Arcanus 2.6.2 的摆放回调；方尖碑原生竖向邻块校验可能把孤立 LOWER 变成 AIR。本夹具只在这八列检查合法支撑和上方空间、调用模组原生 setPlacedBy 补 MIDDLE/UPPER，且在构造后与前两条 Lua 回执时均验证三段仍完整。测试破坏另选不支撑这些柱的普通原版构件。没有改 MI 的结构条件、原包脚本或实际通过门槛。

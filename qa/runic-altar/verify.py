@@ -61,6 +61,7 @@ def receipt(rows, mode):
              and direct.get("eligible_cells") == 11 and direct.get("roles") == ROLES
              and type(direct.get("installed_hatches")) is int and direct["installed_hatches"] == 0,
              "live_shape_or_template_disagrees")
+        need(direct.get("native_obelisk_triplets") == 8, "native_obelisk_triplets_not_preserved")
         need(natural(r.get("tick")) and a["tick"] <= r["tick"] <= c["tick"], "receipt_not_current")
         expected = dict(status="observed", block=ALTAR, shape="formed_reported" if formed else "unformed_reported",
                         ports="template_only", cells=11, energy=11, input=11, output=11, tick=r["tick"])
@@ -76,7 +77,7 @@ def verify(game, run, source):
     need(v[0] == dict(run=run, world=world, version="21.1.267", profiles="original_atm_8_7_altar_slice", models=0),
          "wrong_pinned_world")
     need(v[1].get("native_builder") is True and v[1].get("installed_hatches") == 0
-         and natural(v[1].get("members_placed")) and 500 <= v[1]["members_placed"] <= 1800,
+         and v[1].get("native_obelisk_triplets") == 8 and natural(v[1].get("members_placed")) and 500 <= v[1]["members_placed"] <= 1800,
          "original_structure_not_attested")
     first = receipt(v[2:7], "FORMED")
     need(v[7] == dict(changed_members=1, tick=first, same_controller=True)
@@ -90,7 +91,7 @@ def verify(game, run, source):
     need(save.is_file() and not save.is_symlink() and 0 < save.stat().st_size < 32_000_000, "world_save_missing")
     return dict(result="pass", neo="21.1.267", mi="2.5.14", scope="official_atm10_8_7_altar_slice",
                 real_model_calls=0, native_lua_calls=3, formed=True, unformed_after_one_block=True,
-                wrong_identity="withheld", eligible_template_cells=11, installed_port_blocks=0,
+                wrong_identity="withheld", eligible_template_cells=11, installed_port_blocks=0, native_obelisk_triplets=8,
                 clean_exit_and_save=True)
 
 
@@ -110,7 +111,7 @@ def diagnose(rows):
             if ok_case and all(type(d.get(k)) is bool for k in keys):
                 out = {k: d[k] for k in keys}
                 out["case"] = d["case"]
-                for k in ("installed_hatches", "lua_cells"):
+                for k in ("installed_hatches", "lua_cells", "native_obelisk_triplets"):
                     value = d.get(k)
                     if type(value) is int and -1 <= value <= 1800:
                         out[k] = value
