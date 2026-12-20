@@ -14,7 +14,7 @@ public final class RegistryTest {
         var names = ApiRegistry.functions().stream().map(f -> f.fullName()).toList();
         assert names.equals(List.of("workshop.bag.gap", "workshop.bag.lookup", "workshop.bag.verify", "workshop.cooperation.roles", "workshop.learning.advice",
                 "workshop.learning.begin", "workshop.learning.check", "workshop.learning.forget",
-                "workshop.ledger.search", "workshop.survey.inspect")) : names;
+                "workshop.ledger.search", "workshop.powah.orb", "workshop.survey.inspect")) : names;
         var gap = ApiRegistry.function("workshop.bag.gap");
         var target = new OwnBagApi.GapRequest("minecraft:iron_ingot", 32);
         assert gap.decode(gap.encode(target)).equals(target) && gap.params().size() == 2;

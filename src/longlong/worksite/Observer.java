@@ -62,6 +62,7 @@ public final class Observer {
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
+            numen.api("powah", "Read an authorized local Powah Energizing Orb.", PowahOrbApi.class);
             numen.api("cooperation", "Read the local division of labour.", CooperationApi.class);
         });
     }
@@ -112,6 +113,16 @@ public final class Observer {
     static Policy.Snapshot measure(NumenPlayer body, Settings settings) {
         return Policy.observe(cell(body.blockPosition()), settings.scope(),
                 new View(body.serverLevel(), body, settings.scope().radius()));
+    }
+
+    static boolean visibleStation(NumenPlayer body, Settings settings, Policy.Cell at, String block) {
+        var origin = cell(body.blockPosition());
+        if (origin.distance2(at) > (long) settings.scope().radius() * settings.scope().radius()
+                || !settings.scope().approved().contains(new Policy.Site(at, Policy.Kind.STATION, block))) {
+            return false;
+        }
+        var view = new View(body.serverLevel(), body, settings.scope().radius());
+        return view.loaded(at) && view.permitted(at) && view.visible(at) && block.equals(view.identity(at));
     }
 
     /** Flint supplies already principal- and world-scoped hits, still unpaged and unaggregated. */
