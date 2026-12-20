@@ -103,6 +103,28 @@ def diagnose(rows):
             phase, reason = d.get("phase"), d.get("reason")
             print("fixture failure:", phase if phase in phases else "unknown_phase",
                   reason if type(reason) is str and re.fullmatch("[a-z_]{1,85}", reason) else "unclassified")
+        elif row["stage"] == "shape_gate":
+            # Explicit allowlist: never echo coordinates, paths, logs, or arbitrary source strings.
+            keys = ("controller_loaded", "same_controller", "expected_formed", "native_formed")
+            ok_case = d.get("case") in {"FORMED", "BROKEN"}
+            if ok_case and all(type(d.get(k)) is bool for k in keys):
+                out = {k: d[k] for k in keys}
+                out["case"] = d["case"]
+                for k in ("installed_hatches", "lua_cells"):
+                    value = d.get(k)
+                    if type(value) is int and -1 <= value <= 1800:
+                        out[k] = value
+                for k, allowed in (("lua_status", statuses),
+                                   ("lua_shape", {"formed_reported", "unformed_reported", "unknown"}),
+                                   ("lua_ports", {"template_only", "unavailable"})):
+                    value = d.get(k)
+                    if isinstance(value, str) and value in allowed:
+                        out[k] = value
+                arm, lua, check = (d.get(k) for k in ("armed_tick", "receipt_tick", "check_tick"))
+                if natural(arm) and natural(check) and 0 <= check - arm <= 600:
+                    out["ticks_from_arm"] = check - arm
+                    out["receipt_tick_in_window"] = natural(lua) and arm <= lua <= check
+                print("allowlisted shape gate:", json.dumps(out, separators=(",", ":"), sort_keys=True))
         elif row["stage"] == "tool":
             r = d.get("receipt")
             if isinstance(r, dict) and r.get("status") in statuses:

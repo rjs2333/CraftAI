@@ -322,6 +322,7 @@ public final class AltarLuaFixture {
     }
 
     private long installed(ServerLevel level) {
+        if (members.stream().anyMatch(p -> !level.hasChunkAt(p))) return -1;
         return members.stream().filter(p -> level.getBlockEntity(p) instanceof HatchBlockEntity).count();
     }
 
@@ -340,10 +341,33 @@ public final class AltarLuaFixture {
             return;
         }
         boolean formed = p.example == Case.FORMED;
-        var flags = controller.getActiveShape().hatchFlags;
+        var loaded = level.hasChunkAt(controllerPos);
+        var current = loaded ? level.getBlockEntity(controllerPos) : null;
+        boolean same = current == controller;
+        boolean nativeFormed = current instanceof MultiblockMachineBlockEntity tile && tile.isShapeValid();
         long installed = installed(level);
-        need(level.getBlockEntity(controllerPos) == controller && controller.isShapeValid() == formed
-                && installed == 0, "not_native_shape_or_real_hatch_state");
+        if (!loaded || !same || nativeFormed != formed || installed != 0) {
+            log("shape_gate", Map.ofEntries(
+                    Map.entry("case", p.example.name()),
+                    Map.entry("controller_loaded", loaded),
+                    Map.entry("same_controller", same),
+                    Map.entry("expected_formed", formed),
+                    Map.entry("native_formed", nativeFormed),
+                    Map.entry("installed_hatches", installed),
+                    Map.entry("lua_status", got.status),
+                    Map.entry("lua_shape", got.shape),
+                    Map.entry("lua_ports", got.ports),
+                    Map.entry("lua_cells", got.cells),
+                    Map.entry("armed_tick", p.armed),
+                    Map.entry("receipt_tick", got.tick),
+                    Map.entry("check_tick", tick)));
+            need(loaded, "controller_chunk_unloaded");
+            need(same, "controller_identity_changed_after_dispatch");
+            need(nativeFormed == formed, "native_formation_changed_after_dispatch");
+            need(installed != -1, "member_chunk_unloaded_during_port_count");
+            need(installed == 0, "actual_hatches_changed_after_dispatch");
+        }
+        var flags = controller.getActiveShape().hatchFlags;
         int cells = 0;
         var counts = new java.util.TreeMap<String, Integer>();
         for (var f : flags.values()) if (!f.values().isEmpty()) {
