@@ -68,6 +68,8 @@ def run_tests(temp, name, tests, classpath):
     for test in sorted(tests):
         prefix = "longlong.worksite." if name == "sdk" else ""
         run("java", "-Xmx256m", "-ea", "-cp", os.pathsep.join(map(str, [out, *classpath])), prefix + test.stem)
+        if name == "sdk":
+            print(f"PASS sdk suite {test.stem}", flush=True)
 
 
 def package(temp, classes):

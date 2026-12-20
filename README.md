@@ -18,6 +18,10 @@ CraftAI 是一个面向 MineAI / Numen 的 Minecraft 附属实验项目。这里
 
 `workshop.bag.gap("minecraft:iron_ingot", 32)` 只看已授权的 MineAI 主背包和快捷栏：实测持有 20 个会返回 `shortfall=12`；查不到时返回 `shortfall=-1`，不会把未知当作空包。它不移动物品、不读取箱子，且不拿历史计数充当当前数据。
 
+## ATM10 主线与 Lua 适配（候选）
+
+[查看首星依赖与第一项 Mekanism 适配](docs/atm10-87-lua-mainline.zh-CN.md)。已通过原生 Lua VM 离线往返，未过游戏内验收。
+
 ## 完整离线构建（可选）
 
 安装依赖或试装游戏前请先阅读各自条款。完整构建需要你自己准备的合法依赖，文件相对路径和固定哈希见 `dependencies.sha256`；本仓不托管或分发这些二进制、存档和资源。

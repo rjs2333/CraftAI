@@ -33,3 +33,25 @@ jobs:
           printf 'vCPU: '; nproc
           awk '/^MemTotal:/ {print}' /proc/meminfo
           timeout 7m ./check core
+
+  offline-sdk:
+    name: Java 21 locked SDK integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Stage official SDK inputs and run full offline checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export JAVA_HOME="${JAVA_HOME_21_X64:?JDK 21 not provided by runner}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export CRAFTAI_INPUTS
+          CRAFTAI_INPUTS=$(mktemp -d "$RUNNER_TEMP/craftai-sdk.XXXXXXXX")
+          trap 'rm -rf -- "$CRAFTAI_INPUTS"' EXIT
+          python3 -B ci/prepare-sdk-inputs.py "$CRAFTAI_INPUTS"
+          timeout 7m ./check all | tee "$CRAFTAI_INPUTS/check-summary.log"
+          grep -Fx 'PASS sdk suite CombinedAdapterLuaTest' "$CRAFTAI_INPUTS/check-summary.log"
