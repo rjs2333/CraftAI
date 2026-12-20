@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="longlong_worksite_observer"
+version="0.2.1-flint-trial"
+displayName="Longlong Worksite Observer"
+description="Optional observation, short-term trial feedback and local role reporting for isolated MineAI worksite tests."
+[[dependencies.longlong_worksite_observer]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.longlong_worksite_observer]]
+modId="numen_api"
+type="required"
+versionRange="[0.1.4]"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.longlong_worksite_observer]]
+modId="numen"
+type="required"
+versionRange="[0.1.4]"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.longlong_worksite_observer]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.267]"
+ordering="NONE"
+side="BOTH"

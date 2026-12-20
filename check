@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Reproducible offline build with an optional JDK-only test lane."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import tomllib
+import zipfile
+
+ROOT = Path(__file__).resolve().parent
+META = "META-INF/neoforge.mods.toml"
+API = "META-INF/jarjar/com.dwinovo.numen.api.numen_api-neoforge-1.21.1-0.1.4.jar"
+API_SHA = "bab412612b6535ec817ab8c032cf085485933e8621c1052840ecc6e72df0535e"
+MINEAI = "game/mods/mineai-0.1.4-neoforge-1.21.1.jar"
+JAVAC = ["java", "-Xmx384m", "--module", "jdk.compiler/com.sun.tools.javac.Main"]
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit("FAIL " + message)
+
+
+def run(*cmd):
+    subprocess.run(cmd, check=True)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def manifest(name):
+    pairs = (line.split("  ", 1) for line in Path(name).read_text().splitlines())
+    return {path: digest for digest, path in pairs}
+
+
+def dependencies(folder, temp):
+    files = manifest("dependencies.sha256")
+    for name, digest in files.items():
+        file = folder / name
+        require(file.is_file(), f"missing {name} (set CRAFTAI_INPUTS or run ./check core)")
+        require(sha(file.read_bytes()) == digest, "digest mismatch: " + name)
+    with zipfile.ZipFile(folder / MINEAI) as jar:
+        api = jar.read(API)
+        require(sha(api) == API_SHA, "numen_api digest")
+        require(jar.read("LICENSE_Numen") == Path("licenses/mineai/LGPL-3.0-only.txt").read_bytes(),
+                "MineAI license mismatch")
+        require(jar.read("LICENSE-ASSETS_Numen") == Path("licenses/mineai/ASSETS.txt").read_bytes(),
+                "MineAI asset notice mismatch")
+    nested = temp / "numen_api.jar"
+    nested.write_bytes(api)
+    print(f"PASS {len(files)} locked inputs, nested numen_api and license notices", flush=True)
+    return [folder / MINEAI, nested, *(folder / f for f in files if f != MINEAI)]
+
+
+def compile_java(destination, sources, libs):
+    destination.mkdir()
+    run(*JAVAC, "-proc:none", "-Xlint:deprecation", "-source", "21", "-target", "21", "-encoding", "UTF-8",
+        "-cp", os.pathsep.join(map(str, libs)) or str(destination),
+        "-d", destination, *sorted(sources))
+
+
+def run_tests(temp, name, tests, classpath):
+    require(tests, "missing test suite: " + name)
+    out = temp / name
+    compile_java(out, tests, classpath)
+    for test in sorted(tests):
+        prefix = "longlong.worksite." if name == "sdk" else ""
+        run("java", "-Xmx256m", "-ea", "-cp", os.pathsep.join(map(str, [out, *classpath])), prefix + test.stem)
+
+
+def package(temp, classes):
+    info = tomllib.loads(Path("resources", META).read_text())
+    mod, = info["mods"]
+    require(mod["modId"] == "longlong_worksite_observer" and info["modLoader"] == "javafml",
+            "wrong mod identity")
+    deps = {d["modId"]: d["versionRange"] for d in info["dependencies"][mod["modId"]]
+            if d["type"] == "required"}
+    for dep, version in (("numen", "0.1.4"), ("numen_api", "0.1.4"), ("minecraft", "1.21.1")):
+        require(deps.get(dep) == "[" + version + "]", "wrong dependency: " + dep)
+    entries = {p.relative_to(classes).as_posix(): p.read_bytes() for p in classes.rglob("*.class")}
+    require(all(p.startswith("longlong/") for p in entries), "unexpected package")
+    entries[META] = Path("resources", META).read_bytes()
+    require(deps.get("neoforge") == "[21.1.267]", "unexpected NeoForge version")
+    require(mod["version"] == "0.2.1-flint-trial", "unexpected private version")
+    require("touhou_little_maid" not in deps, "TLM must remain optional")
+    baseline = manifest("origin-entries.sha256")
+    stable = {n: h for n, h in baseline.items() if n.startswith("longlong/worksite/Policy")}
+    unchanged = sum(n in entries and sha(entries[n]) == h for n, h in stable.items())
+    print(f"Reference policy bytecode matches: {unchanged}/{len(stable)} (review any difference)", flush=True)
+    print("PASS add-on packaging and mod metadata", flush=True)
+    output = temp / f"worksite-observer-{mod['version']}-neoforge-1.21.1.jar"
+    with zipfile.ZipFile(output, "w") as jar:
+        for name, data in sorted(entries.items()):
+            jar.writestr(zipfile.ZipInfo(name), data, compress_type=zipfile.ZIP_DEFLATED)
+    with zipfile.ZipFile(output) as jar:
+        require(jar.testzip() is None and set(jar.namelist()) == set(entries), "JAR contents")
+    return output
+
+
+def main():
+    args = argparse.ArgumentParser()
+    args.add_argument("mode", choices=("all", "core"), default="all", nargs="?")
+    mode = args.parse_args().mode
+    default = ROOT.parent / "inputs"
+    if (ROOT / ".git").is_file() and "CRAFTAI_INPUTS" not in os.environ:
+        common = subprocess.check_output(["git", "-C", ROOT, "rev-parse",
+                                          "--path-format=absolute", "--git-common-dir"], text=True).strip()
+        default = Path(common).parent.parent / "inputs"
+    base = Path(os.getenv("CRAFTAI_INPUTS", default)).resolve()
+    os.chdir(ROOT)
+    version = subprocess.check_output([*JAVAC, "-version"], text=True).strip()
+    require(version.startswith("javac 21."), f"Java 21 required, found {version}")
+    print("Compiler", version, "mode", mode, flush=True)
+    Path("build").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as folder:
+        temp = Path(folder)
+        classes = temp / "classes"
+        if mode == "core":
+            sources = [Path("src/longlong/worksite/Policy.java")]
+            for module in ("ledger", "learning", "maid"):
+                sources.extend(Path("src/longlong", module).rglob("*.java"))
+            compile_java(classes, sources, [])
+            run_tests(temp, "tests", list(Path("test").glob("*Test.java")), [classes])
+            print("PASS pure tests only; no mod artifact")
+            return
+        libs = dependencies(base, temp)
+        compile_java(classes, Path("src").rglob("*.java"), libs)
+        jar = package(temp, classes)
+        run_tests(temp, "tests", list(Path("test").glob("*Test.java")), [jar])
+        run_tests(temp, "sdk", list(Path("test/sdk").glob("*Test.java")), [jar, *libs])
+        output = Path("build", jar.name)
+        jar.replace(output)
+        print("PASS full offline build", sha(output.read_bytes()), output)
+
+
+if __name__ == "__main__":
+    main()

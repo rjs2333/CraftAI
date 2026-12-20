@@ -1,0 +1,17 @@
+192af40b070bc8be9b20e447efeffa1115a066b3d5bb7dc2b50544f648f46969  game/mods/mineai-0.1.4-neoforge-1.21.1.jar
+766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7  mc/libraries/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar
+4241c14a7727c34feea6507ec801318a3d4a90f070e4525681079fb94ee4c593  mc/libraries/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar
+bc65dea7cfd9e4dacf8419d8af0e741655857d27885bb35d943d7187fc3a8fce  mc/libraries/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar
+319ea7b53b5e52f62ad3e2b81e9db7f0751240edac548bd74f5f19e35dc21a3b  mc/libraries/com/mojang/authlib/6.0.54/authlib-6.0.54.jar
+c8ee4136e474ac7723ca2b432ec8d1a2bc88ef7d1ec57c314ba9e33cdc83dd75  mc/libraries/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar
+ffc138bc2596c291781b0d5e211ccac51f0f2345f27fc2742f335cedf7e2870d  mc/libraries/com/mojang/datafixerupper/8.0.16/datafixerupper-8.0.16.jar
+3dc3190204bac5f4184d8405bfe1f724f73a6a15a0d3f36ec7f69e6872c1a76c  mc/libraries/com/mojang/logging/1.2.7/logging-1.2.7.jar
+b5543ee08d062d551cf0a5c9bc0fb70588b0382079029ba48941fa9c9be8a5d4  mc/libraries/it/unimi/dsi/fastutil/8.5.12/fastutil-8.5.12.jar
+a649bd3ce77f122d0f83ae1b37b4b303e662470f928b9bee5fbc76580805ffd4  mc/libraries/net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-srg.jar
+705e24f37752809499a5cd0c7dd31eaabf3d933c5d3b2060168e94e9ef62593a  mc/libraries/net/neoforged/bus/8.0.5/bus-8.0.5.jar
+8390398e67df23e72d85ed809685be2752c8ec545b7cbb6ad4b70fdc81e4dcd4  mc/libraries/net/neoforged/fancymodloader/loader/4.0.45/loader-4.0.45.jar
+0260881294d8b218afe3d673f084d3745a55c28b35205d07d5e62d7f22202a00  mc/libraries/net/neoforged/mergetool/2.0.0/mergetool-2.0.0-api.jar
+374997701b28d3c9374d5dd5fa8bdd96e4143a6786ccba660246b4451a0be23d  mc/libraries/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-client.jar
+db3e0033ba1375f15f322b7a386a41f414441567e593d03e917080a427410121  mc/libraries/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-universal.jar
+cac9f22f83a7aa33eebda73c16ff5261e3cb4911b6bafcf4c79ea486099d0c9a  mc/libraries/org/joml/joml/1.10.5/joml-1.10.5.jar
+0818930dc8d7debb403204611691da58e49d42c50b6ffcfdce02dadb7c3c2b6c  mc/libraries/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar
