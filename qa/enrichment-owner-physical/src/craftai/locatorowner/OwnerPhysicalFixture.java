@@ -9,6 +9,7 @@ import mekanism.common.registries.MekanismBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
@@ -28,6 +29,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.nio.file.*;
@@ -54,7 +56,8 @@ public final class OwnerPhysicalFixture {
     private volatile IntegratedServer server;
     private volatile BlockPos station;
     private volatile UUID owner,body;
-    private volatile boolean opening,viewReady,canQuit,cleanStop,failed,finished;
+    private volatile boolean opening,viewReady,canQuit,closing,stoppingSeen,stoppedSeen,failed,finished;
+    private boolean closeReturned;
     private volatile int outcome;
     private long time;
     private int sequence,act;
@@ -73,6 +76,7 @@ public final class OwnerPhysicalFixture {
         NeoForge.EVENT_BUS.addListener(this::client);
         NeoForge.EVENT_BUS.addListener(this::server);
         NeoForge.EVENT_BUS.addListener(this::stop);
+        NeoForge.EVENT_BUS.addListener(this::stopped);
     }
 
     private String world() { return "locator-owner-"+(index==1?"b":"a")+"-"+run; }
@@ -111,16 +115,17 @@ public final class OwnerPhysicalFixture {
             }
             if (!opening) return;
             require(System.nanoTime()-time<90_000_000_000L);
-            if (cleanStop && mc.getSingleplayerServer()==null && mc.player==null && mc.screen instanceof TitleScreen) {
+            if (closeReturned && stoppedSeen && mc.getSingleplayerServer()==null && mc.player==null
+                    && mc.level==null && mc.screen instanceof TitleScreen) {
                 if (index==0) cloneA();
                 if (++index==3) { event("done"); finished=true; return; }
-                opening=cleanStop=canQuit=viewReady=aim=false;
+                opening=closing=stoppingSeen=stoppedSeen=closeReturned=canQuit=viewReady=aim=false;
                 server=null;act=outcome=0;
                 return;
             }
-            if (canQuit && !cleanStop && mc.getSingleplayerServer()==server) {
-                // Normal client disconnect triggers real integrated ServerStopping.
-                mc.disconnect(new TitleScreen(),false);
+            if (closing) return; // Minecraft.disconnect renders/ticks with the saving screen.
+            if (canQuit && mc.getSingleplayerServer()==server) {
+                closeLocal(mc);
                 return;
             }
             if (!viewReady || mc.player==null || body==null || mc.level==null
@@ -171,7 +176,7 @@ public final class OwnerPhysicalFixture {
     }
 
     private void server(ServerTickEvent.Post e) {
-        if (!opening || cleanStop || failed || !(e.getServer() instanceof IntegratedServer s)) return;
+        if (!opening || stoppingSeen || failed || !(e.getServer() instanceof IntegratedServer s)) return;
         try {
             require(!s.isPublished() && !s.getWorldData().isAllowCommands()
                     && save().equals(s.getWorldPath(LevelResource.ROOT).normalize()));
@@ -257,14 +262,49 @@ public final class OwnerPhysicalFixture {
         require(!reachableA1 && !reachableB);
     }
 
+    private void closeLocal(Minecraft mc) throws Exception {
+        var exact=server;
+        var local=mc.level;
+        var listener=mc.getConnection();
+        require(exact!=null && mc.getSingleplayerServer()==exact && !exact.isPublished() && mc.isLocalServer()
+                && local!=null && listener!=null && mc.player!=null && mc.player.level()==local
+                && mc.player.connection==listener);
+        closing=true;
+        event("client_close_started "+index);
+        mark("client_close_started");
+        // The pinned vanilla PauseScreen order matters: close the local transport to trigger owner
+        // logout/halt before Minecraft.disconnect waits for the integrated server thread to exit.
+        local.disconnect();
+        mark("local_disconnect_returned");
+        mc.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
+        require(exact.isShutdown() && stoppingSeen && stoppedSeen && mc.getSingleplayerServer()==null
+                && mc.level==null && mc.player==null);
+        mc.setScreen(new TitleScreen());
+        event("client_close_returned "+index);
+        mark("client_close_returned");
+        closeReturned=true;
+    }
+
     private void stop(ServerStoppingEvent e) {
         if (e.getServer()!=server || failed) return;
         try {
-            require(canQuit && !host.holdsBinding() && lastAccess!=null && !lastAccess.getAsBoolean() && seen.size()==index+1);
+            require(canQuit && closing && !stoppingSeen && !host.holdsBinding()
+                    && lastAccess!=null && !lastAccess.getAsBoolean() && seen.size()==index+1);
             event("native_stop_closed "+index);
             mark("scope_closed");
-            cleanStop=true;
+            stoppingSeen=true;
         } catch (Exception bad) { fail("stop_gate"); }
+    }
+
+    private void stopped(ServerStoppedEvent e) {
+        if (e.getServer()!=server || failed) return;
+        try {
+            require(closing && stoppingSeen && !stoppedSeen && !host.holdsBinding()
+                    && lastAccess!=null && !lastAccess.getAsBoolean());
+            event("native_server_stopped "+index);
+            mark("server_stopped");
+            stoppedSeen=true;
+        } catch (Exception bad) { fail("stopped_gate"); }
     }
 
     private void cloneA() throws Exception {
@@ -274,6 +314,7 @@ public final class OwnerPhysicalFixture {
         try (var channel=FileChannel.open(origin.resolve("session.lock"),StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
                 var lock=channel.tryLock(); var stream=Files.walk(origin)) {
             require(lock!=null);
+            mark("a1_lock_acquired");
             for (var path:stream.toList()) {
                 require(!Files.isSymbolicLink(path));
                 var next=target.resolve(origin.relativize(path));
@@ -284,6 +325,8 @@ public final class OwnerPhysicalFixture {
                 }
             }
         }
+        event("b_clone_after_a1_lock");
+        mark("b_clone_ready");
     }
     /** Best-effort diagnosis, never an admission or success authority. All callers use fixed labels. */
     private synchronized void mark(String phase) {

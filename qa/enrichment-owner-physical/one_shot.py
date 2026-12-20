@@ -8,23 +8,23 @@ import sys
 import time
 import stat
 
-BRANCH="qa/mekanism-enrichment-owner-physical-diag-r2"
+BRANCH="qa/mekanism-enrichment-owner-physical-close-r3"
 REF="refs/heads/"+BRANCH
 REPO="rjs2333/CraftAI"
 EMPTY="0"*40
-PARENT="6155614ba90f3741b57b60eb91bbfa4e34f35491"
-PARENT_TREE="858d98ee552b4307a4d7e61384b8e21e4eee1b18"
+PARENT="2b98853159b62cc90d439ba3a9a20c6a49d92ad9"
+PARENT_TREE="84781792aa65eea53a6c2cf2faaea5321bc98def"
 NEW={
-    ".github/workflows/mekanism-enrichment-owner-physical-diag-r2.yml",
+    ".github/workflows/mekanism-enrichment-owner-physical-close-r3.yml",
     "qa/enrichment-owner-physical/DIAGNOSE.zh-CN.md",
-    "qa/enrichment-owner-physical/drive_local_xvfb.py",
     "qa/enrichment-owner-physical/one_shot.py",
     "qa/enrichment-owner-physical/run-ci.sh",
     "qa/enrichment-owner-physical/run_display.py",
     "qa/enrichment-owner-physical/src/craftai/locatorowner/OwnerPhysicalFixture.java",
     "qa/enrichment-owner-physical/stage_diag.py",
+    "qa/enrichment-owner-physical/test_offline.py",
     "qa/enrichment-owner-physical/test_one_shot.py",
-    "qa/enrichment-owner-physical/test_stage_diag.py",
+    "qa/enrichment-owner-physical/verify_scope.py",
 }
 SHA=re.compile(r"[a-f0-9]{40}",re.ASCII)
 RUN=re.compile(r"[a-f0-9]{16}",re.ASCII)
@@ -37,7 +37,7 @@ def exact_event(env, event):
     return (env.get("GITHUB_ACTIONS")=="true" and env.get("RUNNER_ENVIRONMENT")=="github-hosted"
             and env.get("GITHUB_REPOSITORY")==REPO and env.get("GITHUB_REF")==REF
             and env.get("GITHUB_EVENT_NAME")=="push" and env.get("GITHUB_RUN_ATTEMPT")=="1"
-            and env.get("CRAFTAI_OWNER_PHYSICAL_GATE")=="one-native-owner-physical-diag-r2"
+            and env.get("CRAFTAI_OWNER_PHYSICAL_GATE")=="one-native-owner-physical-close-r3"
             and bool(SHA.fullmatch(sha)) and sha!=EMPTY
             and event["repository"].get("full_name")==REPO and event.get("ref")==REF
             and event.get("before")==EMPTY and event.get("after")==sha
@@ -53,6 +53,21 @@ def strict_object(pairs):
     row=dict(pairs)
     if len(row)!=len(pairs): raise ValueError("duplicate GitHub event field")
     return row
+
+
+def regular_manifest(root, listing):
+    rows=listing.split("\0")
+    if not rows or rows[-1] != "": return False
+    found=set()
+    for row in rows[:-1]:
+        head, delim, rel=row.partition("\t")
+        if not delim or not re.fullmatch(r"100644 [a-f0-9]{40} 0",head):
+            return False
+        if rel not in NEW or rel in found: return False
+        path=root/rel
+        if not canonical(path) or not path.is_file(): return False
+        found.add(rel)
+    return found==NEW
 
 
 def checkout_gate():
@@ -76,6 +91,7 @@ def checkout_gate():
     return (parts==[os.environ["GITHUB_SHA"],PARENT]
             and git("rev-parse",PARENT+"^{tree}")==PARENT_TREE
             and set(git("diff","--name-only","--no-renames",PARENT,"HEAD").splitlines())==NEW
+            and regular_manifest(root,git("ls-files","-s","-z","--",*sorted(NEW)))
             and not git("status","--porcelain","--untracked-files=all"))
 
 
@@ -113,7 +129,7 @@ def game_child(pid, leader, start, run, game, identity=proc_identity, cmdline=No
 
 
 def consume_launch(home, run, now=time.time):
-    if not RUN.fullmatch(run) or not canonical(home) or not re.fullmatch(r"owner-physical-r2\.[A-Za-z0-9]{8}",home.name):
+    if not RUN.fullmatch(run) or not canonical(home) or not re.fullmatch(r"owner-physical-r3\.[A-Za-z0-9]{8}",home.name):
         return False
     try:
         folder=home.stat()
@@ -125,7 +141,7 @@ def consume_launch(home, run, now=time.time):
             s=os.fstat(f.fileno())
             if (not stat.S_ISREG(s.st_mode) or s.st_uid!=os.getuid()
                     or stat.S_IMODE(s.st_mode)!=0o600 or not 0<=now()-s.st_mtime<=60
-                    or f.read(32)!=b"owner-r2 "+run.encode("ascii")+b"\n"):
+                    or f.read(32)!=b"owner-r3 "+run.encode("ascii")+b"\n"):
                 return False
         # An atomic claim is separate from the platform first-push condition. Same staged home cannot retry.
         (home/"launch.claimed").mkdir(mode=0o700)

@@ -9,13 +9,14 @@ from one_shot import REPO, REF, EMPTY, consume_launch, exact_event, fresh_game, 
 
 env={"GITHUB_ACTIONS":"true","RUNNER_ENVIRONMENT":"github-hosted","GITHUB_REPOSITORY":REPO,"GITHUB_REF":REF,
      "GITHUB_EVENT_NAME":"push","GITHUB_RUN_ATTEMPT":"1","GITHUB_SHA":"1"*40,
-     "CRAFTAI_OWNER_PHYSICAL_GATE":"one-native-owner-physical-diag-r2"}
+     "CRAFTAI_OWNER_PHYSICAL_GATE":"one-native-owner-physical-close-r3"}
 data={"repository":{"full_name":REPO},"ref":REF,"before":EMPTY,"after":"1"*40,
       "created":True,"deleted":False,"forced":False}
 assert exact_event(env,data)
 for key,value in (("GITHUB_RUN_ATTEMPT","2"),("GITHUB_EVENT_NAME","workflow_dispatch"),
                   ("GITHUB_ACTIONS","false"),("RUNNER_ENVIRONMENT","self-hosted"),
-                  ("GITHUB_REF","refs/heads/qa/mekanism-enrichment-owner-physical-live"),("GITHUB_REF","refs/heads/main"),("GITHUB_SHA",EMPTY)):
+                  ("GITHUB_REF","refs/heads/qa/mekanism-enrichment-owner-physical-live"),
+                  ("GITHUB_REF","refs/heads/qa/mekanism-enrichment-owner-physical-diag-r2"),("GITHUB_REF","refs/heads/main"),("GITHUB_SHA",EMPTY)):
     bad=env|{key:value}
     assert not exact_event(bad,data)
 for key,value in (("created",1),("forced",True),("deleted",True),("before","9"*40),
@@ -26,7 +27,7 @@ for key,value in (("created",1),("forced",True),("deleted",True),("before","9"*4
 
 with TemporaryDirectory() as d:
     outer=Path(d)
-    home=outer/"owner-physical-r2.a1b2C3d4"
+    home=outer/"owner-physical-r3.a1b2C3d4"
     home.mkdir(mode=0o700)
     game=home/"game"
     (game/"mods").mkdir(parents=True)
@@ -58,12 +59,14 @@ with TemporaryDirectory() as d:
     arm.chmod(0o600)
     assert not consume_launch(home,run)  # original run's token schema
     arm.write_text("owner-r2 "+run+"\n")
-    old=outer/"owner-physical.a1b2C3d4"
+    assert not consume_launch(home,run)  # the R2 arm schema is not accepted
+    arm.write_text("owner-r3 "+run+"\n")
+    old=outer/"owner-physical-r2.a1b2C3d4"
     old.mkdir(mode=0o700)
     old_file=old/"launch.private"
-    old_file.write_text("owner-r2 "+run+"\n")
+    old_file.write_text("owner-r3 "+run+"\n")
     old_file.chmod(0o600)
-    assert not consume_launch(old,run)  # even with a valid R2 token, an old home cannot arm
+    assert not consume_launch(old,run)  # even with a valid R3 token, an old home cannot arm
     assert not consume_launch(home,run,now=lambda:arm.stat().st_mtime+100)
     assert consume_launch(home,run)
     assert not consume_launch(home,run)
@@ -86,7 +89,8 @@ with TemporaryDirectory() as d:
                                      "RUNNER_TEMP":str(outer)},clear=True):
         import one_shot
         expected=[sub for sub in sorted(one_shot.NEW)]
-        replies=["1"*40+" "+one_shot.PARENT,one_shot.PARENT_TREE,"\n".join(expected),""]
+        listing="".join("100644 "+"f"*40+" 0\t"+x+"\0" for x in expected)
+        replies=["1"*40+" "+one_shot.PARENT,one_shot.PARENT_TREE,"\n".join(expected),listing,""]
         from types import SimpleNamespace
         # Real test of shell's checkout-gate subcommands without a fake extra event to CI.
         with patch.object(one_shot.subprocess,"run",side_effect=[SimpleNamespace(stdout=x) for x in replies]):
@@ -99,4 +103,22 @@ with TemporaryDirectory() as d:
         invalid[2]+="\nsrc/foreign.java"
         with patch.object(one_shot.subprocess,"run",side_effect=[SimpleNamespace(stdout=x) for x in invalid]):
             assert not checkout_gate()
+        invalid=replies.copy()
+        invalid[3]=invalid[3].replace("100644", "120000",1)
+        with patch.object(one_shot.subprocess,"run",side_effect=[SimpleNamespace(stdout=x) for x in invalid]):
+            assert not checkout_gate()
+        assert not one_shot.regular_manifest(root,listing[:-1])
+        assert not one_shot.regular_manifest(root,listing+listing)
+        from tempfile import TemporaryDirectory as scratch
+        with scratch() as mirror:
+            m=Path(mirror)
+            for n in expected:
+                target=m/n
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.touch()
+            assert one_shot.regular_manifest(m,listing)
+            bad=m/expected[-1]
+            bad.unlink()
+            bad.symlink_to(m/"nonexistent")
+            assert not one_shot.regular_manifest(m,listing)
 print("PASS first-push/retry/fork/parent-tree, stale staging, symlinks, atomic claim, exact-window ancestry")

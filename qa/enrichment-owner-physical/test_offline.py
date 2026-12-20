@@ -21,14 +21,25 @@ with TemporaryDirectory() as temp:
         (save/"level.dat").touch()
         (save/"session.lock").touch()
     assert verify(game,run)
-    for ix,val in [(2,"explicit_live 0"),(5,"ttl_expired 0"),(6,"explicit_live 1"),(10,"only_middle_denied"),(11,"no_post_fresh_check")]:
+    for expected,val in [("closed_no_scope","explicit_live 0"),("client_close_started 0","ttl_expired 0"),
+                         ("native_stop_closed 0","explicit_live 1"),("a2_two_prior_leases_closed","only_middle_denied"),
+                         ("a2_prior_leases_still_closed","no_post_fresh_check")]:
+        ix=EXPECTED.index(expected)
         trace=EXPECTED.copy()
         trace[ix]=val
         file.write_text("\n".join(trace)+"\n")
         assert not verify(game,run)
-    for drop in ("a2_two_prior_leases_closed","a2_prior_leases_still_closed"):
+    for drop in ("a2_two_prior_leases_closed","a2_prior_leases_still_closed","client_close_started 0",
+                 "native_stop_closed 0","native_server_stopped 0","client_close_returned 0",
+                 "b_clone_after_a1_lock","native_server_stopped 1","client_close_returned 2"):
         file.write_text("\n".join(x for x in EXPECTED if x!=drop)+"\n")
         assert not verify(game,run)
+    out_of_order=EXPECTED.copy()
+    first=out_of_order.index("native_server_stopped 0")
+    second=out_of_order.index("b_clone_after_a1_lock")
+    out_of_order[first],out_of_order[second]=out_of_order[second],out_of_order[first]
+    file.write_text("\n".join(out_of_order)+"\n")
+    assert not verify(game,run)
     file.write_text("\n".join(EXPECTED)+"\n")
     with subprocess.Popen(
         [sys.executable,"-c","import fcntl,sys; f=open(sys.argv[1],'r+b'); fcntl.lockf(f,fcntl.LOCK_EX);"

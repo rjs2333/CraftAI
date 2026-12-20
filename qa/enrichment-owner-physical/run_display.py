@@ -17,7 +17,7 @@ from stage_diag import phase_probe, log_probe, line
 
 STAGE_DIGESTS={
     "worksite-observer-0.2.1-flint-trial-neoforge-1.21.1.jar":"e49c66f4b804b122427adcb55c1d80fb7f112012d7d702252eebb3548ca863a2",
-    "craftai-locator-owner-physical-witness.jar":"494f7955f41360376c74446020072daeeb209acdf2ed3e9d454cc8d2b3ea01ca",
+    "craftai-locator-owner-physical-witness.jar":"7b2f72362033cb7a68618edbc309b821a8c8ac3609ff67113ea28c15338cb5bf",
     "Mekanism-1.21.1-10.7.19.85.jar":"004dbc9f3106f4d192aeaa1ee1190dd16ec9ca8059ed3d093b80034f4c574f43",
     "mineai-0.1.4-neoforge-1.21.1.jar":"192af40b070bc8be9b20e447efeffa1115a066b3d5bb7dc2b50544f648f46969",
 }

@@ -8,7 +8,8 @@ from pathlib import Path
 PHASES=frozenset(("none","mod_ready","client_tick","title_ready","world_requested","server_online",
                   "human_online","station_staged","native_body_online","client_body_online",
                   "aim_seeded","target_in_crosshair","dialog_visible","no_scope_verified",
-                  "fresh_scope_verified","scope_closed"))
+                  "fresh_scope_verified","client_close_started","local_disconnect_returned","scope_closed",
+                  "server_stopped","client_close_returned","a1_lock_acquired","b_clone_ready"))
 DRIVER=frozenset(("not_started","io_or_x11","display_preflight","unsafe_request_path","bad_request",
                   "request_order","window_lookup_empty","x11_display_unavailable","x11_display_geometry","no_window","multiple_windows","invalid_window_id","window_unbound",
                   "wrong_focus","window_binding_lost","click_bounds","zero_request_timeout",
