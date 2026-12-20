@@ -8,8 +8,10 @@ import com.dwinovo.numen.client.agent.ClientNumenLookup;
 import com.dwinovo.numen.client.agent.ToolDispatcher;
 import com.dwinovo.numen.entity.Companions;
 import com.dwinovo.numen.entity.NumenPlayer;
+import com.dwinovo.numen.pathing.world.Sight;
 import com.google.gson.Gson;
 import longlong.worksite.OwnerLuaInspection;
+import mekanism.api.security.IBlockSecurityUtils;
 import mekanism.common.registries.MekanismBlocks;
 import mekanism.common.tile.machine.TileEntityEnrichmentChamber;
 import net.minecraft.client.Minecraft;
@@ -19,13 +21,20 @@ import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
@@ -62,6 +71,12 @@ public final class OwnerLuaFixture {
     private volatile IntegratedServer server;
     private volatile BlockPos station;
     private volatile UUID body,owner;
+    private NumenPlayer stagedBody;
+    private TileEntityEnrichmentChamber stagedOther;
+    private Pose pose;
+    private Vec3 confirmedFeet,confirmedEye;
+    private int stablePoseTicks;
+    private volatile boolean poseLocked;
     private volatile boolean opened,staged,ack,cancelledUI,wantApprove,wantWithdraw,canClose,closing,stopping,stopped,finished,failed;
     private volatile Ticket pending;
     private volatile Receipt receipt;
@@ -78,7 +93,8 @@ public final class OwnerLuaFixture {
     public OwnerLuaFixture() {
         need(run.matches("[a-f0-9]{16}") && game.isAbsolute()
              && "enrichment_owner_lua_seam".equals(System.getProperty("craftai.live.mode"))
-             && Boolean.getBoolean("craftai.live.owner_lua_seam.explicit"));
+             && Boolean.getBoolean("craftai.live.owner_lua_seam.explicit")
+             && Boolean.getBoolean("craftai.live.owner_lua_pose.explicit"));
         host=new OwnerLuaInspection();
         mark("game","mod_ready");
         NeoForge.EVENT_BUS.addListener(this::client);
@@ -192,6 +208,68 @@ public final class OwnerLuaFixture {
         ui=6;
     }
 
+    // QA-only: match production LocatorOwnerInput.Loaded exactly; there is no new production API.
+    private record FixtureLoaded(ServerLevel level) implements BlockGetter {
+        boolean present(BlockPos p) {
+            return !level.isOutsideBuildHeight(p) && level.getChunkSource().getChunkNow(p.getX()>>4,p.getZ()>>4)!=null;
+        }
+        @Override public BlockEntity getBlockEntity(BlockPos p){ return null; }
+        @Override public BlockState getBlockState(BlockPos p){ return present(p)?level.getBlockState(p):Blocks.BARRIER.defaultBlockState(); }
+        @Override public FluidState getFluidState(BlockPos p){ return present(p)?level.getFluidState(p):Fluids.EMPTY.defaultFluidState(); }
+        @Override public int getHeight(){ return level.getHeight(); }
+        @Override public int getMinBuildHeight(){ return level.getMinBuildHeight(); }
+    }
+
+    private static boolean testFixtureVisible(FixtureLoaded view,Vec3 eye,BlockPos point) {
+        for (var face:Sight.faces(view,eye,point))
+            if (Sight.trace(view,eye,face,point).clear(null)) return true;
+        return false;
+    }
+
+    private boolean otherReady(ServerLevel level,net.minecraft.server.level.ServerPlayer human,NumenPlayer friend,BlockPos other) {
+        var view=new FixtureLoaded(level);
+        if (!view.present(other) || !level.getWorldBorder().isWithinBounds(other)
+                || !level.mayInteract(human,other) || !level.mayInteract(friend,other)) return false;
+        Vec3 ownerEye=human.getEyePosition(),companionEye=friend.getEyePosition();
+        if (!Pose.otherInRange(ownerEye,companionEye,other) || !testFixtureVisible(view,ownerEye,other)
+                || !testFixtureVisible(view,companionEye,other)) return false;
+        var tile=level.getBlockEntity(other);
+        if (tile!=stagedOther || tile==null || tile.isRemoved() || tile.getLevel()!=level
+                || !other.equals(tile.getBlockPos()) || tile.getClass()!=TileEntityEnrichmentChamber.class) return false;
+        var state=level.getBlockState(other);
+        if (state.getBlock()!=MekanismBlocks.ENRICHMENT_CHAMBER.get()
+                || !IBlockSecurityUtils.INSTANCE.canAccess(owner,level,other,state,stagedOther)
+                || !IBlockSecurityUtils.INSTANCE.canAccess(body,level,other,state,stagedOther)) return false;
+        return stagedOther.getEnergyContainer().getEnergy()>0;
+    }
+
+    static final class Pose {
+        static final int STABLE_TICKS=4;
+        static final double RANGE=5.0, STAGING_MARGIN=3.75, MOVE_LIMIT=0.0625;
+        final Vec3 center,farControl,stand;
+        Pose(BlockPos tile,Vec3 stand) {
+            this.center=Vec3.atCenterOf(tile);
+            this.farControl=Vec3.atCenterOf(tile.offset(0,0,8)); // Geometry control, not a real machine or a permit.
+            this.stand=stand;
+        }
+        static BlockPos standAt(BlockPos tile){ return tile.offset(1,0,-2); }
+        static boolean otherInRange(Vec3 ownerEye,Vec3 companionEye,BlockPos other) {
+            var center=Vec3.atCenterOf(other);
+            return ownerEye.distanceToSqr(center)<=4.5*4.5 && companionEye.distanceToSqr(center)<=4.5*4.5;
+        }
+        static boolean matches(Vec3 before,Vec3 now) {
+            return before.distanceToSqr(now)<=MOVE_LIMIT*MOVE_LIMIT;
+        }
+        boolean inStand(Vec3 ownerEye,Vec3 feet,Vec3 eye) {
+            return matches(stand,feet) && ownerEye.distanceToSqr(center)<=4.5*4.5
+                    && eye.distanceToSqr(center)<=STAGING_MARGIN*STAGING_MARGIN
+                    && eye.distanceToSqr(farControl)>RANGE*RANGE;
+        }
+        boolean matchesLive(Vec3 ownerEye,Vec3 feet,Vec3 eye,Vec3 initialFeet,Vec3 initialEye) {
+            return inStand(ownerEye,feet,eye) && matches(initialFeet,feet) && matches(initialEye,eye);
+        }
+    }
+
     static final class ConfirmKeys {
         static boolean secondConfirm(int phase){ return phase>=4 && phase<=6; }
         static boolean intercepted(int phase,int key) {
@@ -208,7 +286,7 @@ public final class OwnerLuaFixture {
         int key=e.getKeyCode();
         if (!ConfirmKeys.intercepted(ui,key)) return;
         var mc=Minecraft.getInstance();
-        boolean same=mc.screen==approvalScreen && e.getScreen()==approvalScreen;
+        boolean same=poseLocked && mc.screen==approvalScreen && e.getScreen()==approvalScreen;
         // These are test-only guards. Never invoke setFocused, onPress, or the callback.
         if (!ConfirmKeys.allowed(ui,key,mc.isWindowActive(),same,isFocusedYes(approvalScreen),confirmationKeyObserved)) {
             e.setCanceled(true);
@@ -256,17 +334,38 @@ public final class OwnerLuaFixture {
                     var tile=(TileEntityEnrichmentChamber)level.getBlockEntity(point);
                     tile.getEnergyContainer().setEnergy(tile.getEnergyContainer().getMaxEnergy());
                 }
+                stagedOther=(TileEntityEnrichmentChamber)level.getBlockEntity(other);
+                // Native setup only: Companions.summon uses SafeSpawn random offsets, not the requested point.
+                // Physical positioning happens once before staged/ack, any input, any Lua or any grant.
+                var stand=Pose.standAt(station);
+                need(s.getPlayerList().getPlayer(body)==friend && friend.serverLevel()==level
+                        && human.blockPosition().distSqr(stand)>1 && level.hasChunkAt(stand)
+                        && level.getBlockState(stand).isAir() && level.getBlockState(stand.above()).isAir()
+                        && level.getBlockState(stand.below()).isFaceSturdy(level,stand.below(),Direction.UP)
+                        && !host.bound() && host.reads()==0);
+                var feet=Vec3.atBottomCenterOf(stand);
+                friend.teleportTo(feet.x,feet.y,feet.z);
+                need(Pose.matches(feet,friend.position()));
+                stagedBody=friend;
+                pose=new Pose(station,feet);
                 friend.getInventory().setItem(0,new ItemStack(Items.IRON_ORE));
                 row("staged",Map.of("owner",owner,"body",body));
                 mark("game","body_staged");
                 staged=true;
                 return;
             }
-            if (!(s.getPlayerList().getPlayer(body) instanceof NumenPlayer friend) || !ack) return;
+            if (!ack) return;
+            need(s.getPlayerList().getPlayer(body)==stagedBody && stagedBody.isAlive() && !stagedBody.isRemoved());
+            var friend=stagedBody;
             need(owner.equals(human.getUUID()) && friend.resolveOwnerPlayer()==human && friend.serverLevel()==level);
             long tick=level.getGameTime();
             if (tick<=priorTick) return;
             priorTick=tick;
+            if (poseLocked && step<=4 &&
+                    !pose.matchesLive(human.getEyePosition(),friend.position(),friend.getEyePosition(),confirmedFeet,confirmedEye)) {
+                fail("fixture_pose_moved");
+                return;
+            }
             var binding=host.bindingPhase();
             if (!binding.equals(priorBinding)) { priorBinding=binding; mark("binding",binding); }
             var next=pending;
@@ -289,9 +388,39 @@ public final class OwnerLuaFixture {
             }
             switch (step) {
                 case 0 -> { if (cancelledUI) { need(!host.bound() && host.reads()==0); send("cancelled",false,false,false,tick); } }
-                case 1 -> { wantApprove=true; if (host.bound()) { need(confirmationKeyObserved && host.reads()==0); send("owner_read",true,true,false,tick); } }
+                case 1 -> {
+                    if (!poseLocked) {
+                        // Step 1 can start only after the genuine cancelled Lua returned and was counted with zero reads.
+                        Vec3 feet=friend.position(), eye=friend.getEyePosition(), ownerEye=human.getEyePosition();
+                        if (!pose.inStand(ownerEye,feet,eye)) { fail("fixture_pose_out_of_range"); return; }
+                        if (confirmedFeet==null || !Pose.matches(confirmedFeet,feet) || !Pose.matches(confirmedEye,eye)) {
+                            confirmedFeet=feet;
+                            confirmedEye=eye;
+                            stablePoseTicks=1;
+                            return;
+                        }
+                        if (++stablePoseTicks<Pose.STABLE_TICKS) return;
+                        row("fixture_pose_ready",Map.of("same_body",true,"near",true,"far_control_rejected",true,
+                                "no_movement",true,"stable_ticks",Pose.STABLE_TICKS));
+                        poseLocked=true;
+                    }
+                    wantApprove=true;
+                    if (host.bound()) {
+                        need(confirmationKeyObserved && host.reads()==0);
+                        row("fixture_pose_at_approval",Map.of("same_body",true,"near",true,"no_movement",true));
+                        send("owner_read",true,true,false,tick);
+                    }
+                }
                 case 2 -> send("owner_recall",false,true,false,tick);
-                case 3 -> send("wrong_site",true,false,true,tick);
+                case 3 -> {
+                    // B is an otherwise valid machine. No grant or RecipeManager read for B.
+                    var other=station.east();
+                    need(host.bound() && host.reads()==2);
+                    if (!otherReady(level,human,friend,other)) { fail("fixture_other_site_invalid"); return; }
+                    row("fixture_other_site_ready",Map.of("same_native_alternative",true,"near_and_visible",true,
+                            "powered_and_dual_acl",true));
+                    send("wrong_site",true,false,true,tick);
+                }
                 case 4 -> { wantWithdraw=true; if (!host.bound() && host.withdrawals()==1) { mark("ui","native_withdrawal_seen"); need(host.reads()==2); send("withdrawn",false,false,false,tick); } }
                 case 5 -> {
                     need(!host.bound() && host.reads()==2 && host.withdrawals()==1 && s.saveEverything(true,true,true));

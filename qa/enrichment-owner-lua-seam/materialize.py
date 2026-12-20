@@ -85,9 +85,12 @@ def stage(a):
         witness=tmp/"witness"
         compile_java(witness,[overlay,*cp],HERE/"src/craftai/ownerlua/OwnerLuaFixture.java")
         key_tests=tmp/"key-tests"
-        compile_java(key_tests,[witness,overlay,*cp],HERE/"test/craftai/ownerlua/OwnerLuaConfirmKeysTest.java")
+        compile_java(key_tests,[witness,overlay,*cp],*(HERE/"test/craftai/ownerlua"/test for test in
+                     ("OwnerLuaConfirmKeysTest.java","OwnerLuaPoseTest.java")))
         subprocess.run(["java","-cp",os.pathsep.join(map(str,[key_tests,witness,overlay,*cp])),
                         "craftai.ownerlua.OwnerLuaConfirmKeysTest"],check=True)
+        subprocess.run(["java","-cp",os.pathsep.join(map(str,[key_tests,witness,overlay,*cp])),
+                        "craftai.ownerlua.OwnerLuaPoseTest"],check=True)
         isolated=classes(witness)
         check("craftai/ownerlua/OwnerLuaFixture.class" in isolated and
               all(p.startswith("craftai/ownerlua/OwnerLuaFixture") for p in isolated))

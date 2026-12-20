@@ -29,6 +29,9 @@ with TemporaryDirectory() as tmp:
     okay=[("launch",{"world":name,"models":0}),("staged",{"owner":str(first),"body":str(partner)})]
     for i,(label,(status,count,active,w)) in enumerate(CASES.items(),1):
         okay.append((label,{"tick":i,"current":status,"native":count,"bound":active,"withdrawals":w}))
+    okay[3:3]=[("fixture_pose_ready",{"same_body":True,"near":True,"far_control_rejected":True,
+                "no_movement":True,"stable_ticks":4}),("fixture_pose_at_approval",{"same_body":True,"near":True,"no_movement":True})]
+    okay[7:7]=[("fixture_other_site_ready",{"same_native_alternative":True,"near_and_visible":True,"powered_and_dual_acl":True})]
     okay += [("saved",{"tick":7,"body":str(partner)}),*((x,{}) for x in END)]
     def write(rows):
         trace.write_text("".join(json.dumps({"event":x,"data":r})+"\n" for x,r in rows))
@@ -45,6 +48,10 @@ with TemporaryDirectory() as tmp:
             changed=[(x,r|{key:value} if x=="withdrawn" else r) for x,r in okay]
             refuse(changed)
         refuse([(x,r) for x,r in okay if x!="native_stopped"])
+        for ident in ("fixture_pose_ready","fixture_pose_at_approval"):
+            refuse([(x,r|{"near":False} if x==ident else r) for x,r in okay])
+        refuse([(x,r) for x,r in okay if x!="fixture_pose_ready"])
+        refuse([(x,r|{"near_and_visible":False} if x=="fixture_other_site_ready" else r) for x,r in okay])
         (world/"serverconfig").mkdir()
         dangling=world/"serverconfig"/"worksite-observer.json"
         dangling.symlink_to(game/"absent")

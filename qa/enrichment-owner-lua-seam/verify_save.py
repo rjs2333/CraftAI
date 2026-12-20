@@ -32,13 +32,24 @@ def closeout(game,run,observe=lambda _phase:None):
     need(file.resolve()==file and file.is_file() and 0<file.stat().st_size<8192,"receipt")
     rows=[json.loads(x,object_pairs_hook=strict) for x in file.read_text().splitlines()]
     need(all(set(r)=={"event","data"} for r in rows)
-         and [r["event"] for r in rows]==["launch","staged",*CASES,"saved",*END],"order")
+         and [r["event"] for r in rows]==["launch","staged","cancelled","fixture_pose_ready",
+            "fixture_pose_at_approval","owner_read","owner_recall","fixture_other_site_ready",
+            "wrong_site","withdrawn","saved",*END],"order")
     observe("receipt_order")
     by={r["event"]:r["data"] for r in rows}
     need(by["launch"]=={"world":name,"models":0} and type(by["launch"]["models"]) is int,"thin")
     keys=by["staged"]
     owner,body=uuid.UUID(keys["owner"]),uuid.UUID(keys["body"])
     need(owner!=body and keys=={"owner":str(owner),"body":str(body)},"body")
+    ready=by["fixture_pose_ready"]; granted=by["fixture_pose_at_approval"]
+    need(set(ready)=={"same_body","near","far_control_rejected","no_movement","stable_ticks"}
+         and all(ready[k] is True for k in ("same_body","near","far_control_rejected","no_movement"))
+         and type(ready["stable_ticks"]) is int and ready["stable_ticks"]==4
+         and set(granted)=={"same_body","near","no_movement"} and all(v is True for v in granted.values()),
+         "fixture_native_pose")
+    other=by["fixture_other_site_ready"]
+    need(set(other)=={"same_native_alternative","near_and_visible","powered_and_dual_acl"}
+         and all(v is True for v in other.values()),"fixture_alternative")
     ticks=[]
     for ident,(current,native,bound,withdrawals) in CASES.items():
         row=by[ident]

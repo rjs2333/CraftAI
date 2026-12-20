@@ -14,7 +14,7 @@ FIELDS={
                      "station_denied lease_denied attach_denied server_bound").split()),
     "case":set("none cancelled owner_read owner_recall wrong_site withdrawn".split()),
     "callback":set("none queued started called ending_observed ended_ok finish_observed finished settle_observed settled validated".split()),
-    "fixture":set("none client server dispatcher stopping stopped client_initial_deadline client_request_deadline server_request_deadline callback_status native_counters confirmation_focus_lost confirmation_key_unexpected confirmation_pointer_unexpected".split()),
+    "fixture":set("none client server dispatcher stopping stopped client_initial_deadline client_request_deadline server_request_deadline callback_status native_counters confirmation_focus_lost confirmation_key_unexpected confirmation_pointer_unexpected fixture_pose_out_of_range fixture_pose_moved fixture_other_site_invalid".split()),
 }
 STAGES=set("entry preflight pins profile claim spawn input client_wait client_exit save_readback complete".split())
 DRIVER=set(("not_started","io_or_x11","display_preflight","unsafe_request_path","bad_request","request_order",
