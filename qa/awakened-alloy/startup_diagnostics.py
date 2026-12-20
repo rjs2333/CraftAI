@@ -9,8 +9,10 @@ import stat
 
 STAGES={"fixture_entry","entry_rejected","entry_accepted","first_client_tick","title_reached",
         "world_requested","first_integrated_tick","owner_visible","recipe_lookup_started","native_product_ready",
-        "companion_ready","mixed_armed","mixed_lua_settled","mixed_verified","empty_armed","empty_lua_settled",
-        "empty_verified","denied_armed","denied_lua_settled","denied_verified","save_started","save_recorded",
+        "companion_ready","companion_client_bound", "mixed_armed","mixed_client_task_seen","mixed_lua_dispatched",
+        "mixed_lua_settled","mixed_verified","empty_armed","empty_client_task_seen","empty_lua_dispatched","empty_lua_settled",
+        "empty_verified","denied_armed","denied_client_task_seen","denied_lua_dispatched","denied_lua_settled","denied_verified",
+        "save_started","save_recorded",
         "shutdown_requested","fixture_rejected"}
 PREFIX=re.compile(rb"(?:^|[\s:])CRAFTAI_ALLOY_BRIDGE_V1 ([a-z_]{1,40})(?:\x1b\[[0-9;]{0,24}m)*\s*$")
 LIMIT=4*1024*1024

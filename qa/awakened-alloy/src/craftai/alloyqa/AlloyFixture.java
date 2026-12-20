@@ -39,6 +39,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLLoader;
@@ -59,6 +60,12 @@ public final class AlloyFixture {
     private final String location = System.getProperty("craftai.live.game", "");
     private final String worldName = "craftai-awakened-alloy-" + run;
     private enum Case { MIXED, EMPTY, DENIED }
+    private record Binding(UUID id, long sinceNanos) {}
+    private static final long LOOKUP_WINDOW = java.util.concurrent.TimeUnit.SECONDS.toNanos(20);
+    private volatile Binding binding;
+    private volatile Binding ready;
+    private Task firstSeen;
+    private long firstSeenAt;
     private record Task(Case example, UUID body, long armed) {
         String id() { return "alloy-" + example.name().toLowerCase(java.util.Locale.ROOT); }
     }
@@ -147,14 +154,30 @@ public final class AlloyFixture {
                         access -> access.registryOrThrow(Registries.WORLD_PRESET)
                                 .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
             }
+            var waiting = binding;
+            if (waiting != null && ready != waiting) {
+                need(System.nanoTime() - waiting.sinceNanos < LOOKUP_WINDOW, "companion_client_bind_timeout");
+                if (ClientNumenLookup.resolve(waiting.id) != null) {
+                    marker("companion_client_bound");
+                    ready = waiting;
+                }
+            }
             var pending = task;
-            if (pending != null && pending != dispatched && ClientNumenLookup.resolve(pending.body) != null) {
-                phase = pending.id();
-                dispatched = pending;
-                if (dispatcher == null) dispatcher = new ToolDispatcher(pending.body,
-                        () -> ClientNumenLookup.resolve(pending.body), (name, ignored) -> fail("unexpected_program_cut"));
-                deadline = System.currentTimeMillis() + 20_000;
-                dispatch(pending);
+            if (pending != null && pending != dispatched) {
+                if (firstSeen != pending) {
+                    firstSeen = pending;
+                    firstSeenAt = System.nanoTime();
+                    caseMarker(pending.example, "client_task_seen");
+                }
+                need(System.nanoTime() - firstSeenAt < LOOKUP_WINDOW, "client_task_bind_lost");
+                if (ClientNumenLookup.resolve(pending.body) != null) {
+                    phase = pending.id();
+                    dispatched = pending;
+                    if (dispatcher == null) dispatcher = new ToolDispatcher(pending.body,
+                            () -> ClientNumenLookup.resolve(pending.body), (name, ignored) -> fail("unexpected_program_cut"));
+                    deadline = System.currentTimeMillis() + 20_000;
+                    dispatch(pending);
+                }
             }
             if (dispatcher != null && task == dispatched && returned == null) {
                 need(System.currentTimeMillis() < deadline, "real_program_deadline");
@@ -179,6 +202,7 @@ public final class AlloyFixture {
             private void exact(LlmToolCall actual) { need(call.equals(actual), "wrong_native_call"); }
             @Override public void started(LlmToolCall actual) {
                 exact(actual);
+                caseMarker(p.example, "lua_dispatched");
                 need(++starts == 1 && "lua".equals(tool), "wrong_native_tool");
             }
             @Override public void ended(LlmToolCall actual, ScriptCall.Ending end, List<ScriptCall.Called> trace) {
@@ -236,14 +260,25 @@ public final class AlloyFixture {
                 product = recipeStack(level);
                 marker("native_product_ready");
                 ordinary = new ItemStack(product.getItem());
-                body = Companions.summon(server, owner.getUUID(), "AwakenedAlloyLuaQA", level, owner.position());
+                var front = owner.blockPosition();
+                need(level.getBlockState(front).isAir(), "wrong_companion_spawn_site");
+                body = Companions.summon(server, owner.getUUID(), "AwakenedAlloyLuaQA", level,
+                        Vec3.atBottomCenterOf(front));
                 need(body != null && body.gameMode.getGameModeForPlayer() == GameType.SURVIVAL, "wrong_test_companion");
                 lease = world.resolve("serverconfig/worksite-observer.json");
                 Files.createDirectories(lease.getParent());
                 need(!Files.exists(lease), "existing_observer_policy");
                 marker("companion_ready");
+                need(body.getInventory().items.stream().allMatch(ItemStack::isEmpty), "unbound_companion_not_empty");
+                binding = new Binding(body.getUUID(), System.nanoTime());
+                // Let the client track the empty player before updating its bag.
+                return;
             }
             need(body.isAlive() && body.serverLevel() == level, "fixture_body_changed");
+            if (ready != binding) {
+                need(System.nanoTime() - binding.sinceNanos < LOOKUP_WINDOW, "companion_client_bind_timeout");
+                return;
+            }
             if (task == null) {
                 var example = Case.values()[completed];
                 phase = "seed";
@@ -257,8 +292,8 @@ public final class AlloyFixture {
                 var armed = new Task(example, body.getUUID(), tick);
                 log("armed", Map.of("case", example.name(), "id", armed.id(), "tick", tick,
                         "permission", example != Case.DENIED, "native_slots", nativeCounts(), "body", body.getUUID().toString()));
-                caseMarker(example, "armed");
                 task = armed;
+                caseMarker(example, "armed");
                 return;
             }
             var pending = task;
@@ -267,6 +302,7 @@ public final class AlloyFixture {
             if (got == null) return;
             var items = body.getInventory().items;
             need(items.size() == before.size(), "native_bag_slot_count_changed");
+            need(body.getMainHandItem().isEmpty() && body.getInventory().selected == 8, "observation_changed_held_slot");
             for (int i = 0; i < before.size(); i++) {
                 need(ItemStack.matches(items.get(i), before.get(i)), "native_bag_changed_after_read");
             }
@@ -324,6 +360,8 @@ public final class AlloyFixture {
     private void seed(Case example) {
         var bag = body.getInventory().items;
         bag.clear();
+        // Keep the selected hand empty while native equipment/companion tracking is active.
+        body.getInventory().selected = 8;
         if (example != Case.EMPTY) {
             // Known slot allocations. All negatives are copies of the real output, with one independent change.
             var nameOnly = product.copyWithCount(2);

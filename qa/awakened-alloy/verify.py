@@ -4,7 +4,6 @@ import argparse
 import json
 from pathlib import Path
 import re
-import struct
 import uuid
 
 from read_native import check_final_save
@@ -114,7 +113,8 @@ JAVA_CODES = {
     "native_lua_receipt_mismatch", "alloy_not_registered", "wrong_loaded_awakening_recipe", "wrong_loaded_base_input",
     "wrong_live_recipe_product", "expected_unique_original_awakening_product", "native_negative_is_not_distinct",
     "unexpected_inventory_shape", "wrong_fixture_allocation", "native_slot_identity_mismatch", "real_program_deadline",
-    "unexpected_program_cut",
+    "unexpected_program_cut", "wrong_companion_spawn_site", "unbound_companion_not_empty",
+    "companion_client_bind_timeout", "client_task_bind_lost", "observation_changed_held_slot",
 }
 
 
@@ -148,7 +148,7 @@ def main():
             diagnostic(rows)
         else:
             print("PASS", json.dumps(verify(args.game, args.run, rows), sort_keys=True, separators=(",", ":")))
-    except (OSError, ValueError, TypeError, KeyError, struct.error, EOFError, OverflowError) as exc:
+    except Exception as exc:  # At the public CLI boundary, never emit a raw Python traceback.
         diagnostic(rows)
         detail = str(exc)
         raise SystemExit("FAIL " + (detail if detail in ERROR_CODES else "invalid_fixture_trace")) from None
