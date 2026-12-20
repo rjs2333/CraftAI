@@ -62,6 +62,7 @@ public final class Observer {
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
+            numen.api("pneumatic", "Read exact effective PneumaticCraft pressure chamber recipes.", PneumaticPressureApi.class);
             numen.api("cooperation", "Read the local division of labour.", CooperationApi.class);
         });
     }
