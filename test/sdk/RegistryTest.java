@@ -14,7 +14,7 @@ public final class RegistryTest {
         var names = ApiRegistry.functions().stream().map(f -> f.fullName()).toList();
         assert names.equals(List.of("workshop.ars.apparatus_recipe", "workshop.ars.source_storage", "workshop.atm.awakened_alloy", "workshop.bag.gap",
                 "workshop.bag.lookup", "workshop.bag.verify", "workshop.bees.hive_recipe",
-                "workshop.cooperation.roles", "workshop.industrial.fluid_laser_recipe", "workshop.layout.ae2_link", "workshop.layout.preview", "workshop.learning.advice",
+                "workshop.cooperation.roles", "workshop.delivery.advance", "workshop.delivery.feed", "workshop.delivery.status", "workshop.delivery.submit", "workshop.delivery.take", "workshop.industrial.fluid_laser_recipe", "workshop.layout.ae2_link", "workshop.layout.preview", "workshop.learning.advice",
                 "workshop.learning.begin", "workshop.learning.check", "workshop.learning.forget",
                 "workshop.ledger.search", "workshop.mekanism.crystallizing",
                 "workshop.mekanism_configurator.preflight_item", "workshop.mekanism_machine.sides",
