@@ -1,5 +1,6 @@
 """Build the exact additional production profile offline; no game, launch, network, or credentials."""
 import argparse
+from contextlib import chdir
 import hashlib
 import os
 from pathlib import Path
@@ -55,7 +56,12 @@ def build(a):
         base=canonical["package"](t,raw)
         cp=[base,a.mek,a.maven,*deps]
         compile_(out,list(map(str,(HERE/"src").rglob("*.java"))),cp)
-        canonical["run_tests"](t,"sdk",list((HERE/"test/longlong/worksite").glob("*Test.java")),[out,*cp,*extras])
+        # NeoForge's SDK test writes logs/latest.log through Log4j. Keep that
+        # runtime output in this disposable build directory, not the checkout.
+        tests=list((HERE/"test/longlong/worksite").glob("*Test.java"))
+        test_classpath=[p.resolve(strict=True) for p in (out,*cp,*extras)]
+        with chdir(t):
+            canonical["run_tests"](t,"sdk",tests,test_classpath)
         with ZipFile(base) as z:
             need(z.testzip() is None and len(z.namelist())==len(set(z.namelist())))
             files={key:z.read(key) for key in z.namelist()}
