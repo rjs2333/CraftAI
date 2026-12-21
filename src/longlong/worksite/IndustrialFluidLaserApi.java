@@ -52,6 +52,15 @@ public final class IndustrialFluidLaserApi {
             @Doc("Declared ordered depth and rarity rules; not a machine eligibility result.") List<IndustrialFluidLaserCondition> conditions,
             @Doc("Logical server observation tick, or -1 when withheld.") long tick) {}
 
+    @Fn("Read one approved Industrial Foregoing fluid laser base/head pair and its actual output tank.")
+    @Example("return workshop.industrial.fluid_laser_site(0,64,2,2,64,2)")
+    @Note("The native head's cached target is not a promise of activity; a recipe or progress bar is not evidence of fluid production.")
+    @Note("No searches, chunk loads, target refresh, entity probing, side changes, filling or draining.")
+    public static IndustrialFluidLaserSiteApi.FluidLaserSite fluid_laser_site(
+            ServerCall call,IndustrialFluidLaserSiteApi.FluidLaserPair pair) {
+        return IndustrialFluidLaserSiteApi.inspect(call,pair);
+    }
+
     @Fn("Read the current exact Industrial Foregoing fluid laser drill recipe and declared conditions.")
     @Example("return workshop.industrial.fluid_laser_recipe('allthemods:industrialforegoing/laser_drill_fluid/ether_gas')")
     @Note("Reads current server recipe only. No drill, entity proximity, tank, FE, or production is tested. Filters are biome tags and dimension types. The native evaluator tries rows in order and uses a nonempty allowlist instead of the denylist.")
