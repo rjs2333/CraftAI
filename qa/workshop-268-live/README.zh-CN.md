@@ -37,3 +37,13 @@
 | Mekanism | 11,976,009 | 作者发布为首选，正确的官方 CurseForge CDN 为同 SHA 备用，二者实取无重定向且字节完全一致。 |
 
 下载器逐件输出固定的资产名和来源类别。只对已识别的解析、连接、接收、超时，或指定的 HTTP 可用性状态采用有限重试或换到经过验证的备用。证书校验失败、本地读写错误、未知 curl 码、不允许的 HTTP 状态、大小或摘要错误直接失败，不换源、不发布文件。不向未经批准的重定向主机发请求，不输出跳转 URL、签名参数、响应体或原始错误，所有 JAR 仍过同一 digest 门。R2 的 ref 不复用首跑 ref；只有完成独审后方可考虑创建。
+
+## 新试件：同一 .268 档检查 Mekanism HEAT
+
+这份新分支单提交直接继承已经实际通过的 QA a2c5482（Actions 50655133127），产品仍是 01d15fcca / a85ba37c…，官方八个运行模组及其它依赖不改。旧五案保留：Powah/Ars 布线预览、AE2 标准链路、富集室六面、富集室撤权。追加未绑定量子传送装置（HEAT）、电阻加热器有原生热接口却拒绝六面以及 HEAT 撤权三个用例。同一真实伙伴，六个正向授权阶段在前，单次关闭 CraftAI 授权后两个拒读；在整段 Mek 案共享三个精确机位。既有布局/AE2/富集室的独立 Anvil 查验不改，追加六面原装热配置和无绑定、实际加热器实体、两张新 scope 记录。未测试真实热流、温度、联通或产品写入。不会带入 .267 学习测试。
+
+仅根审核后在 GitHub **首次创建** qa/workshop-268-heat-one-world ref，提交必须是 a2c5482 的直接子提交，产品文件指纹不改。旧 qa/workshop-268-one-world-r2 不动；手动 dispatch、非首次 push、重试、错误 commit/repo/ref 都拒绝。Actions 只读权限，没有 secrets 或自动发布。见证版本、首推和验收回执分开留档。本地可先执行对应合档 materialize.py（只编译）和 test-entry-cutoff.sh（合成首推事件，只触发 check-only），不能直接运行 launcher。
+
+首推防误跑同时核 [GitHub push 事件官方形状](https://docs.github.com/en/webhooks/webhook-events-and-payloads#push)（created=true、deleted=false、forced=false、事件仓库 full_name 与数字 ID）和官方 Runner 类型。[Contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability) 未在 job-if 提供 runner，因此固定 ubuntu-24.04，在 checkout 前第一步硬拒非 GitHub-hosted；所有 Bash/Python 门再读取官方 [RUNNER_ENVIRONMENT](https://docs.github.com/en/actions/reference/workflows-and-actions/variables) 和精确仓库。事件正控来自官方文档/公开仓库元数据，不是假称保留了历史私有 event.json。
+
+验收门逐项检查 Git 变更名、A/M、旧/新文件模式、实际常规文件及所有未跟踪（含 ignored）文件。首个 check-only 时不允许任何额外目录；共享模板 checkout 后只允许固定 SHA/树的干净 .shared-workshop-qa；产品构建从冻结 commit 导出到 RUNNER_TEMP，不污染候选。真实单启动 11 分钟先 TERM、再等至多 15 秒 KILL，无自动重试。独审复跑：在新提交的干净 Git 工作树执行 bash qa/workshop-268-live/test-entry-cutoff.sh。它只生成本地合成事件和 Git fixture，验证拒绝、checkout、恰一 check-only 及 TERM 不响应后硬停，不调用实际 launcher。

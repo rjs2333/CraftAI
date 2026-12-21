@@ -5,7 +5,7 @@ import re
 import sys
 
 CASES = frozenset("""
-startup world bind save layout_powah layout_ars ae2_linked mek_sides_enrich mek_sides_denied
+startup world bind save layout_powah layout_ars ae2_linked mek_sides_enrich mek_sides_denied mek_heat_quantum_unbound mek_heat_heater_unsupported mek_heat_scope_denied
 """.split())
 LIVE = frozenset({"server","client"})
 STEPS = frozenset("STARTUP WORLD BIND SELECT POLICY STABILIZE ARM DISPATCH VERIFY SAVE".split())

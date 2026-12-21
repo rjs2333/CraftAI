@@ -15,7 +15,7 @@ PRODUCT="worksite-observer-0.2.1-flint-trial-nf268-neoforge-1.21.1.jar"
 PRODUCT_SHA="a85ba37caaa7cc64f7e15f31309567b914a0202d620a25f9755706c9a4eead76"
 MINEAI="mineai-0.1.4-neoforge-1.21.1.jar"
 WITNESS="craftai-wave-shared-witness.jar"
-WITNESS_SHA="1d3b9affb298aab3e653a96725454da8b5586da17f4aa95aa7d852977e851d47"
+WITNESS_SHA="b5920ccbb11f3b844dc5518a6411afd837639acaa04dadba89ad8dea48090841"
 MODE="workshop_268_readonly"
 RUNTIME_MODS='List.of("ae2", "guideme", "powah", "ars_nouveau", "mekanism", "curios", "geckolib", "cloth_config", "numen", "longlong_worksite_observer")'
 
@@ -38,7 +38,7 @@ def host(s):
     s=one(s,"import craftai.wave.ars.ArsApparatusCases;\nimport craftai.wave.occultism.OccultismRitualCases;",
           "import craftai.wave.layout.LayoutCases;\nimport craftai.wave.ae2.Ae2EdgeCases;\n"
           "import craftai.wave.ae2.Ae2Diagnostics;\nimport craftai.wave.ae2.Ae2Diagnostics.Code;\n"
-          "import craftai.wave.ae2.Ae2Diagnostics.Step;\nimport craftai.wave.meksides.MekSidesCases;")
+          "import craftai.wave.ae2.Ae2Diagnostics.Step;\nimport craftai.wave.meksides.MekSidesCases;\nimport craftai.wave.mekheat.MekHeatCases;")
     s=one(s,"ars_occultism_readonly",MODE)
     s=s.replace("21.1.267","21.1.268")
     s=one(s,'List.of("ars_nouveau", "occultism", "curios", "geckolib", "modonomicon", "smartbrainlib")',RUNTIME_MODS)
@@ -48,6 +48,7 @@ def host(s):
     s=cut(s,"    private static Case ars(","    private volatile Binding",'''    private LayoutCases.Room layoutRoom;
     private Ae2EdgeCases.Room aeRoom;
     private MekSidesCases.Room mekRoom;
+    private MekHeatCases.Room heatRoom;
     private Ae2Diagnostics.Stable<Ae2EdgeCases.NativeTruth> aeStable;
     private Ae2EdgeCases.NativeTruth aeProof;
     private volatile Step clientStep=Step.STARTUP,serverStep=Step.STARTUP;
@@ -73,21 +74,35 @@ def host(s):
             return new Program(()->MekSidesCases.call(t),sink->MekSidesCases.sink(t,r->sink.accept((v,b)->MekSidesCases.verify(t,v,b,r))));
         });
     }
+    private Case heat(MekHeatCases.Case chosen) {
+        return new Case(chosen.id(),chosen.denied(),(level,body)->{
+            var t=MekHeatCases.prepare(heatRoom,chosen,level,body);
+            return new Program(()->MekHeatCases.call(t),sink->MekHeatCases.sink(t,r->sink.accept((v,b)->MekHeatCases.verify(t,v,b,r))));
+        });
+    }
+    private static boolean sharedMek(Case chosen) {
+        return chosen.id.startsWith("mek_sides_")||chosen.id.startsWith("mek_heat_");
+    }
     private final List<Case> CASES=List.of(layout(LayoutCases.Case.POWAH),layout(LayoutCases.Case.ARS),ae(),
-            mek(MekSidesCases.Case.ENRICH),mek(MekSidesCases.Case.DENIED));
+            mek(MekSidesCases.Case.ENRICH),heat(MekHeatCases.Case.QUANTUM_UNBOUND),heat(MekHeatCases.Case.HEATER_UNSUPPORTED),
+            mek(MekSidesCases.Case.DENIED),heat(MekHeatCases.Case.DENIED));
 
 ''')
     s=one(s,'                writePolicy(true);','''                mekOrigin=owner.blockPosition();
                 var parking=WorkshopParking.find(level,owner,body,mekOrigin,false);
                 WorkshopParking.seat(level,owner,body,mekOrigin,parking,false);
                 mekRoom=MekSidesCases.stage(level,owner,body);
+                heatRoom=MekHeatCases.stageCombined(level,owner,body,mekOrigin.offset(2,0,-1),
+                         mekOrigin.offset(-2,0,1),mekOrigin.offset(1,0,2));
                 layoutRoom=LayoutCases.stage(level,owner,body);
                 aeRoom=Ae2EdgeCases.stage(level,owner,body);
                 writePolicy(CASES.getFirst());''')
     s=cut(s,'            if (next.denied && !revoked) {','            var p = next.prepare.run(level, body);','''            if(staged!=done){
                 staged=done;
                 serverStep=Step.POLICY;
-                writePolicy(next);
+                // A stable exact three-station scope through all Mek positives, then one real revocation.
+                if(!sharedMek(next)||done==0||!sharedMek(CASES.get(done-1))||next.denied!=CASES.get(done-1).denied)
+                    writePolicy(next);
                 serverStep=Step.SELECT;
                 if(next.id.equals("ae2_linked")){
                     Ae2EdgeCases.select(aeRoom,Ae2EdgeCases.Case.LINKED,level,owner,body);
@@ -95,7 +110,7 @@ def host(s):
                     settleLimit=System.nanoTime()+60_000_000_000L;
                     aeStable=new Ae2Diagnostics.Stable<>(tick);
                 }
-                if(next.id.startsWith("mek_sides_")){
+                if(sharedMek(next)){
                     if(mekReadPad==null)mekReadPad=WorkshopParking.find(level,owner,body,mekOrigin,true);
                     WorkshopParking.seat(level,owner,body,mekOrigin,mekReadPad,true);
                 }
@@ -122,7 +137,8 @@ def host(s):
         var plots=chosenPolicy.id.startsWith("layout_")?LayoutCases.plots(layoutRoom):
                 chosenPolicy.id.equals("ae2_linked")?Ae2EdgeCases.plots(aeRoom,Ae2EdgeCases.Case.LINKED):List.of();
         var sites=chosenPolicy.id.startsWith("layout_")?LayoutCases.sites(layoutRoom):
-                chosenPolicy.id.equals("ae2_linked")?Ae2EdgeCases.sites(aeRoom):MekSidesCases.policySites(mekRoom);''')
+                chosenPolicy.id.equals("ae2_linked")?Ae2EdgeCases.sites(aeRoom):
+                java.util.stream.Stream.concat(MekSidesCases.policySites(mekRoom).stream(),MekHeatCases.policySites(heatRoom).stream()).toList();''')
     s=one(s,'"enabled", enabled,','"enabled", !chosenPolicy.denied,')
     s=one(s,'"sites", List.of(), "radius", 6, "bag_ledger_enabled", true',
           '"sites", sites, "radius", 10, "layout_preview_plots", plots')
@@ -134,7 +150,8 @@ def host(s):
     s=one(s,'"owner", ownerId.toString(), "slots", mainSlots, "zero_model", true));','''"owner", ownerId.toString(), "slots", mainSlots, "zero_model", true,
                         "layout_scene",LayoutCases.save(layoutRoom,level),
                         "ae2_scene",Ae2EdgeCases.save(aeRoom,level),
-                        "mek_scene",MekSidesCases.saveRows(mekRoom,level,body)));''')
+                        "mek_scene",MekSidesCases.saveRows(mekRoom,level,body),
+                        "heat_scene",MekHeatCases.saveRows(heatRoom,level,body)));''')
     s=one(s,'                phase = "world";','                phase = "world"; clientStep=Step.WORLD;')
     s=one(s,'                phase = "bind";','                phase = "bind"; serverStep=Step.BIND;')
     s=one(s,'                phase = "save";','                phase = "save"; serverStep=Step.SAVE;')
@@ -198,10 +215,16 @@ def materialize(a):
         "run-private.sh":(HERE/"run-private.sh").read_text(),
         "mod-inputs.tsv":"".join(f"{n}\t{d}\n" for n,d,_ in pins),
         "resources/META-INF/neoforge.mods.toml":one(src["resources/META-INF/neoforge.mods.toml"],
-            "CraftAI Two-Adapter Shared Lua Witness","CraftAI Four-Adapter 268 Workshop Witness")
+            "CraftAI Two-Adapter Shared Lua Witness","CraftAI Read-Only 268 Workshop and Heat Witness")
     }
-    for path in sorted((HERE/"src").rglob("*.java")):
-        outputs[path.relative_to(HERE).as_posix()]=path.read_text()
+    heat=HERE.parent/"mek-heat-coverage"
+    outputs["heat-closeout.py"]=(heat/"heat-closeout.py").read_text()
+    outputs["test-heat-closeout.py"]=(heat/"test-closeout.py").read_text()
+    for source in (HERE,heat):
+        for path in sorted((source/"src").rglob("*.java")):
+            relative=path.relative_to(source).as_posix()
+            require(relative not in outputs,"witness_class_collision")
+            outputs[relative]=path.read_text()
     for name,value in outputs.items():emit(out/name,value)
     witness=out/WITNESS
     p=subprocess.run([sys.executable,"-B",str(out/"build-witness.py"),str(a.inputs),str(witness),
@@ -213,6 +236,7 @@ def materialize(a):
     subprocess.run(["java","-cp",str(witness),"craftai.wave.ae2.Ae2Diagnostics"],check=True)
     subprocess.run(["java","-cp",str(witness),"craftai.wave.ParkingProof"],check=True)
     subprocess.run([sys.executable,"-B",str(out/"test-closeout.py")],check=True)
+    subprocess.run([sys.executable,"-B",str(out/"test-heat-closeout.py")],check=True)
     if a.stage_runtime:
         mods=out/"game/mods"
         mods.mkdir(mode=0o700,parents=True)

@@ -50,3 +50,32 @@ v.mek_scene(p,at)
 bad=deepcopy(p);bad["block_entities"][0]["component_config"]["config3"][1]=0;reject(v.mek_scene,bad,at)
 bad=deepcopy(p);bad["sections"][0]["block_states"]["palette"][0]["Properties"]["facing"]="south";reject(v.mek_scene,bad,at)
 print("PASS workshop .268 synthetic closeout: 3 intact / 5 corrupted native scene controls; no world boot")
+
+# Integrated eight-case ordering, old receipts plus both genuine negative roles.
+events=[]
+for i,(case,status) in enumerate(v.CASES):
+    t=i*10+10
+    if i==v.AUTHORIZED:events.append(dict(event="revoked",data={"tick":t}))
+    if (case,status) in v.HEAT_STATUS:
+        spec=next(q for q in v.HEAT.CASES if q[0]==case)
+        r=dict(caseId=case,status=status,luaCalls=1,faces=spec[2],heatRows=spec[3],nativeUnbound=spec[4],
+               nativeHeaterHasHeat=spec[5],matricesUnchanged=True)
+    else:
+        r=dict(caseId=case,status=status,luaCalls=1,inventoryUnchanged=True)
+        if i<2:r.update(left="blueprint_only",right="blueprint_only",observationTick=t,worldUnchanged=True)
+        elif i==2:r.update(connection="connected",nodeHint="node_headroom",channels=1,reason="local_cable_only",
+                           nativeEdge=True,nativeController="CONTROLLER_ONLINE",observationTick=t,worldUnchanged=True)
+        else:r.update(originalUnchanged=True,faces=6 if i==3 else 0,channels=5 if i==3 else 0)
+    events.append(dict(event="verified",data=dict(case=case,result=r,armed_tick=t,verified_tick=t+1,denied=i>=v.AUTHORIZED)))
+v.check_outcomes(events)
+for i,key,invalid in ((0,"worldUnchanged",False),(2,"nativeEdge",False),(3,"faces",0),(4,"nativeUnbound",True),
+                       (5,"nativeHeaterHasHeat",0),(7,"faces",6),(8,"heatRows",1)):
+    changed=deepcopy(events);changed[i]["data"]["result"][key]=invalid
+    try:v.check_outcomes(changed)
+    except (ValueError,KeyError): pass
+    else:raise AssertionError("integrated receipt check accepted a corrupt case")
+changed=deepcopy(events);changed[5],changed[7]=changed[7],changed[5]
+try:v.check_outcomes(changed)
+except ValueError:pass
+else:raise AssertionError("integrated receipt check accepted denial before revocation")
+print("PASS combined eight-case order: old five intact, one revocation, HEAT proof not interchangeable with old receipts")

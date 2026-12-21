@@ -24,29 +24,42 @@ SPY
     chmod 700 "$runner/bin/$cmd"
 done
 cp "$runner/bin/java" "$runner/jdk/bin/java"
-ref=refs/heads/qa/workshop-268-one-world-r2
-zero=0000000000000000000000000000000000000000
+ref=refs/heads/qa/workshop-268-heat-one-world
+# GitHub's documented push fields; never read/export a real private event.
+python3 -B - "$runner" "$ref" "$head" <<'PYEVENT'
+import json
+from pathlib import Path
+import sys
+root,ref,sha=Path(sys.argv[1]),sys.argv[2],sys.argv[3]
+event=dict(ref=ref,created=True,deleted=False,forced=False,before="0"*40,after=sha,
+           repository=dict(full_name="rjs2333/CraftAI",id=1504035015))
+def put(name,obj): (root/name).write_text(json.dumps(obj))
+put("push.json",event)
+for name,changes in {
+    "wrong.json":{"after":"0"*40},"old.json":{"before":sha},
+    "nonboolean.json":{"created":"true"},"deleted.json":{"deleted":True},
+    "forced.json":{"forced":True},"forced-string.json":{"forced":"false"},
+    "repo.json":{"repository":{"full_name":"elsewhere/CraftAI","id":1504035015}},
+    "repo-id.json":{"repository":{"full_name":"rjs2333/CraftAI","id":1504035016}},
+    "repo-id-type.json":{"repository":{"full_name":"rjs2333/CraftAI","id":"1504035015"}},
+}.items(): put(name,event|changes)
+put("missing-forced.json",{k:v for k,v in event.items() if k!="forced"})
+(root/"duplicate.json").write_text(json.dumps(event).replace('"created": true','"created": false, "created": true'))
+PYEVENT
 event="$runner/push.json"
-printf '{"ref":"%s","created":true,"deleted":false,"before":"%s","after":"%s"}\n' "$ref" "$zero" "$head" >"$event"
-wrong="$runner/wrong.json"
-printf '{"ref":"%s","created":true,"deleted":false,"before":"%s","after":"%s"}\n' "$ref" "$zero" "$zero" >"$wrong"
-dup="$runner/duplicate.json"
-printf '{"ref":"%s","created":false,"created":true,"deleted":false,"before":"%s","after":"%s"}\n' "$ref" "$zero" "$head" >"$dup"
-old="$runner/old.json"
-printf '{"ref":"%s","created":true,"deleted":false,"before":"%s","after":"%s"}\n' "$ref" "$head" "$head" >"$old"
 link="$runner/linked.json"
 ln -s "$event" "$link"
 _run() {
     local via=$1 attempt=$2 which_ref=$3 event_path=$4 script=$5
     shift 5
-    /usr/bin/env -i HOME="$home" PATH="$runner/bin:/usr/bin:/bin" LANG=C.UTF-8 \
+    /usr/bin/env -i RUNNER_ENVIRONMENT="${TEST_RUNNER_KIND-github-hosted}" GITHUB_REPOSITORY_ID="${TEST_REPO_ID-1504035015}" HOME="$home" PATH="$runner/bin:/usr/bin:/bin" LANG=C.UTF-8 \
         GITHUB_ACTIONS="$via" GITHUB_REPOSITORY=rjs2333/CraftAI GITHUB_EVENT_NAME=push GITHUB_RUN_ATTEMPT="$attempt" \
         GITHUB_REF="$which_ref" GITHUB_SHA="$head" GITHUB_EVENT_PATH="$event_path" \
-        CRAFTAI_WORKSHOP_QA_ROOT="$qa" CRAFTAI_WORKSHOP_ONE_SHOT=workshop-268-readonly-single-v1 RUNNER_TEMP="$runner" \
+        CRAFTAI_WORKSHOP_QA_ROOT="$qa" CRAFTAI_WORKSHOP_ONE_SHOT=workshop-268-heat-readonly-single-v1 RUNNER_TEMP="$runner" \
         JAVA_HOME_21_X64="$runner/jdk" JAVA_HOME_25_X64="$runner/jdk" HMC_FILES_LOCATION="$home/hmc" \
         WORKSHOP_HMC_JAR="$home/headlessmc.jar" WORKSHOP_CLIENT_PROFILE="$profile" AE2_BASH_TEST_CANARY="$canary" \
         CRAFTAI_SHARED_GAME="$game" CRAFTAI_SHARED_RUN=0123456789abcdef \
-        CRAFTAI_SHARED_JVM_FLAGS="-Dcraftai.live.game=$game -Dcraftai.live.run=0123456789abcdef -Dcraftai.live.mode=workshop_268_readonly -Dcraftai.live.wave.trace=true" \
+        CRAFTAI_SHARED_JVM_FLAGS="-Dcraftai.live.game=$game -Dcraftai.live.run=0123456789abcdef -Dcraftai.live.mode=workshop_268_readonly -Dcraftai.live.wave.trace=true -Dcraftai.live.mek_heat_fixture=true" \
         /bin/bash "$qa/$script" "$@"
 }
 expect_refusal() {
@@ -68,18 +81,37 @@ for layer in entry private adapter; do
         private) script=run-private.sh; args=("$game" 0123456789abcdef -- "$qa/launch-adapter.sh") ;;
         adapter) script=launch-adapter.sh ;;
     esac
-    # Primary regression: left side false with right side deliberately TRUE in all three shells.
+    # Every non-official environment or payload must exit before launcher/apt/SDK can run.
     expect_refusal "${layer}_actions_only" false 1 "$ref" "$event" "$script" "${args[@]}"
+    TEST_RUNNER_KIND=self-hosted expect_refusal "${layer}_github_hosted" true 1 "$ref" "$event" "$script" "${args[@]}"
+    TEST_RUNNER_KIND='' expect_refusal "${layer}_github_hosted" true 1 "$ref" "$event" "$script" "${args[@]}"
+    TEST_REPO_ID=1504035016 expect_refusal "${layer}_repository_id" true 1 "$ref" "$event" "$script" "${args[@]}"
     expect_refusal "${layer}_attempt" true 2 "$ref" "$event" "$script" "${args[@]}"
     expect_refusal "${layer}_ref" true 1 refs/heads/main "$event" "$script" "${args[@]}"
-    for bad in "$wrong" "$dup" "$old" "$link"; do
-        expect_refusal "${layer}_creation_gate" true 1 "$ref" "$bad" "$script" "${args[@]}"
+    expect_refusal "${layer}_ref" true 1 refs/heads/qa/workshop-268-one-world-r2 "$event" "$script" "${args[@]}"
+    for bad in wrong duplicate old nonboolean deleted forced forced-string missing-forced repo repo-id repo-id-type; do
+        expect_refusal "${layer}_creation_gate" true 1 "$ref" "$runner/$bad.json" "$script" "${args[@]}"
     done
+    expect_refusal "${layer}_creation_gate" true 1 "$ref" "$link" "$script" "${args[@]}"
 done
 _run true 1 "$ref" "$event" run-ci.sh --check-only >"$runner/result" 2>&1
 grep -Fxq 'PASS workshop_268_first_creation_and_locked_product' "$runner/result"
 [[ ! -e "$canary" ]]
 # On correct event the final shell reaches the exact file guard, not any downstream command.
-expect_refusal adapter_hmc_jar true 1 "$ref" "$event" launch-adapter.sh
+expect_refusal adapter_checkout_boundary true 1 "$ref" "$event" launch-adapter.sh
 # Each test really examined stdout/stderr and the sentinel; this is not a static grep for `&&`.
-printf 'PASS real Bash interception: 22 refusals across three layers, 1 check-only acceptance; no curl/launcher/timeout/xvfb/env reached\n'
+printf 'PASS real Bash interception: 58 refusals across three layers, 1 check-only acceptance; no curl/launcher/timeout/xvfb/env reached\n'
+
+python3 -B "$qa/event_gate.py" --self-test-checkout
+# Test the actual configured hard timeout shape plus real TERM escalation with a harmless process.
+grep -Fq 'timeout --kill-after=15s 11m "$adapter"' "$qa/run-private.sh"
+python3 -B - <<'PYKILL'
+import resource
+import signal
+import subprocess
+resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+r=subprocess.run(("/usr/bin/timeout","--kill-after=0.15s","0.15s","/bin/bash","-c",
+                  'trap ":" TERM; while :; do sleep 1; done'),capture_output=True,timeout=4)
+assert r.returncode in (-signal.SIGKILL,128+signal.SIGKILL)
+print("PASS client hard timeout: TERM-ignoring local control reached one bounded SIGKILL; no game")
+PYKILL

@@ -4,17 +4,20 @@ set -euo pipefail
 umask 077
 refuse() { printf 'FAIL adapter_%s\n' "$1" >&2; exit 1; }
 [[ "${GITHUB_ACTIONS:-}" == true ]] || refuse actions_only
+[[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || refuse github_hosted
 [[ "${GITHUB_REPOSITORY:-}" == rjs2333/CraftAI ]] || refuse repository
-[[ "${GITHUB_REF:-}" == refs/heads/qa/workshop-268-one-world-r2 ]] || refuse ref
+[[ "${GITHUB_REPOSITORY_ID:-}" == 1504035015 ]] || refuse repository_id
+[[ "${GITHUB_REF:-}" == refs/heads/qa/workshop-268-heat-one-world ]] || refuse ref
 [[ "${GITHUB_EVENT_NAME:-}" == push ]] || refuse event
 [[ "${GITHUB_RUN_ATTEMPT:-}" == 1 ]] || refuse attempt
-[[ "${CRAFTAI_WORKSHOP_ONE_SHOT:-}" == workshop-268-readonly-single-v1 ]] || refuse opt_in
+[[ "${CRAFTAI_WORKSHOP_ONE_SHOT:-}" == workshop-268-heat-readonly-single-v1 ]] || refuse opt_in
 [[ "$#" == 0 ]] || refuse args
 qa=$(cd "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 [[ "${CRAFTAI_WORKSHOP_QA_ROOT:-}" == "$qa" ]] || refuse qa_dir
 root=$(cd "$qa/../.." && pwd -P)
 head=$(git -C "$root" rev-parse HEAD) || refuse revision
 python3 -B "$qa/event_gate.py" "${GITHUB_EVENT_PATH:-}" "$head" || refuse creation_gate
+python3 -B "$qa/event_gate.py" --checkout "$root" "$head" shared || refuse checkout_boundary
 home="${HOME:-}"
 [[ "${RUNNER_TEMP:-}" =~ ^/[A-Za-z0-9._/-]+$ ]] || refuse runner_tmp
 tmp=$(realpath -e -- "$RUNNER_TEMP") || refuse runner_tmp
@@ -42,7 +45,7 @@ game="$home/stage/game"
 [[ ! -L "$game/.craftai-shared-launch.lock" ]] || refuse not_staged
 [[ "$(readlink -- "/proc/$$/fd/9")" == "$game/.craftai-shared-launch.lock" ]] || refuse not_staged
 [[ "${CRAFTAI_SHARED_RUN:-}" =~ ^[a-f0-9]{16}$ ]] || refuse run_id
-flags="-Dcraftai.live.game=$game -Dcraftai.live.run=$CRAFTAI_SHARED_RUN -Dcraftai.live.mode=workshop_268_readonly -Dcraftai.live.wave.trace=true"
+flags="-Dcraftai.live.game=$game -Dcraftai.live.run=$CRAFTAI_SHARED_RUN -Dcraftai.live.mode=workshop_268_readonly -Dcraftai.live.wave.trace=true -Dcraftai.live.mek_heat_fixture=true"
 [[ "${CRAFTAI_SHARED_JVM_FLAGS:-}" == "$flags" ]] || refuse launch_flags
 [[ -n "${JAVA_HOME_21_X64:-}" ]] || refuse jdk21
 [[ -x "$JAVA_HOME_21_X64/bin/java" ]] || refuse jdk21

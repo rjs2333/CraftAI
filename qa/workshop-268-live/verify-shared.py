@@ -2,6 +2,7 @@
 """Check one closed .268 world. Output only fixed case results, no raw evidence."""
 from pathlib import Path
 import json
+from importlib import import_module
 import re
 import struct
 import sys
@@ -9,9 +10,12 @@ import uuid
 from read_native import nbt,not_locked
 from layout_native import get_chunk,blocks_at,named_block
 
-CASES=(("layout_powah","preview"),("layout_ars","preview"),("ae2_linked","observed"),
-       ("mek_sides_enrich","observed"),("mek_sides_denied","unavailable"))
-EVENTS=("launch","summoned","verified","verified","verified","verified","revoked","verified","saved")
+HEAT=import_module("heat-closeout")
+HEAT_STATUS=tuple((r[0],r[1]) for r in HEAT.CASES)
+CASES=(("layout_powah","preview"),("layout_ars","preview"),("ae2_linked","observed"),("mek_sides_enrich","observed"),
+       *HEAT_STATUS[:2],("mek_sides_denied","unavailable"),HEAT_STATUS[2])
+AUTHORIZED=6
+EVENTS=("launch","summoned",*("verified",)*AUTHORIZED,"revoked",*("verified",)*(len(CASES)-AUTHORIZED),"saved")
 MEK="mekanism:enrichment_chamber"
 STOCK={"config0":[1,1,1,1,1,1],"eject0":0,"config3":[1,1,4,8,1,1],"eject3":0}
 BLUE="ae2:blue_smart_cable"
@@ -19,7 +23,7 @@ BUS="ae2:cable_bus"
 DRIVE="ae2:drive"
 KEY=re.compile(r"[a-z0-9_.-]+:[a-z0-9_./-]+")
 ERRORS=frozenset(("receipt","same_world","wrong_case","layout_receipt","ae2_receipt","mek_receipt",
-                  "native_lock","native_player","native_inventory","policy","layout_scene","ae2_scene","mek_scene","native_decode"))
+                  "native_lock","native_player","native_inventory","policy","layout_scene","ae2_scene","mek_scene","mek_heat_saved_proof","native_decode"))
 
 def need(ok, code):
     if not ok:raise ValueError(code)
@@ -96,10 +100,15 @@ def check_outcomes(events):
     revoked=next(e["data"]["tick"] for e in events if e["event"]=="revoked")
     need(type(revoked) is int,"wrong_case")
     last=-1
+    heat_rows=[]
     for i,((case,status),row) in enumerate(zip(CASES,verified,strict=True)):
         r=row["result"]; a,b=row["armed_tick"],row["verified_tick"]
         need(type(a) is int and type(b) is int and last<a<=b<a+600 and row["case"]==r["caseId"]==case
-              and row["denied"] is (i==4) and ((b<revoked) if i<4 else (a>=revoked)),"wrong_case")
+              and row["denied"] is (i>=AUTHORIZED) and ((b<revoked) if i<AUTHORIZED else (a>=revoked)),"wrong_case")
+        if (case,status) in HEAT_STATUS:
+            heat_rows.append(row)
+            last=b
+            continue
         need(r["status"]==status and type(r["luaCalls"]) is int and r["luaCalls"]==1 and r["inventoryUnchanged"] is True,
              "wrong_case")
         if i<3:
@@ -114,6 +123,7 @@ def check_outcomes(events):
             need(r["originalUnchanged"] is True and type(r["faces"]) is int and type(r["channels"]) is int
                  and (r["faces"],r["channels"])==((6,5) if i==3 else (0,0)),"mek_receipt")
         last=b
+    HEAT.verify_results(heat_rows,revoked)
 
 def main(game,run):
     need(re.fullmatch(r"[a-f0-9]{16}",run),"receipt")
@@ -165,9 +175,17 @@ def main(game,run):
 
     policy=world/"serverconfig/worksite-observer.json"
     need(policy.is_file() and not policy.is_symlink() and policy.stat().st_size<8192,"policy")
-    need(json.loads(policy.read_text(),object_pairs_hook=strict)==dict(isolated_fixture=True,enabled=False,owner=str(owner),
+    heated=last["heat_scene"]
+    # Triangulate the stage cells from the already validated original enrichment station position.
+    quantum=(x+1,y,z-3)
+    heater=(x-3,y,z-1)
+    heat_sites=[dict(kind="station",block=block,**dict(zip("xyz",point,strict=True)))
+                for block,point in ((HEAT.QUANTUM,quantum),(HEAT.HEATER,heater))]
+    need(type(heated) is list and len(heated)==2 and [row["pos"] for row in heated]==[list(quantum),list(heater)],"mek_heat_saved_proof")
+    need(HEAT.strict_same(json.loads(policy.read_text(),object_pairs_hook=strict),dict(isolated_fixture=True,enabled=False,owner=str(owner),
         dimension="minecraft:overworld",companions=[str(body)],radius=10,
-        sites=[dict(kind="station",block=MEK,x=x,y=y,z=z)],layout_preview_plots=[]),"policy")
+        sites=[dict(kind="station",block=MEK,x=x,y=y,z=z),*heat_sites],layout_preview_plots=[])),"policy")
+    HEAT.verify_native(world,heated,heat_sites,get_chunk,named_block,not_locked)
     need(not_locked(world/"session.lock"),"native_lock")
     print("PASS workshop_268_one_world_saved_rechecked_lock_released")
     for case,status in CASES:print("PASS",case,status)

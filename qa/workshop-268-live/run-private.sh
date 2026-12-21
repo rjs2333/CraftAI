@@ -4,11 +4,13 @@ set -euo pipefail
 umask 077
 refuse() { printf 'FAIL private_%s\n' "$1" >&2; exit 1; }
 [[ "${GITHUB_ACTIONS:-}" == true ]] || refuse actions_only
+[[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || refuse github_hosted
 [[ "${GITHUB_REPOSITORY:-}" == rjs2333/CraftAI ]] || refuse repository
-[[ "${GITHUB_REF:-}" == refs/heads/qa/workshop-268-one-world-r2 ]] || refuse ref
+[[ "${GITHUB_REPOSITORY_ID:-}" == 1504035015 ]] || refuse repository_id
+[[ "${GITHUB_REF:-}" == refs/heads/qa/workshop-268-heat-one-world ]] || refuse ref
 [[ "${GITHUB_EVENT_NAME:-}" == push ]] || refuse event
 [[ "${GITHUB_RUN_ATTEMPT:-}" == 1 ]] || refuse attempt
-[[ "${CRAFTAI_WORKSHOP_ONE_SHOT:-}" == workshop-268-readonly-single-v1 ]] || refuse opt_in
+[[ "${CRAFTAI_WORKSHOP_ONE_SHOT:-}" == workshop-268-heat-readonly-single-v1 ]] || refuse opt_in
 [[ "$#" == 4 ]] || refuse args
 game=$1
 run=$2
@@ -20,6 +22,7 @@ qa="${CRAFTAI_WORKSHOP_QA_ROOT:-}"
 root=$(cd "$qa/../.." && pwd -P)
 head=$(git -C "$root" rev-parse HEAD) || refuse revision
 python3 -B "$qa/event_gate.py" "${GITHUB_EVENT_PATH:-}" "$head" || refuse creation_gate
+python3 -B "$qa/event_gate.py" --checkout "$root" "$head" shared || refuse checkout_boundary
 adapter="$qa/launch-adapter.sh"
 [[ "$4" == "$adapter" ]] || refuse adapter
 [[ -x "$adapter" ]] || refuse adapter
@@ -44,8 +47,8 @@ set -o noclobber
     flock -n 9 || refuse already_locked
     python3 -B "$here/check-staged-mods.py" "$game/mods" || refuse staged_mods
     export CRAFTAI_SHARED_GAME="$game" CRAFTAI_SHARED_RUN="$run"
-    export CRAFTAI_SHARED_JVM_FLAGS="-Dcraftai.live.game=$game -Dcraftai.live.run=$run -Dcraftai.live.mode=workshop_268_readonly -Dcraftai.live.wave.trace=true"
-    if ! timeout 11m "$adapter" >"$game/shared-client-console.private.log" 2>&1; then
+    export CRAFTAI_SHARED_JVM_FLAGS="-Dcraftai.live.game=$game -Dcraftai.live.run=$run -Dcraftai.live.mode=workshop_268_readonly -Dcraftai.live.wave.trace=true -Dcraftai.live.mek_heat_fixture=true"
+    if ! timeout --kill-after=15s 11m "$adapter" >"$game/shared-client-console.private.log" 2>&1; then
         refuse client_did_not_close_cleanly
     fi
     python3 -B "$here/verify-shared.py" "$game" "$run" || refuse saved_world_rejected
