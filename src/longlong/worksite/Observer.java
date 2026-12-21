@@ -69,6 +69,7 @@ public final class Observer {
             numen.api("atm", "Read stock ATM10 alloy variants in your own bag.", AtmAlloyApi.class);
             numen.api("bag", "Optional own-inventory record and exact lookup.", OwnBagApi.class);
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
+            numen.api("production", "Observe current delivery stock and an authorized work machine.", ProductionEvidenceApi.class);
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
             numen.api("mekanism", "Read exact effective Mekanism recipes.", MekanismRecipeApi.class);
@@ -141,6 +142,21 @@ public final class Observer {
         }
         var view = new View(body.serverLevel(), body, settings.scope().radius());
         return view.loaded(at) && view.permitted(at) && view.visible(at) && block.equals(view.identity(at));
+    }
+
+    /** Exact current local slots, using the same chest lock and visibility rules as the survey. */
+    static List<Policy.Stack> exactStock(NumenPlayer body, Settings settings, Policy.Cell at) {
+        if (cell(body.blockPosition()).distance2(at) > (long) settings.scope().radius() * settings.scope().radius())
+            return null;
+        for (var site : settings.scope().approved()) {
+            if (site.kind() != Policy.Kind.STOCK || !site.at().equals(at)) continue;
+            var view = new View(body.serverLevel(), body, settings.scope().radius());
+            if (!view.loaded(at) || !view.permitted(at) || !view.visible(at)
+                    || !site.expectedBlock().equals(view.identity(at))
+                    || view.approach(at) == Policy.Approach.UNKNOWN) return null;
+            return view.stored(at);
+        }
+        return null;
     }
 
     /** Flint supplies already principal- and world-scoped hits, still unpaged and unaggregated. */
