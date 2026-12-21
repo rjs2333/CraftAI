@@ -6,21 +6,22 @@ import re
 import subprocess
 import sys
 
-BRANCH="qa/mekanism-enrichment-single-isolated-r2"
+BRANCH="qa/mekanism-enrichment-single-isolated-r3"
 REF="refs/heads/"+BRANCH
 REPO="rjs2333/CraftAI"
 EMPTY="0"*40
-PARENT="13a85b010b4810fcc067c68bf3f3fb38e2db8402"
-PARENT_TREE="79d82be39e00d094a45d32a6c41756e929f4991f"
+PARENT="9199bfd6d674600a89c8f6ffab59ee28c02a2900"
+PARENT_TREE="ccfab35e304eae6ce6a608e2e139be557c17dc64"
 NEW={
-    '.github/workflows/mekanism-enrichment-single-isolated-r2.yml',
+    'qa/enrichment-single-isolated/PackCodecProof.java',
+    'qa/enrichment-single-isolated/test_pack_default.py',
+    '.github/workflows/mekanism-enrichment-single-isolated-r3.yml',
     'qa/enrichment-single-isolated/README.zh-CN.md',
     'qa/enrichment-single-isolated/checkout_gate.py',
     'qa/enrichment-single-isolated/close_status.py',
-    'qa/enrichment-single-isolated/outer.py',
-    'qa/enrichment-single-isolated/stage.py',
+    'qa/enrichment-single-isolated/closeout.py',
     'qa/enrichment-single-isolated/supervisor.py',
-    'qa/enrichment-single-isolated/test_close_status.py',
+    'qa/enrichment-single-isolated/test_nbt_stages.py',
     'qa/enrichment-single-isolated/test_single.py',
 }
 SHA=re.compile(r"[a-f0-9]{40}",re.ASCII)
@@ -33,7 +34,7 @@ def exact_event(env, event):
     return (env.get("GITHUB_ACTIONS")=="true" and env.get("RUNNER_ENVIRONMENT")=="github-hosted"
             and env.get("GITHUB_REPOSITORY")==REPO and env.get("GITHUB_REF")==REF
             and env.get("GITHUB_EVENT_NAME")=="push" and env.get("GITHUB_RUN_ATTEMPT")=="1"
-            and env.get("CRAFTAI_SINGLE_ISOLATED_GITHUB_GATE")=="one-native-single-isolated-r2"
+            and env.get("CRAFTAI_SINGLE_ISOLATED_GITHUB_GATE")=="one-native-single-isolated-r3"
             and bool(SHA.fullmatch(sha)) and sha!=EMPTY
             and event["repository"].get("full_name")==REPO and event.get("ref")==REF
             and event.get("before")==EMPTY and event.get("after")==sha

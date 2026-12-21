@@ -66,6 +66,9 @@ def source():
         raise SystemExit("FAIL owner_native_profile_review")
 ''','''        raise SystemExit(fail_code(report))
 ''')
+    x=rep(x,'from close_status import fail_code','from close_status import fail_code, NBT_STAGES')
+    x=rep(x,'from seam_diag import Report,FIELDS,reconstruct','from seam_diag import Report,FIELDS,SAVE,reconstruct')
+    x=rep(x,'FIELDS["fixture"].add("single_wire")','FIELDS["fixture"].add("single_wire")\nSAVE.update(NBT_STAGES)')
     return compile(x,"isolated-single-native-supervisor","exec")
 
 

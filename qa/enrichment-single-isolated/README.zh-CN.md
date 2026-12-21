@@ -11,3 +11,8 @@
 
 ## 首轮真实失败与次轮诊断
 [50716750917](https://github.com/rjs2333/CraftAI/actions/runs/50716750917) 唯一公开失败是 native_close。由真实父源码可知该标签只在宿主已核验正向原生 SDK 与 F7 后拒读两条同 nonce FIFO 帧后设置；尚未进入外层独立保存验收。旧标签同时覆盖内层退出非零与宿主等候超时，内层退出也合并窗口驱动、客户端退出、输入记录和原生保存回读。无法从这份公开回执反推具体一个。R2 仅拆这些边界为固定分类，不输出原退出状态、路径、原日志或内容，且不放宽关闭/NBT/锁；唯一新首推分支为 qa/mekanism-enrichment-single-isolated-r2，不重开 R1。
+
+## R2 实测边界，R3 只补 NBT 诊断
+[R2 50718239340](https://github.com/rjs2333/CraftAI/actions/runs/50718239340) 已通过协议读/撤权、客户端正常退出和输入记录，内层停在原先的 inner_save_nbt；外层独立保存还未开始。旧输出不足以判定缺档、坏压缩、格式、元数据、意外 pack 或重查锁失败。两次历史 workflow 均无可下载存档。用精确锁版 NbtIo.writeCompressed、JDK createTempFile 和 Util.safeReplaceFile 离线写出的合成 world/player 可被相同 FD、权限、单链接、双大小门及 NBT 校验完整接受。它不是旧失败现场，不能宣布根因。R3 各阶段只输出固定码，保存确认不降级。只登记候选，不触发。
+
+原生正控找到一个确实需要修的兼容缺口：锁定 .267 WorldDataConfiguration.CODEC 对完整缺席的 DataPacks 使用 vanilla 已启用、禁用列表空。精确默认对象真的省略该键；等价新对象可以显式写出它。两组原生写档样本都通过修正版完整闭档，旧检查会因缺键拒绝真实默认形状。修正版只对整个键缺席采用默认，出现时必须是带 Enabled/Disabled 的原生 mapping，两列表有界且元素必须合法字符串；拒绝显式覆盖包和本地同名目录/链接。诊断子阶段、原生 owner、SDK、F7 和内外两次独立存档边界均保留。这证明旧校验有确切缺口；没有 R2 现场存档，仍不指认它是 R2 首个失败条件。

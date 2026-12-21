@@ -40,16 +40,24 @@ RAW=RAW[:a]+'''    with directory(game,"saves") as saves, directory(saves,name) 
                 need(all(absent(policy,key) for key in ("worksite-observer.json","enrichment-locator-host-v1")),
                      "fixture_policy_or_ledger")
         observe("policy_absent")
-        data=nbt_saved(world,"level.dat")["Data"]
+        data=nbt_saved(world,"level.dat","level",observe)
+        observe("level_root_fields")
+        data=data["Data"]
+        observe("player_directory")
         with directory(world,"playerdata") as players:
-            bodydata=nbt_saved(players,f"{body}.dat")
+            bodydata=nbt_saved(players,f"{body}.dat","player",observe)
+        observe("world_metadata")
         need(data["LevelName"]==name and data["GameType"]==1 and not data["allowCommands"]
              and data["WorldGenSettings"]["dimensions"]["minecraft:overworld"]["generator"]["type"]=="minecraft:flat","actual_world")
+        observe("pack_directory")
         if not absent(world,"datapacks"):
             with directory(world,"datapacks") as packs:
                 need(absent(packs,"craftai-blind-fixture-override"),"no_reload_pack")
-        need("file/craftai-blind-fixture-override" not in data["DataPacks"]["Enabled"],"no_reload")
+        observe("pack_metadata")
+        verified_pack_config(data)
+        observe("lock_recheck")
         need(lock_free(world,not_locked),"native_lock")
+    observe("player_identity")
 '''+RAW[z:]
 RAW=rep(RAW,'and counts[TARGET]==0 and not_locked(lock),','and counts[TARGET]==0,')
 a=RAW.index('    return {"scope":')
@@ -71,9 +79,7 @@ native_source=rep(native_source,'''def nbt(path):
     need(path.is_file() and not path.is_symlink(), "not an exact native save file")
     with gzip.open(path) as compressed:
         raw = compressed.read(LIMIT + 1)
-''','''def nbt(data):
-    with gzip.open(io.BytesIO(data)) as compressed:
-        raw = compressed.read(LIMIT + 1)
+''','''def nbt(raw):
 ''')
 scope={"__name__":"single_native_closeout","__file__":str(BASE/"closeout.py"),
        "directory":directory,"load":load,"lock_free":lock_free,"absent":absent}
@@ -91,11 +97,54 @@ def not_locked(fd):
     return flock.from_buffer_copy(fcntl.fcntl(fd,fcntl.F_GETLK,bytes(query))).type==fcntl.F_UNLCK
 
 
-def nbt_saved(parent,name):
-    return exact["nbt"](load(parent,name,2*1024*1024))
+def nbt_saved(parent,name,kind,observe):
+    if kind not in ("level","player"):
+        raise ValueError("wrong_nbt_kind")
+    observe(kind+"_file")
+    try:
+        packed=load(parent,name,2*1024*1024)
+    except FileNotFoundError:
+        observe(kind+"_missing")
+        raise
+    observe(kind+"_gzip")
+    with gzip.open(io.BytesIO(packed)) as stream:
+        raw=stream.read(exact["LIMIT"]+1)
+    if len(raw)>exact["LIMIT"]:
+        raise ValueError("native_save_too_large")
+    observe(kind+"_parse")
+    return exact["nbt"](raw)
 
 
-scope.update(not_locked=not_locked,nbt_saved=nbt_saved)
+OVERRIDE_PACK="file/craftai-blind-fixture-override"
+PACK_LIMIT=512
+PACK_NAME_MAX=256
+
+
+def verified_pack_config(data):
+    if type(data) is not dict:
+        raise ValueError("pack_level_mapping")
+    # Exact pinned WorldDataConfiguration.CODEC: only omission of the entire DataPacks key
+    # means DataPackConfig.DEFAULT. Unlike the native lenient decoder, invalid present data
+    # is suspicious in independent evidence and is never treated as a default.
+    if "DataPacks" not in data:
+        return ("vanilla",),()
+    raw=data["DataPacks"]
+    if type(raw) is not dict or raw.keys()!={"Enabled","Disabled"}:
+        raise ValueError("pack_fields")
+    result=[]
+    for key in ("Enabled","Disabled"):
+        entry=raw[key]
+        if (type(entry) is not list or len(entry)>PACK_LIMIT or any(
+            type(name) is not str or not name or len(name.encode("utf-8"))>PACK_NAME_MAX
+            or any(ord(c)<32 or 127<=ord(c)<160 for c in name) for name in entry)):
+            raise ValueError("pack_list")
+        if OVERRIDE_PACK in entry:
+            raise ValueError("no_reload")
+        result.append(tuple(entry))
+    return tuple(result)
+
+
+scope.update(not_locked=not_locked,nbt_saved=nbt_saved,verified_pack_config=verified_pack_config)
 closeout_fd=scope["closeout_fd"]
 
 

@@ -1,0 +1,42 @@
+name: Mekanism single natural goal, native isolated SDK, zero secrets
+on:
+  push:
+    branches: [qa/mekanism-enrichment-single-isolated-r3]
+permissions:
+  contents: read
+concurrency:
+  group: craftai-enrichment-single-isolated-r3-first-push
+  cancel-in-progress: false
+jobs:
+  single-enrichment-keyless:
+    if: >-
+      github.repository == 'rjs2333/CraftAI' &&
+      github.ref == 'refs/heads/qa/mekanism-enrichment-single-isolated-r3' &&
+      github.run_attempt == 1 && github.event.created == true && github.event.deleted == false &&
+      github.event.forced == false && github.event.before == '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Exact one-time first-push gate
+        env:
+          CRAFTAI_SINGLE_ISOLATED_GITHUB_GATE: one-native-single-isolated-r3
+        run: |
+          test -f qa/enrichment-single-isolated/checkout_gate.py
+          test ! -L qa/enrichment-single-isolated/checkout_gate.py
+          python3 -B qa/enrichment-single-isolated/checkout_gate.py github-gate
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Prepare the known private Xvfb dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y xvfb xauth xdotool x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: Isolate one temporary world; original owner, one SDK read, F7 and independently verified save
+        env:
+          CRAFTAI_SINGLE_ISOLATED_GITHUB_GATE: one-native-single-isolated-r3
+        run: python3 -B qa/enrichment-single-isolated/stage.py

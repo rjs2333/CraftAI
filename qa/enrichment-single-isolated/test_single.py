@@ -22,7 +22,7 @@ def pack(v):
         b=v.encode(); return struct.pack(">H",len(b))+b
     if type(v) is int: return struct.pack(">i",v)
     if type(v) is tuple: return struct.pack(">i",len(v))+b"".join(map(pack,v))
-    if type(v) is list: return bytes([codes[type(v[0])]])+struct.pack(">i",len(v))+b"".join(map(pack,v))
+    if type(v) is list: return bytes([codes[type(v[0])] if v else 0])+struct.pack(">i",len(v))+b"".join(map(pack,v))
     return b"".join(bytes([codes[type(x)]])+pack(k)+pack(x) for k,x in v.items())+b"\0"
 
 
@@ -49,7 +49,7 @@ class Review(unittest.TestCase):
         files=world/"playerdata";files.mkdir(parents=True)
         (world/"session.lock").write_bytes("☃".encode())
         nbt(world/"level.dat",{"Data":{"LevelName":world_name,"GameType":1,"allowCommands":0,
-          "DataPacks":{"Enabled":["vanilla"]},"WorldGenSettings":{"dimensions":{"minecraft:overworld":{"generator":{"type":"minecraft:flat"}}}}}})
+          "DataPacks":{"Enabled":["vanilla"],"Disabled":[]},"WorldGenSettings":{"dimensions":{"minecraft:overworld":{"generator":{"type":"minecraft:flat"}}}}}})
         nbt(files/f"{body}.dat",{"Dimension":"minecraft:overworld","UUID":(0,0,0,3),
           "Inventory":[{"Slot":0,"id":ORE,"count":1},{"Slot":1,"id":"minecraft:iron_nugget","count":1}]})
         control=self.game/"owner-lua-control";control.mkdir()
@@ -115,7 +115,7 @@ class Review(unittest.TestCase):
     def test_current_parent_event_never_accepts_old_run(self):
         env={"GITHUB_ACTIONS":"true","RUNNER_ENVIRONMENT":"github-hosted","GITHUB_REPOSITORY":gate.REPO,
              "GITHUB_REF":gate.REF,"GITHUB_EVENT_NAME":"push","GITHUB_RUN_ATTEMPT":"1",
-             "CRAFTAI_SINGLE_ISOLATED_GITHUB_GATE":"one-native-single-isolated-r2","GITHUB_SHA":"a"*40}
+             "CRAFTAI_SINGLE_ISOLATED_GITHUB_GATE":"one-native-single-isolated-r3","GITHUB_SHA":"a"*40}
         event={"repository":{"full_name":gate.REPO},"ref":gate.REF,"before":gate.EMPTY,"after":"a"*40,
                "created":True,"deleted":False,"forced":False}
         self.assertTrue(gate.exact_event(env,event))
