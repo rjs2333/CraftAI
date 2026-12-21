@@ -3,6 +3,7 @@ package craftai.blindlocal;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /** Private one-read QA transport. Worker handles blocking FIFO; the integrated server never waits on it. */
@@ -12,6 +13,7 @@ final class SingleNativeWire {
     private final ArrayBlockingQueue<Actual> sdk = new ArrayBlockingQueue<>(1);
     private final ArrayBlockingQueue<Revoked> deny = new ArrayBlockingQueue<>(1);
     private final String run;
+    private final CountDownLatch preGrantReady=new CountDownLatch(1);
     volatile boolean requested, release, done, failed;
 
     SingleNativeWire(String run) {
@@ -22,11 +24,13 @@ final class SingleNativeWire {
         thread.start();
     }
 
+    void observeRealPreGrantReady() { preGrantReady.countDown(); }
     boolean publish(Actual actual) { return requested && !failed && sdk.offer(actual); }
     boolean revoked(Revoked event) { return release && !failed && deny.offer(event); }
 
     private void io() {
         try (PeerWire peer=new PeerWire("/bridge")) {
+            if (!preGrantReady.await(130,TimeUnit.SECONDS)) throw PeerWire.invalid();
             peer.send("N1",run,"ready");
             match(peer,"1","read","s1");
             requested=true;

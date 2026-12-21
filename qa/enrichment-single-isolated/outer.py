@@ -41,7 +41,7 @@ def local_substitute(history):
     return "read","s1"
 
 
-def main(enclosure,work,src,j21,j25,run):
+def main(enclosure,work,src,j21,j25,run,transaction=None):
     global STAGE
     import fcntl, os, secrets, signal, socket, time
     for p in (enclosure,work,src,j21,j25):
@@ -93,7 +93,7 @@ def main(enclosure,work,src,j21,j25,run):
                 need(checked.stdout==("BOUNDARY_READY "+run+"\n").encode("ascii") and cmd.poll() is None)
                 Frames(broker).give(["N0",run,"admit"])
                 STAGE="isolated_native_ipc"
-                evidence=assay(broker,run,local_substitute)
+                evidence=assay(broker,run,local_substitute if transaction is None else transaction.start)
                 STAGE="native_close"
                 outcome=wait_stage(cmd)
                 if outcome:
@@ -118,6 +118,10 @@ def main(enclosure,work,src,j21,j25,run):
         closed=closeout_fd(pinned_game,run,independent)
         STAGE="independent_wire_binding"
         result=for_report(closed,evidence)|{"runner_process_isolation_verified":True}
+        if transaction is not None:
+            STAGE="primary_final_witness"
+            result=result|transaction.finish(evidence,result)
+            result["model_calls"]=2
         import json
         print(json.dumps(result,sort_keys=True,separators=(",",":")))
 

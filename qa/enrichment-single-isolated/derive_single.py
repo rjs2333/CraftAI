@@ -66,6 +66,10 @@ def derive():
                 }
                 mark("callback","validated");
                 pending=null; receipt=null; step++;''')
+    x=rep(x,'                        poseLocked=true;',
+          '                        poseLocked=true;\n                        wire.observeRealPreGrantReady();')
+    # The model chooses before real F8/Yes opens the short lease; this is just fixture pacing.
+    x=rep(x,'                    wantApprove=true;','                    wantApprove=wire.requested;')
     x=rep(x,'                    if (approveQueueDrained) {','                    if (approveQueueDrained && wire.requested) {')
     x=rep(x,'send("cold",localTip(localGoal,"cold"),true,false,tick);','send("cold",true,true,false,tick);')
     a=x.index("                case 2 -> { captureTruth"); z=x.index("                    wantWithdraw=true;",a)
