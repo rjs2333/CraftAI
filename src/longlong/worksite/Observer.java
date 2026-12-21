@@ -58,10 +58,19 @@ public final class Observer {
 
     public Observer() {
         NumenPlugins.register("workshop", numen -> {
+            numen.api("ars", "Read current Ars apparatus recipes.", ArsApparatusApi.class);
+            numen.api("bees", "Read current native advanced beehive recipe declarations.", ProductiveBeesHiveApi.class);
+            numen.api("industrial", "Read effective Industrial Foregoing fluid laser recipes and conditions.", IndustrialFluidLaserApi.class);
+            numen.api("occultism", "Read current Occultism ritual declarations without performing them.", OccultismRitualApi.class);
+            numen.api("pneumatic", "Read exact effective PneumaticCraft pressure chamber recipes.", PneumaticPressureApi.class);
+            numen.api("powah", "Read an authorized local Powah Energizing Orb.", PowahOrbApi.class);
+            numen.api("atm", "Read stock ATM10 alloy variants in your own bag.", AtmAlloyApi.class);
             numen.api("bag", "Optional own-inventory record and exact lookup.", OwnBagApi.class);
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
+            numen.api("mekanism", "Read exact effective Mekanism recipes.", MekanismRecipeApi.class);
+            numen.api("runic", "Read the approved local runic altar.", RunicAltarApi.class);
             numen.api("cooperation", "Read the local division of labour.", CooperationApi.class);
         });
     }
@@ -112,6 +121,17 @@ public final class Observer {
     static Policy.Snapshot measure(NumenPlayer body, Settings settings) {
         return Policy.observe(cell(body.blockPosition()), settings.scope(),
                 new View(body.serverLevel(), body, settings.scope().radius()));
+    }
+
+    /** One approved, loaded, visible exact block; never enumerate other catalogued sites. */
+    static boolean visibleStation(NumenPlayer body, Settings settings, Policy.Cell at, String block) {
+        var origin = cell(body.blockPosition());
+        if (origin.distance2(at) > (long) settings.scope().radius() * settings.scope().radius()
+                || !settings.scope().approved().contains(new Policy.Site(at, Policy.Kind.STATION, block))) {
+            return false;
+        }
+        var view = new View(body.serverLevel(), body, settings.scope().radius());
+        return view.loaded(at) && view.permitted(at) && view.visible(at) && block.equals(view.identity(at));
     }
 
     /** Flint supplies already principal- and world-scoped hits, still unpaged and unaggregated. */
