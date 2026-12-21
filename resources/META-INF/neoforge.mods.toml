@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="longlong_worksite_observer"
-version="0.2.1-flint-trial"
+version="0.2.1-flint-trial-nf268"
 displayName="Longlong Worksite Observer"
 description="Optional observation, short-term trial feedback and local role reporting for isolated MineAI worksite tests."
 [[dependencies.longlong_worksite_observer]]
@@ -27,6 +27,6 @@ side="BOTH"
 [[dependencies.longlong_worksite_observer]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.267]"
+versionRange="[21.1.268]"
 ordering="NONE"
 side="BOTH"

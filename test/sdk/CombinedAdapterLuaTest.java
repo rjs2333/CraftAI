@@ -30,6 +30,8 @@ public final class CombinedAdapterLuaTest {
                     IndustrialFluidLaserApi.withheld("wrong_recipe_type")),
             new Expect("workshop.occultism.ritual_recipe", new OccultismRitualApi.OccultismRecipeQuery("occultism:test_case"),
                     OccultismRitualApi.unavailable("mod_unavailable")),
+            new Expect("workshop.mekanism_machine.sides", new MekanismMachineSidesApi.MekanismMachineSidesPosition(3, 64, 1),
+                    MekanismMachineSidesApi.withheld("unavailable")),
             new Expect("workshop.bag.gap", new OwnBagApi.GapRequest("minecraft:iron_ingot", 8),
                     OwnBagApi.gapFrom(new OwnBagApi.BagResult("observed", 3, 37), 8)),
         };
@@ -48,6 +50,8 @@ public final class CombinedAdapterLuaTest {
             assert(workshop.bees.hive_recipe('productivebees:withered').status == 'missing_recipe')
             assert(workshop.industrial.fluid_laser_recipe('industrialforegoing:test_case').status == 'wrong_recipe_type')
             assert(workshop.occultism.ritual_recipe('occultism:test_case').status == 'mod_unavailable')
+            local mk = workshop.mekanism_machine.sides(3,64,1)
+            assert(mk.status == 'unavailable' and #mk.faces == 0 and mk.write_policy == 'read_only')
             local b = workshop.bag.gap('minecraft:iron_ingot',8)
             assert(b.status == 'observed' and b.shortfall == 5)
             return 'combined'
@@ -70,6 +74,6 @@ public final class CombinedAdapterLuaTest {
         } finally {
             script.close();
         }
-        System.out.println("PASS one native Lua VM/catalog dispatched nine adapters and legacy bag without cross-talk; fixtures only");
+        System.out.println("PASS one native Lua VM/catalog dispatched ten adapters and legacy bag without cross-talk; fixtures only");
     }
 }
