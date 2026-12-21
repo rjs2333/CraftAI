@@ -46,7 +46,13 @@ public final class Observer {
 
     record Settings(UUID owner, Set<UUID> companions, String dimension, Policy.Scope scope,
                     boolean review, boolean roles, boolean bag, boolean ledgerEnabled, boolean fixtureLift, boolean fixtureGuard,
-                    List<LayoutPlanner.Plot> layoutPlots) {}
+                    List<LayoutPlanner.Plot> layoutPlots, DeliveryOwnerBinding.Declaration delivery) {
+        Settings(UUID owner, Set<UUID> companions, String dimension, Policy.Scope scope,
+                 boolean review, boolean roles, boolean bag, boolean ledgerEnabled, boolean fixtureLift, boolean fixtureGuard,
+                 List<LayoutPlanner.Plot> layoutPlots) {
+            this(owner,companions,dimension,scope,review,roles,bag,ledgerEnabled,fixtureLift,fixtureGuard,layoutPlots,null);
+        }
+    }
 
     record Context(Path root, UUID owner, UUID companion, String dimension, long tick) {}
     record Session(Context context, Settings settings) {}
@@ -70,6 +76,7 @@ public final class Observer {
             numen.api("bag", "Optional own-inventory record and exact lookup.", OwnBagApi.class);
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
             numen.api("production", "Observe current delivery stock and an authorized work machine.", ProductionEvidenceApi.class);
+            numen.api("delivery", "Operate a previously owner-bound local delivery order.", DeliveryOrderApi.class);
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
             numen.api("mekanism", "Read exact effective Mekanism recipes.", MekanismRecipeApi.class);
@@ -207,8 +214,11 @@ public final class Observer {
             Policy.Kind kind=Policy.Kind.valueOf(string(row,"kind").toUpperCase(Locale.ROOT));
             approved.add(new Policy.Site(new Policy.Cell(x,y,z),kind,block));
         }
-        return new Settings(owner,Set.copyOf(selected),dimension,new Policy.Scope(integer(v,"radius"),approved),
+        var base = new Settings(owner,Set.copyOf(selected),dimension,new Policy.Scope(integer(v,"radius"),approved),
                 bool(v, "review_enabled"), bool(v, "roles_enabled"), bool(v, "bag_ledger_enabled"), bool(v,"ledger_enabled"), bool(v,"lift_enabled"), bool(v,"guard_enabled"), LayoutPreviewApi.parsePlots(v));
+        var delivery = DeliveryOwnerBinding.parse(v,base);
+        return delivery == null ? base : new Settings(base.owner(),base.companions(),base.dimension(),base.scope(),
+                base.review(),base.roles(),base.bag(),base.ledgerEnabled(),base.fixtureLift(),base.fixtureGuard(),base.layoutPlots(),delivery);
     }
     private static int integer(JsonObject j,String k){
         var v=j.get(k).getAsJsonPrimitive();
