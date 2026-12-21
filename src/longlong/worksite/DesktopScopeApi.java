@@ -34,12 +34,14 @@ public final class DesktopScopeApi {
     private static final int FOLLOW_TICKS = 40;
     private DesktopScopeApi() {}
 
-    private record Scope(UUID generation, UUID owner, UUID companion, String dimension, Follow follow) {
+    private record Scope(UUID generation, UUID owner, UUID companion, String dimension, Follow follow, DeliveryConsent delivery) {
         String tuple() { return generation + "|" + owner + "|" + companion + "|" + dimension; }
         boolean matches(String world, String ownerId, String dim) {
             return generation.toString().equals(world) && owner.toString().equals(ownerId) && dimension.equals(dim);
         }
     }
+
+    private static final class DeliveryConsent { boolean enabled; int latestSubmit; }
 
     private static final class Follow {
         private UUID epoch;
@@ -80,9 +82,10 @@ public final class DesktopScopeApi {
     static boolean bind(ServerPlayer owner, NumenPlayer companion) {
         if (!WorkshopConfig.enabled(Feature.COOPERATION) || !matches(owner, companion)) return false;
         var scope = new Scope(UUID.randomUUID(), owner.getUUID(), companion.getUUID(),
-                owner.serverLevel().dimension().location().toString(), new Follow());
+                owner.serverLevel().dimension().location().toString(), new Follow(), new DeliveryConsent());
         var before = ACTIVE.put(owner.serverLevel().getServer(), scope);
-        if (before != null) before.follow.invalidate(false);
+        if (before != null) {before.follow.invalidate(false);before.delivery.enabled=false;}
+        OrdinaryDeliveryApi.retire(owner.serverLevel().getServer());
         return true;
     }
 
@@ -104,6 +107,8 @@ public final class DesktopScopeApi {
         if (scope != null && (scope.owner.equals(owner.getUUID()) || scope.companion.equals(owner.getUUID()))) {
             ACTIVE.remove(server);
             scope.follow.invalidate(false);
+            scope.delivery.enabled=false;
+            OrdinaryDeliveryApi.retire(server);
         }
     }
 
@@ -121,6 +126,29 @@ public final class DesktopScopeApi {
         return true;
     }
 
+    static boolean setDelivery(ServerPlayer owner, boolean enabled) {
+        var server=owner.serverLevel().getServer();
+        if(!server.isSameThread()) return false;
+        var scope=ACTIVE.get(server);
+        if(scope==null || !scope.owner.equals(owner.getUUID()) || !live(server,scope)) return false;
+        scope.delivery.enabled=enabled && WorkshopConfig.enabled(Feature.COOPERATION);
+        if(!enabled) OrdinaryDeliveryApi.retire(server);
+        return !enabled || scope.delivery.enabled;
+    }
+
+    static ServerPlayer deliveryOwner(ServerCall call, String world, String owner, String dim, boolean needsConsent) {
+        var active=scopeFor(call);
+        if(active==null || !active.matches(world,owner,dim) || needsConsent && !active.delivery.enabled) return null;
+        return call.her().serverLevel().getServer().getPlayerList().getPlayer(active.owner);
+    }
+
+    static boolean claimDeliveryRequest(ServerCall call, int cursor) {
+        var scope=scopeFor(call);
+        if(scope==null || !scope.delivery.enabled || cursor<=scope.delivery.latestSubmit)return false;
+        scope.delivery.latestSubmit=cursor;
+        return true;
+    }
+
     private static boolean live(MinecraftServer server, Scope scope) {
         var owner = server.getPlayerList().getPlayer(scope.owner);
         return server.getPlayerList().getPlayer(scope.companion) instanceof NumenPlayer companion
@@ -135,6 +163,8 @@ public final class DesktopScopeApi {
         if (!WorkshopConfig.enabled(Feature.COOPERATION) || !live(server, scope)) {
             ACTIVE.remove(server);
             scope.follow.invalidate(false);
+            scope.delivery.enabled=false;
+            OrdinaryDeliveryApi.retire(server);
             return;
         }
         var moving = scope.follow.moving;
@@ -155,7 +185,8 @@ public final class DesktopScopeApi {
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent event) {
         var scope = ACTIVE.remove(event.getServer());
-        if (scope != null) scope.follow.invalidate(false);
+        if (scope != null) { scope.follow.invalidate(false); scope.delivery.enabled=false; }
+        OrdinaryDeliveryApi.retire(event.getServer());
     }
 
     private static Scope scopeFor(ServerCall call) {
