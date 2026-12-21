@@ -12,7 +12,7 @@
 
 1. 用支持 **Cortico World API 6** 的 Coopanion（设置入口按 **0.2.28** 核对）。解压同次下载的 **CraftAI-World .zip**，在「World 扩展 → 扩展市场 → 手动安装 → 本地」选含 `package.json` 的 `CraftAI-World` 文件夹，按宿主提示安装并启用。不要直接选择 ZIP。
 2. 进入本机单人档，在 MineAI 启用「外接大脑」。准星对着自己的同伴，输入 `/craftai connect`。再到「CraftAI World → 连接游戏」，点「从 MineAI 本机配置导入」，选择该实例的 `config/numen/mcp_server.json`，确认同一位同伴。无需把游戏端口放到公网，也不用手抄令牌。
-3. 桌面聊天问「你自己背包的铁锭凑到 32 个还差多少？」。这次查看的是**同伴**的背包，和游戏里的 `/craftai bag` 不同。普通档目前**只读**；「跟我来」「停下」仍走已有专用 CraftLab。退出、换档或在游戏里输入 `/craftai disconnect` 会结束这次只读配对，重进按提示再连。
+3. 桌面聊天问「你自己背包的铁锭凑到 32 个还差多少？」。这次查看的是**同伴**的背包，和游戏里的 `/craftai bag` 不同。普通档配对默认只读。想试跟随时，在游戏里输入 `/craftai allow-follow`，再在桌宠对话里说「跟我来」或「停下」；`/craftai disallow-follow` 关闭跟随，不影响查包。退出、换档或在游戏里输入 `/craftai disconnect` 会结束这次配对；重进按提示再连。普通档仍不能通过这一配对读箱、搬运或接订单。
 
 桌宠沿用 Coopanion 已选的模型，不必在 World 再填一份 Key。填自己的 API 地址、模型 ID 和 Key，去 Coopanion「高级模式 → 模型连接」；验证供应商是否接通，去「开始 → 已连接的模型 → 测试连接」。游戏连通和模型连通是两回事：一个失败，不需要两个都重配。
 
