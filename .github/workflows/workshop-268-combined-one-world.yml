@@ -1,0 +1,72 @@
+name: CraftAI combined .268 product, one isolated world
+on:
+  push:
+    branches: [qa/workshop-268-combined-one-world]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: craftai-workshop-268-combined-one-world
+  cancel-in-progress: false
+
+jobs:
+  native-workshop:
+    if: >-
+      github.repository == 'rjs2333/CraftAI' &&
+      github.repository_id == '1504035015' &&
+      github.event.repository.full_name == 'rjs2333/CraftAI' &&
+      github.event.repository.id == 1504035015 &&
+      github.ref == 'refs/heads/qa/workshop-268-combined-one-world' &&
+      github.run_attempt == 1 &&
+      toJSON(github.event.created) == 'true' &&
+      toJSON(github.event.deleted) == 'false' &&
+      toJSON(github.event.forced) == 'false' &&
+      github.event.before == '0000000000000000000000000000000000000000' &&
+      github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    steps:
+      - name: Refuse execution outside a GitHub-hosted runner
+        shell: bash
+        env:
+          OFFICIAL_RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          test "${OFFICIAL_RUNNER_KIND:-}" = github-hosted
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Require first creation at exact locked source revision
+        run: bash qa/workshop-268-live/run-ci.sh --check-only
+      - name: Exercise all three Bash cutoffs without a client
+        run: bash qa/workshop-268-live/test-entry-cutoff.sh
+      - name: Exercise the diagnostic allowlist
+        run: python3 -B qa/workshop-268-live/summarize-diag.py --self-test
+      - name: Check fixed source fallback and digest rejection without network
+        run: python3 -B qa/workshop-268-live/fetch-runtime.py --self-test
+      - name: Read previously verified public shared witness skeleton
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: rjs2333/CraftAI
+          ref: 2c61f63c0780485088d82d171978eda1c210a643
+          path: .shared-workshop-qa
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '25'
+          distribution: temurin
+      - name: Set up disposable Xvfb display
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -y
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-xserver-utils libgl1-mesa-dri mesa-vulkan-drivers
+      - name: One isolated workshop .268 world, no account or model
+        shell: bash
+        env:
+          CRAFTAI_WORKSHOP_ONE_SHOT: workshop-268-combined-readonly-single-v1
+        run: bash qa/workshop-268-live/run-ci.sh
