@@ -12,12 +12,13 @@ public final class RegistryTest {
         assert Observer.class.getAnnotation(Mod.class).value().equals("longlong_worksite_observer");
         new Observer();
         var names = ApiRegistry.functions().stream().map(f -> f.fullName()).toList();
-        assert names.equals(List.of("workshop.ars.apparatus_recipe", "workshop.ars.source_storage", "workshop.atm.awakened_alloy", "workshop.bag.gap",
+        assert names.equals(List.of("workshop.ae2.processing_routes", "workshop.ars.apparatus_recipe", "workshop.ars.source_storage", "workshop.atm.awakened_alloy", "workshop.bag.gap",
                 "workshop.bag.lookup", "workshop.bag.verify", "workshop.bees.hive_recipe",
-                "workshop.cooperation.roles", "workshop.delivery.advance", "workshop.delivery.feed", "workshop.delivery.status", "workshop.delivery.submit", "workshop.delivery.take", "workshop.industrial.fluid_laser_recipe", "workshop.layout.ae2_link", "workshop.layout.preview", "workshop.learning.advice",
+                "workshop.cooperation.roles", "workshop.delivery.advance", "workshop.delivery.feed", "workshop.delivery.status", "workshop.delivery.submit", "workshop.delivery.take", "workshop.evilcraft.blood_infuser", "workshop.evilcraft.blood_recipe", "workshop.evilcraft.dark_tank", "workshop.hnn.fabricator", "workshop.hnn.simulation", "workshop.industrial.fluid_laser_recipe", "workshop.layout.ae2_link", "workshop.layout.preview", "workshop.learning.advice",
                 "workshop.learning.begin", "workshop.learning.check", "workshop.learning.forget",
                 "workshop.ledger.search", "workshop.mekanism.crystallizing",
                 "workshop.mekanism_configurator.preflight_item", "workshop.mekanism_machine.sides",
+                "workshop.mekanism_multiblock.sps_port",
                 "workshop.mekanism_sidecheck.preflight_side", "workshop.occultism.ritual_recipe",
                 "workshop.pneumatic.pressure_recipe", "workshop.powah.orb", "workshop.production.diagnose", "workshop.production.observe", "workshop.runic.altar",
                 "workshop.survey.inspect")) : names;

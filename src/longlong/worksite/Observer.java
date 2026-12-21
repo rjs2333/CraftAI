@@ -65,13 +65,16 @@ public final class Observer {
 
     public Observer() {
         NumenPlugins.register("workshop", numen -> {
+            numen.api("ae2", "Read installed local AE2 processing patterns without submitting a craft.", Ae2ProcessingApi.class);
             numen.api("ars", "Read current Ars apparatus recipes.", ArsApparatusApi.class);
             numen.api("bees", "Read current native advanced beehive recipe declarations.", ProductiveBeesHiveApi.class);
             numen.api("layout", "Preview a bounded owner-approved layout without placing or changing anything.", LayoutPreviewApi.class);
+            numen.api("evilcraft", "Read effective EvilCraft blood recipes and one authorized local machine.", EvilCraftBloodApi.class);
             numen.api("industrial", "Read effective Industrial Foregoing fluid laser recipes and conditions.", IndustrialFluidLaserApi.class);
             numen.api("occultism", "Read current Occultism ritual declarations without performing them.", OccultismRitualApi.class);
             numen.api("pneumatic", "Read exact effective PneumaticCraft pressure chamber recipes.", PneumaticPressureApi.class);
             numen.api("powah", "Read an authorized local Powah Energizing Orb.", PowahOrbApi.class);
+            numen.api("hnn", "Read authorized Hostile Neural Networks machines.", HnnMachineApi.class);
             numen.api("atm", "Read stock ATM10 alloy variants in your own bag.", AtmAlloyApi.class);
             numen.api("bag", "Optional own-inventory record and exact lookup.", OwnBagApi.class);
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
@@ -81,6 +84,7 @@ public final class Observer {
             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
             numen.api("mekanism", "Read exact effective Mekanism recipes.", MekanismRecipeApi.class);
             numen.api("mekanism_machine", "Read the sided configuration of one authorized Mekanism station.", MekanismMachineSidesApi.class);
+            numen.api("mekanism_multiblock", "Read one approved actual Mekanism multiblock port.", MekanismSpsPortApi.class);
             numen.api("mekanism_sidecheck", "Fail-closed single-face Mekanism menu preflight; does not write.", MekanismSideControlApi.class);
             numen.api("mekanism_configurator", "Read-only check of one native ITEM Configurator step; cannot write.", MekanismConfiguratorApi.class);
             numen.api("runic", "Read the approved local runic altar.", RunicAltarApi.class);
