@@ -70,6 +70,7 @@ public final class Observer {
             numen.api("bees", "Read current native advanced beehive recipe declarations.", ProductiveBeesHiveApi.class);
             numen.api("layout", "Preview a bounded owner-approved layout without placing or changing anything.", LayoutPreviewApi.class);
             numen.api("evilcraft", "Read effective EvilCraft blood recipes and one authorized local machine.", EvilCraftBloodApi.class);
+            numen.api("forbidden_forge", "Observe one original Forbidden Arcanus forge and its actual ritual state.", ForbiddenForgeApi.class);
             numen.api("industrial", "Read effective Industrial Foregoing fluid laser recipes and conditions.", IndustrialFluidLaserApi.class);
             numen.api("occultism", "Read current Occultism ritual declarations without performing them.", OccultismRitualApi.class);
             numen.api("pneumatic", "Read exact effective PneumaticCraft pressure chamber recipes.", PneumaticPressureApi.class);

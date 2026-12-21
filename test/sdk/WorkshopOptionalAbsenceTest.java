@@ -11,6 +11,7 @@ public final class WorkshopOptionalAbsenceTest {
     public static void main(String[] args) {
         for(String type:List.of("appeng.me.GridNode","mekanism.common.tile.interfaces.ISideConfiguration",
                 "owmii.powah.block.energizing.EnergizingOrbTile","com.hollingsworth.arsnouveau.common.block.tile.ArcanePedestalTile",
+                "com.stal111.forbidden_arcanus.common.block.entity.forge.HephaestusForgeBlockEntity",
                 "org.cyclops.evilcraft.blockentity.BlockEntityBloodInfuser", "org.cyclops.cyclopscore.fluid.SingleUseTank")) {
             boolean absent=false;
             try{Class.forName(type,false,Observer.class.getClassLoader());}
@@ -21,6 +22,7 @@ public final class WorkshopOptionalAbsenceTest {
         var names=ApiRegistry.functions().stream().map(f->f.fullName()).toList();
         var pkg=Set.of("workshop.layout.preview","workshop.layout.ae2_link","workshop.mekanism_machine.sides",
                 "workshop.evilcraft.blood_infuser","workshop.evilcraft.blood_recipe","workshop.evilcraft.dark_tank",
+                "workshop.forbidden_forge.inspect",
                 "workshop.mekanism_sidecheck.preflight_side","workshop.mekanism_configurator.preflight_item");
         assert names.containsAll(pkg) && new TreeSet<>(names).size()==names.size();
         assert names.stream().noneMatch(n -> n.contains("advance_item") || n.contains("lease_") || n.contains("qa_"));
