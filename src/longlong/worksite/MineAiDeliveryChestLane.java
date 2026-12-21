@@ -45,6 +45,7 @@ final class MineAiDeliveryChestLane implements Lane {
     private final ProductionEvidenceApi.ProductionTarget target;
     private final BooleanSupplier lease;
     private final DeliveryOrderService service;
+    private final Policy.Cell exhibit;
 
     private volatile boolean retired;
     private ChestMenu authorizedMenu;
@@ -58,6 +59,12 @@ final class MineAiDeliveryChestLane implements Lane {
 
     MineAiDeliveryChestLane(NumenPlayer body, ServerPlayer owner, BlockEntity chest, BlockEntity machine, Order order,
                             Scope scope, ProductionEvidenceApi.ProductionTarget target, BooleanSupplier lease) {
+        this(body,owner,chest,machine,order,scope,target,lease,null);
+    }
+
+    MineAiDeliveryChestLane(NumenPlayer body, ServerPlayer owner, BlockEntity chest, BlockEntity machine, Order order,
+                            Scope scope, ProductionEvidenceApi.ProductionTarget target, BooleanSupplier lease,
+                            Policy.Cell exhibit) {
         if (!(chest instanceof ChestBlockEntity || chest instanceof BarrelBlockEntity) || target == null || order == null
                 || body == null || owner == null || lease == null || scope == null || machine == null
                 || !body.getUUID().toString().equals(scope.companion())
@@ -80,6 +87,7 @@ final class MineAiDeliveryChestLane implements Lane {
         this.order = order;
         this.target = target;
         this.lease = lease;
+        this.exhibit = exhibit;
         this.service = new DeliveryOrderService(order, scope, this);
     }
 
@@ -263,6 +271,10 @@ final class MineAiDeliveryChestLane implements Lane {
             }
         }
         return new Move(before, before, 0);
+    }
+
+    @Override public void completed(Completion evidence) {
+        if (exhibit!=null && current()) FirstSuccessExhibit.offer(level,body,owner,exhibit,evidence);
     }
 
     private boolean matches(ItemStack stack) {

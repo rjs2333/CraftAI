@@ -50,6 +50,20 @@ public final class DeliveryOwnerBindingTest {
             var base = settings(malformed);
             assert base != null && base.scope().approved().size() == 2 && base.delivery() == null;
         }
+        var shelfPolicy=JsonParser.parseString(POLICY).getAsJsonObject();
+        shelfPolicy.getAsJsonArray("sites").add(JsonParser.parseString(
+                """
+                {"x":13,"y":64,"z":-4,"kind":"stock","block":"minecraft:barrel"}
+                """));
+        var withShelf=JsonParser.parseString(LANE).getAsJsonObject();
+        shelfPolicy.add("delivery_lane",withShelf);
+        for (String candidate : new String[]{"[13,64,-4]","[12,64,-3]","[14,64,-3]","[99,64,0]","null"}) {
+            withShelf.add("exhibit",JsonParser.parseString(candidate));
+            var parsed=Observer.parse(shelfPolicy.toString()).delivery();
+            assert parsed!=null;
+            if (candidate.equals("[13,64,-4]"))assert parsed.exhibit().equals(new Policy.Cell(13,64,-4));
+            else assert parsed.exhibit()==null;
+        }
         assert DeliveryOwnerBinding.submit(null,order(CHEST,ITEM),null) == null;
         System.out.println("PASS owner delivery policy selection and unbound default; native lane requires the real owner");
     }

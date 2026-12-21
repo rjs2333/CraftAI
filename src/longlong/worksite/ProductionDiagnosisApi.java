@@ -43,14 +43,14 @@ public final class ProductionDiagnosisApi {
             @Doc("Z of the approved chamber.") int z,
             @Doc("Exact effective target enrichment recipe ID.") String recipe,
             @Doc("machine, or held_if_empty to inspect the companion's real held feed only if the machine input slot is empty.") String feed_source,
-            @Doc("diagnose for a new staged check; recovery only to recheck a confirmed blocker after a correction.") String phase) {}
+            @Doc("diagnose for a staged check; recovery to recheck a blocker; puzzle_recovery and puzzle_result to witness one new native batch.") String phase) {}
 
     public record ProductionDiagnosisReading(
             @Doc("Native evidence-guided diagnosis status; neither a write nor proof of delivery.") String state,
             @Doc("The next allowed check or recommended review, not a machine command.") String next,
             @Doc("Number of accepted diagnostic probes for this episode.") int probes,
             @Doc("A past blocker reordered checks; it is not a finding.") boolean used_hint,
-            @Doc("Fixed evidence phase: awaiting_native_window, awaiting_next_tick, probe_requested, probe_observed, recovery_waiting, recovery_progress_observed, or withheld.") String evidence,
+            @Doc("Fixed evidence phase: awaiting_native_window, awaiting_next_tick, probe_requested, probe_observed, recovery_waiting, recovery_progress_observed, puzzle_empty_output_baseline, puzzle_waiting_for_output, puzzle_native_output_observed, or withheld.") String evidence,
             @Doc("Most recent accepted/required logical tick; -1 when withheld.") long tick,
             @Doc("Accepted powered progress samples used to establish this episode's stall.") int qualification_samples,
             @Doc("INPUT_RECIPE or OUTPUT_CAPACITY for an executed probe, otherwise empty.") String probe,
@@ -60,7 +60,7 @@ public final class ProductionDiagnosisApi {
     public static ProductionDiagnosisReading diagnose(ServerCall call, ProductionDiagnosisTarget query) {
         if (query == null || !Policy.registryId(query.recipe())
                 || !("machine".equals(query.feed_source()) || "held_if_empty".equals(query.feed_source()))
-                || !("diagnose".equals(query.phase()) || "recovery".equals(query.phase()))
+                || !List.of("diagnose", "recovery", "puzzle_recovery", "puzzle_result").contains(query.phase() == null ? "" : query.phase())
                 || call == null || call.isReplay() || call.her() == null) return withheld();
         var body = call.her();
         var level = body.serverLevel();
@@ -96,6 +96,13 @@ public final class ProductionDiagnosisApi {
     private record Flow(Key key, Stamp stamp, Pulse pulse, int qualification, Progress pending) {}
     private record Blocked(Key key, Stamp stamp, Pulse pulse, Probe reason, Progress progress, int qualification) {}
     private record Fact(Finding finding, String origin) {}
+    private record PuzzleCycle(Key key, String device, long epoch, WeakReference<Object> recipe,
+                               Pulse running, Blocked blocked) {
+        boolean matches(Key target, String instance, long currentEpoch, NativeRecipe current, long tick) {
+            return key.equals(target) && device.equals(instance) && epoch == currentEpoch && recipe.get() == current.recipe()
+                    && tick >= running.tick() && tick - running.tick() <= RECOVERY_TICKS;
+        }
+    }
 
     /** These values never retain a level, player, recipe manager, recipe holder, or tile strongly. */
     private static final class Lane {
@@ -111,6 +118,7 @@ public final class ProductionDiagnosisApi {
         MachineStallExperiment experiment = new MachineStallExperiment(1_200);
         Flow flow;
         Blocked blocked;
+        PuzzleCycle puzzle;
 
         Lane(NumenPlayer body, Object owner, Observer.Settings settings) {
             this.body = new WeakReference<>(body);
@@ -129,6 +137,7 @@ public final class ProductionDiagnosisApi {
                 epoch++;
                 flow = null;
                 blocked = null;
+                puzzle = null;
                 experiment = new MachineStallExperiment(1_200);
             }
             manager = new WeakReference<>(current);
@@ -188,8 +197,16 @@ public final class ProductionDiagnosisApi {
             if (prior.pending() == null && tick - prior.pulse().tick() < MIN_WINDOW_TICKS)
                 return render(null, "awaiting_native_window", tick, prior.qualification());
         }
+
         var pulse = pulse(tile, tick);
-        if ("recovery".equals(query.phase())) return recovery(lane, key, device, tile, body, recipe, pulse);
+        if ("puzzle_result".equals(query.phase())) return puzzleResult(lane, key, device, tile, recipe, pulse);
+        if ("puzzle_recovery".equals(query.phase())) {
+            var ongoing = lane.puzzle;
+            if (ongoing != null && ongoing.matches(key, device, lane.epoch, recipe, tick)
+                    && lane.blocked == null) return puzzleReading(ongoing.blocked(), "puzzle_empty_output_baseline", ongoing.running().tick());
+            return recovery(lane, key, device, tile, body, recipe, pulse, true);
+        }
+        if ("recovery".equals(query.phase())) return recovery(lane, key, device, tile, body, recipe, pulse, false);
         if (lane.flow == null || !lane.flow.key().equals(key)
                 || !lane.flow.stamp().scope().instance().equals(device)) {
             lane.clearEpisode();
@@ -268,7 +285,7 @@ public final class ProductionDiagnosisApi {
     }
 
     private static ProductionDiagnosisReading recovery(Lane lane, Key key, String device, BlockEntity tile,
-            NumenPlayer body, NativeRecipe recipe, Pulse pulse) throws ReflectiveOperationException {
+            NumenPlayer body, NativeRecipe recipe, Pulse pulse, boolean puzzle) throws ReflectiveOperationException {
         var old = lane.blocked;
         if (old == null || !old.key().equals(key) || old.stamp().recipeEpoch() != lane.epoch
                 || !old.stamp().scope().instance().equals(device) || pulse.tick() <= old.pulse().tick()
@@ -286,10 +303,50 @@ public final class ProductionDiagnosisApi {
         if (recheck.finding() != Finding.CLEAR) {
             return renderFact(null, "recovery_waiting", pulse.tick(), old.qualification(), old.reason(), recheck);
         }
+        if (puzzle) {
+            var in = nativeSlot(tile, "InputInventorySlot");
+            var out = nativeSlot(tile, "OutputInventorySlot");
+            if (in == null || out == null
+                    || !puzzleBaseline(pulse, in.getCount(), recipe.definition().consume(), out.getCount()))
+                return renderFact(null, "recovery_waiting", pulse.tick(), old.qualification(), old.reason(), recheck);
+            lane.puzzle = new PuzzleCycle(key, device, lane.epoch, new WeakReference<>(recipe.recipe()), pulse, old);
+            lane.blocked = null;
+            return puzzleReading(old, "puzzle_empty_output_baseline", pulse.tick());
+        }
         lane.blocked = null;
         return renderFact(new Progress(MachineStallExperiment.State.NOT_STALLED, Next.OBSERVE_RUNNING,
                 old.progress().probes(), old.progress().usedHint()), "recovery_progress_observed",
                 pulse.tick(), old.qualification(), old.reason(), recheck);
+    }
+
+    // A one-batch practice window: no stock totals, output must actually be zero at the
+    // native recovery sample. Upgrades or a replaced tile/recipe never carry the old proof.
+    static boolean puzzleBaseline(Pulse pulse, int input, int consume, int output) {
+        return pulse.readable() && pulse.progress() > 0 && input == consume && consume > 0 && output == 0;
+    }
+
+    static boolean puzzleOutput(Pulse before, Pulse current, int input, int output, int expected, boolean exact) {
+        long dt = current.tick() - before.tick();
+        return before.readable() && before.progress() > 0 && dt >= Math.max(1, before.required() - before.progress())
+                && dt <= RECOVERY_TICKS && current.required() == before.required() && current.progress() == 0
+                && input == 0 && expected > 0 && output == expected && exact;
+    }
+
+    private static ProductionDiagnosisReading puzzleResult(Lane lane, Key key, String device, BlockEntity tile,
+            NativeRecipe recipe, Pulse pulse) throws ReflectiveOperationException {
+        var cycle = lane.puzzle;
+        if (cycle == null || !cycle.matches(key, device, lane.epoch, recipe, pulse.tick())) return withheld();
+        var in = nativeSlot(tile, "InputInventorySlot");
+        var out = nativeSlot(tile, "OutputInventorySlot");
+        boolean witnessed = in != null && out != null && puzzleOutput(cycle.running(), pulse, in.getCount(),
+                out.getCount(), recipe.output().getCount(), ItemStack.isSameItemSameComponents(out, recipe.output()));
+        return puzzleReading(cycle.blocked(), witnessed ? "puzzle_native_output_observed" : "puzzle_waiting_for_output", pulse.tick());
+    }
+
+    private static ProductionDiagnosisReading puzzleReading(Blocked old, String evidence, long tick) {
+        return render(new Progress(MachineStallExperiment.State.NOT_STALLED, Next.OBSERVE_RUNNING,
+                old.progress().probes(), old.progress().usedHint()), evidence, tick, old.qualification(),
+                old.reason().name(), "", "CLEAR");
     }
 
     private static NativeRecipe nativeRecipe(RecipeHolder<?> holder) throws ReflectiveOperationException {
@@ -332,21 +389,12 @@ public final class ProductionDiagnosisApi {
 
     private static Fact probe(Probe probe, Key key, NumenPlayer body, BlockEntity tile, NativeRecipe recipe)
             throws ReflectiveOperationException {
-        var wanted = type(SLOT_ROOT + (probe == Probe.INPUT_RECIPE ? "InputInventorySlot" : "OutputInventorySlot"));
-        var slots = tile.getClass().getMethod("getInventorySlots", Direction.class).invoke(tile, (Object)null);
-        if (!(slots instanceof List<?> list) || list.size() != 3) return new Fact(Finding.UNKNOWN, "");
-        Object selected = null;
-        for (Object slot : list) {
-            if (slot != null && slot.getClass() == wanted) {
-                if (selected != null) return new Fact(Finding.UNKNOWN, "");
-                selected = slot;
-            }
-        }
-        if (selected == null) return new Fact(Finding.UNKNOWN, "");
-        var contract = type(SLOT_IFACE);
-        if (!(contract.getMethod("getStack").invoke(selected) instanceof ItemStack actual)) return new Fact(Finding.UNKNOWN, "");
+        String name = probe == Probe.INPUT_RECIPE ? "InputInventorySlot" : "OutputInventorySlot";
+        var selected = slot(tile, name);
+        var actual = stack(selected);
+        if (actual == null) return new Fact(Finding.UNKNOWN, "");
         if (probe == Probe.OUTPUT_CAPACITY) {
-            int permitted = (int)contract.getMethod("getLimit", ItemStack.class).invoke(selected, recipe.output());
+            int permitted = (int)type(SLOT_IFACE).getMethod("getLimit", ItemStack.class).invoke(selected, recipe.output());
             return new Fact(outputFit(actual, recipe.output(), permitted), "");
         }
         String feed = "MACHINE_INPUT";
@@ -364,6 +412,28 @@ public final class ProductionDiagnosisApi {
         Object itemType = ingredient.getClass().getMethod("testType", ItemStack.class).invoke(ingredient, inputSample);
         // A matching item with too few pieces is not evidence that the ingredient changed.
         return new Fact(itemType instanceof Boolean fits && !fits ? Finding.BLOCKING : Finding.UNKNOWN, feed);
+    }
+
+    private static Object slot(BlockEntity tile, String name) throws ReflectiveOperationException {
+        var wanted = type(SLOT_ROOT + name);
+        var slots = tile.getClass().getMethod("getInventorySlots", Direction.class).invoke(tile, (Object)null);
+        if (!(slots instanceof List<?> list) || list.size() != 3) return null;
+        Object selected = null;
+        for (Object slot : list) {
+            if (slot == null || slot.getClass() != wanted) continue;
+            if (selected != null) return null;
+            selected = slot;
+        }
+        return selected;
+    }
+
+    private static ItemStack stack(Object slot) throws ReflectiveOperationException {
+        if (slot == null) return null;
+        return type(SLOT_IFACE).getMethod("getStack").invoke(slot) instanceof ItemStack stack ? stack : null;
+    }
+
+    private static ItemStack nativeSlot(BlockEntity tile, String name) throws ReflectiveOperationException {
+        return stack(slot(tile, name));
     }
 
     static Finding outputFit(ItemStack existing, ItemStack produced, int limit) {
