@@ -36,6 +36,8 @@ public final class WorkshopCommands {
                 .then(Commands.literal("connect").executes(c -> connect(c.getSource())))
                 .then(Commands.literal("allow-follow").executes(c -> followPermission(c.getSource(), true)))
                 .then(Commands.literal("disallow-follow").executes(c -> followPermission(c.getSource(), false)))
+                .then(Commands.literal("allow-delivery").executes(c -> deliveryPermission(c.getSource(), true)))
+                .then(Commands.literal("disallow-delivery").executes(c -> deliveryPermission(c.getSource(), false)))
                 .then(Commands.literal("disconnect").executes(c -> disconnect(c.getSource())))
                 .then(Commands.literal("recipe").then(Commands.argument("id", ResourceLocationArgument.id())
                         .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
@@ -130,6 +132,14 @@ public final class WorkshopCommands {
         if (!DesktopScopeApi.setFollow((ServerPlayer)source.getEntity(), enable))
             return failure(source, "follow_needs_connection");
         source.sendSuccess(() -> Component.translatable(TEXT + (enable ? "follow_enabled" : "follow_disabled")), false);
+        return 1;
+    }
+
+    private static int deliveryPermission(CommandSourceStack source, boolean enable) {
+        if (!localOwner(source)) return 0;
+        if (!DesktopScopeApi.setDelivery((ServerPlayer)source.getEntity(), enable))
+            return failure(source, "delivery_needs_connection");
+        source.sendSuccess(() -> Component.translatable(TEXT + (enable ? "delivery_enabled" : "delivery_disabled")), false);
         return 1;
     }
 

@@ -46,6 +46,7 @@ final class MineAiDeliveryChestLane implements Lane {
     private final BooleanSupplier lease;
     private final DeliveryOrderService service;
     private final Policy.Cell exhibit;
+    private final boolean chestOnly;
 
     private volatile boolean retired;
     private ChestMenu authorizedMenu;
@@ -65,18 +66,31 @@ final class MineAiDeliveryChestLane implements Lane {
     MineAiDeliveryChestLane(NumenPlayer body, ServerPlayer owner, BlockEntity chest, BlockEntity machine, Order order,
                             Scope scope, ProductionEvidenceApi.ProductionTarget target, BooleanSupplier lease,
                             Policy.Cell exhibit) {
-        if (!(chest instanceof ChestBlockEntity || chest instanceof BarrelBlockEntity) || target == null || order == null
-                || body == null || owner == null || lease == null || scope == null || machine == null
+        this(body,owner,chest,machine,order,scope,target,lease,exhibit,false);
+    }
+
+    static MineAiDeliveryChestLane ordinary(NumenPlayer body, ServerPlayer owner, BlockEntity chest, Order order,
+                                          Scope scope, BooleanSupplier lease) {
+        return new MineAiDeliveryChestLane(body,owner,chest,null,order,scope,null,lease,null,true);
+    }
+
+    private MineAiDeliveryChestLane(NumenPlayer body, ServerPlayer owner, BlockEntity chest, BlockEntity machine, Order order,
+                                    Scope scope, ProductionEvidenceApi.ProductionTarget target, BooleanSupplier lease,
+                                    Policy.Cell exhibit, boolean chestOnly) {
+        if (!(chest instanceof ChestBlockEntity || chest instanceof BarrelBlockEntity) || order == null
+                || body == null || owner == null || lease == null || scope == null
                 || !body.getUUID().toString().equals(scope.companion())
                 || !body.serverLevel().dimension().location().toString().equals(scope.dimension())
-                || target.cx() != order.box().x() || target.cy() != order.box().y() || target.cz() != order.box().z()
-                || !order.itemId().equals(target.item()))
+                || (!chestOnly && (machine == null || target == null || target.cx() != order.box().x()
+                    || target.cy() != order.box().y() || target.cz() != order.box().z()
+                    || !order.itemId().equals(target.item()))))
             throw new IllegalArgumentException("invalid native delivery binding");
         this.body = body;
         this.owner = owner;
         this.chest = chest;
         this.machine = machine;
-        this.machineAt = new BlockPos(target.mx(), target.my(), target.mz());
+        this.chestOnly=chestOnly;
+        this.machineAt = chestOnly ? null : new BlockPos(target.mx(), target.my(), target.mz());
         this.slots = (Container) chest;
         this.at = new BlockPos(order.box().x(), order.box().y(), order.box().z());
         this.level = body.serverLevel();
@@ -99,7 +113,7 @@ final class MineAiDeliveryChestLane implements Lane {
     }
 
     boolean configureFeed(String exactInput) {
-        if (feed != null || !current() || exactInput == null) return false;
+        if (chestOnly || feed != null || !current() || exactInput == null) return false;
         try {
             feed = new MineAiDeliveryFeedLane(body, owner, machine, exactInput, order.itemId(),
                     order.target(), this::machineActionAllowed, this::freshProduction);
@@ -120,7 +134,7 @@ final class MineAiDeliveryChestLane implements Lane {
 
     Pending<MineAiDeliveryTakeLane.TakeReceipt> takeFromCurrentMenu(ServerCall call, Order requested) {
         var status = service.status(requested);
-        if (!order.equals(requested) || !machineActionAllowed() || status.quantity() == null || status.remaining() <= 0)
+        if (chestOnly || !order.equals(requested) || !machineActionAllowed() || status.quantity() == null || status.remaining() <= 0)
             return Pending.of(new MineAiDeliveryTakeLane.TakeReceipt("unavailable", false, -1, 0, -1, -1, -1, -1));
         if (takeInherited == null)
             takeInherited = new MineAiDeliveryTakeLane(body, owner, machine, order.itemId(),
@@ -186,10 +200,15 @@ final class MineAiDeliveryChestLane implements Lane {
         var chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
         if (chunk == null || chest.isRemoved() || chest.getLevel() != level || chunk.getBlockEntities().get(at) != chest
                 || slots.getContainerSize() != 27 || !chest.getBlockPos().equals(at)) return false;
-        var machineChunk = level.getChunkSource().getChunkNow(machineAt.getX() >> 4, machineAt.getZ() >> 4);
-        if (machineChunk == null || machine.isRemoved() || machine.getLevel() != level
-                || !machine.getBlockPos().equals(machineAt) || machineChunk.getBlockEntities().get(machineAt) != machine)
-            return false;
+        if (chestOnly) {
+            if (chest instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity random
+                    && random.getLootTable() != null) return false;
+        } else {
+            var machineChunk = level.getChunkSource().getChunkNow(machineAt.getX() >> 4, machineAt.getZ() >> 4);
+            if (machineChunk == null || machine.isRemoved() || machine.getLevel() != level
+                    || !machine.getBlockPos().equals(machineAt) || machineChunk.getBlockEntities().get(machineAt) != machine)
+                return false;
+        }
         var state = chest.getBlockState();
         return !(chest instanceof ChestBlockEntity)
                 || (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) == ChestType.SINGLE);
@@ -225,6 +244,7 @@ final class MineAiDeliveryChestLane implements Lane {
     }
 
     @Override public Frame read() {
+        if (chestOnly) return !current() ? null : new Frame(level.getGameTime(), stock(slots), 0, Phase.IDLE);
         var actual = freshProduction();
         if (actual == null) return null;
         var phase = switch (actual.batch_state()) {
@@ -263,11 +283,16 @@ final class MineAiDeliveryChestLane implements Lane {
                 if (count <= 0) continue;
                 // Same locked MineAI operation that the normal transfer task invokes
                 // after native authorization; no raw setter, packet, or simulated input.
+                int bagBefore = chestOnly ? companionStock() : 0;
                 new ContainerOps().step(new ContainerOps.Move(from, to, count), body);
                 var after = read();
+                // For the ordinary lane this is a single native move with both slot owners
+                // checked; credit only when both whole-inventory deltas also agree.
+                int amount = chestOnly && after != null && after.tick() == before.tick()
+                        && after.stock() - before.stock() == count && bagBefore - companionStock() == count ? count : 0;
                 // First lane claims current stock only. Hooks may have made other writes
                 // during the move; identical inventory deltas are not exclusive provenance.
-                return after == null || menu() != menu ? null : new Move(before, after, 0);
+                return after == null || menu() != menu ? null : new Move(before, after, amount);
             }
         }
         return new Move(before, before, 0);
@@ -275,6 +300,19 @@ final class MineAiDeliveryChestLane implements Lane {
 
     @Override public void completed(Completion evidence) {
         if (exhibit!=null && current()) FirstSuccessExhibit.offer(level,body,owner,exhibit,evidence);
+    }
+
+    int companionStock() {
+        return stock(body.getInventory());
+    }
+
+    private int stock(Container container) {
+        int sum=0, limit=container == slots ? slots.getContainerSize() : Math.min(36,container.getContainerSize());
+        for (int i=0; i<limit; i++) {
+            var item=container.getItem(i);
+            if (matches(item)) sum += item.getCount();
+        }
+        return sum;
     }
 
     private boolean matches(ItemStack stack) {

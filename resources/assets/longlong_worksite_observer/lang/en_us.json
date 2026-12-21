@@ -33,6 +33,9 @@
   "longlong_worksite_observer.configuration.title": "CraftAI settings",
   "longlong_worksite_observer.configuration.section.craftai-server.toml": "CraftAI · Feature switches",
   "longlong_worksite_observer.configuration.section.craftai-server.toml.title": "CraftAI · Feature switches",
+  "craftai.command.delivery_needs_connection": "Connect your companion first.",
+  "craftai.command.delivery_enabled": "Delivery of carried items to the selected container is now allowed.",
+  "craftai.command.delivery_disabled": "Delivery permission withdrawn; the existing order retains its fixed target.",
   "craftai.command.follow_needs_connection": "Pair your companion with /craftai connect and ensure cooperation is enabled first.",
   "craftai.command.follow_enabled": "This session, the paired World may ask this companion to follow you or stop. No other actions allowed.",
   "craftai.command.follow_disabled": "Desktop follow is disabled; inventory pairing is unchanged."

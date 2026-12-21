@@ -33,6 +33,9 @@
   "longlong_worksite_observer.configuration.title": "CraftAI 设置",
   "longlong_worksite_observer.configuration.section.craftai-server.toml": "CraftAI · 功能开关",
   "longlong_worksite_observer.configuration.section.craftai-server.toml.title": "CraftAI · 功能开关",
+  "craftai.command.delivery_needs_connection": "先连接自己的同伴。",
+  "craftai.command.delivery_enabled": "已允许桌宠向实际选定的箱子交付已有物品。",
+  "craftai.command.delivery_disabled": "已撤销交货许可；已有订单不会重新计算。",
   "craftai.command.follow_needs_connection": "先对着自己的同伴输入 /craftai connect，并确认已打开协作功能。",
   "craftai.command.follow_enabled": "本次游戏允许配对的 World 让这位同伴跟随你或停止，不开放其他动作。",
   "craftai.command.follow_disabled": "已关闭桌宠跟随；只读库存配对不变。"
