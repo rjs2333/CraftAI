@@ -81,6 +81,7 @@ public final class Observer {
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
             numen.api("production", "Observe current delivery stock and an authorized work machine.", ProductionEvidenceApi.class);
             numen.api("delivery", "Operate a previously owner-bound local delivery order.", DeliveryOrderApi.class);
+            numen.api("play", "Read one current owner-scoped snapshot for two play routes.", PlaySnapshotApi.class);
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
             numen.api("learning", "Compare local observations and review uncertain outcomes.", ReviewApi.class);
             numen.api("mekanism", "Read exact effective Mekanism recipes.", MekanismRecipeApi.class);
