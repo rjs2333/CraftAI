@@ -108,6 +108,14 @@ public final class ArsApparatusApi {
         return exact(id, center, pedestals, new ArsApparatusOutput(itemId(result), result.getCount()), source, tick);
     }
 
+    @Fn("Read the native shared Source storage of one nearby approved Ars Nouveau station.")
+    @Example("return workshop.ars.source_storage(12, 65, -8)")
+    @Note("Ars Nouveau 5.14.0. Original finite Source Jar only. Zero is a measured empty jar, -1 is unknown.")
+    @Note("Shared storage is not a face connection: no relay/range inference, transfer, initialization, or placement.")
+    public static ArsSourceApi.ArsSourceReading source_storage(ServerCall call, ArsSourceApi.ArsSourceTarget query) {
+        return ArsSourceApi.read(call,query);
+    }
+
     private static ArsApparatusSelector selector(Ingredient ingredient, Method isCustom, Method values)
             throws ReflectiveOperationException {
         if (!Boolean.FALSE.equals(isCustom.invoke(ingredient))
