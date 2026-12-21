@@ -91,7 +91,7 @@ final class FirstSuccessExhibit extends SavedData {
 
     static void offer(ServerLevel level,NumenPlayer companion,ServerPlayer owner,Policy.Cell exhibit,Completion evidence) {
         if (!valid(evidence) || exhibit.equals(evidence.order().box()) || !level.getServer().isSameThread())return;
-        var authorized=Observer.authorized(companion);
+        var authorized=Observer.authorized(companion, WorkshopFeatures.Feature.COOPERATION);
         if (authorized==null || authorized.delivery()==null || !exhibit.equals(authorized.delivery().exhibit())
                 || !authorized.owner().equals(owner.getUUID())
                 || !authorized.delivery().permits(companion.getUUID(),evidence.order())

@@ -29,7 +29,9 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import longlong.worksite.WorkshopFeatures.Feature;
 
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -39,7 +41,7 @@ import java.lang.reflect.Field;
 import java.util.*;
 
 /** Optional test addon. No network, credentials, or default mutation permissions. */
-@Mod("longlong_worksite_observer")
+@Mod(WorkshopConfig.MOD_ID)
 public final class Observer {
     private static final int MAX_POLICY_BYTES=8192, MAX_BFS=96;
     private static final String POLICY="serverconfig/worksite-observer.json";
@@ -63,7 +65,13 @@ public final class Observer {
                 settings.owner(), body.getUUID(), settings.dimension(), level.getGameTime()), settings);
     }
 
-    public Observer() {
+    public Observer(ModContainer container) {
+        this();
+        WorkshopConfig.register(container);
+    }
+
+    // Package-private for the standalone SDK registration tests (no mod container).
+    Observer() {
         NumenPlugins.register("workshop", numen -> {
             numen.api("ae2", "Read installed local AE2 processing patterns without submitting a craft.", Ae2ProcessingApi.class);
             numen.api("ars", "Read current Ars apparatus recipes.", ArsApparatusApi.class);
@@ -80,6 +88,7 @@ public final class Observer {
             numen.api("bag", "Optional own-inventory record and exact lookup.", OwnBagApi.class);
             numen.api("ledger", "Search authorized historical warehouse stock.", LedgerApi.class);
             numen.api("production", "Observe current delivery stock and an authorized work machine.", ProductionEvidenceApi.class);
+            numen.api("desktop", "Read-only connection scope and enrolled companion inventory.", DesktopScopeApi.class);
             numen.api("delivery", "Operate a previously owner-bound local delivery order.", DeliveryOrderApi.class);
             numen.api("play", "Read one current owner-scoped snapshot for two play routes.", PlaySnapshotApi.class);
             numen.api("survey", "Voluntary owner-approved local observation.", Observer.class);
@@ -112,16 +121,20 @@ public final class Observer {
     public static Observation inspect(ServerCall call){
         if (call.isReplay()) return unavailable();
         var body = call.her();
-        var settings = authorized(body);
+        var settings = authorized(body, Feature.MACHINES);
         if (settings == null) return unavailable();
         var observed = measure(body, settings);
         boolean complete = observed.visibleStock() + observed.visibleStations() > 0
                 && observed.unknown() == 0 && observed.evidenceLimited() == 0
                 && observed.stocks().stream().noneMatch(Policy.StockRow::truncated);
-        var ledger = settings.ledgerEnabled() ? Ledger.recordSurvey(ledgerSession(body, settings), observed) : "disabled";
+        var ledger = settings.ledgerEnabled() && WorkshopConfig.enabled(Feature.LEARNING) ? Ledger.recordSurvey(ledgerSession(body, settings), observed) : "disabled";
         return new Observation(complete ? "observed" : "partial", observed.visibleStock(), observed.visibleStations(),
                 observed.unknown(), observed.evidenceLimited(), observed.stocks(), observed.items(),
                 observed.stations(), observed.withheld(), ledger);
+    }
+
+    static Settings authorized(NumenPlayer body, Feature feature) {
+        return body != null && WorkshopConfig.enabled(feature) ? authorized(body) : null;
     }
 
     static Settings authorized(NumenPlayer body) {

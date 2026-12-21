@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -24,7 +26,8 @@ public final class ReviewApi {
     private static Context open(ServerCall call) {
         var body = call.her();
         var level = body.serverLevel();
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.LEARNING);
+        if (settings != null && !WorkshopConfig.enabled(Feature.MACHINES)) return null;
         var memory = SESSIONS.access(level.getServer(), body.getUUID(), body, body.resolveOwnerPlayer(),
                 settings, call.isReplay());
         return memory == null ? null : new Context(settings, memory, level.getGameTime());

@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.entity.NumenPlayer;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -45,7 +47,7 @@ public final class PlaySnapshotApi {
         var body = call.her();
         var level = body.serverLevel();
         if (!level.getServer().isSameThread()) return "CWPLAY2|unavailable";
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.MACHINES);
         if (settings == null) return "CWPLAY2|unavailable";
         long tick = level.getGameTime();
         if (tick < 0 || tick > MAX_LUA) return "CWPLAY2|unavailable";

@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -89,7 +91,7 @@ public final class EvilCraftBloodApi {
     @Note("Requires EvilCraft 1.2.103 and Cyclops Core 1.30.2. It reads the present RecipeManager on every call.")
     @Note("Base duration and mB do not include machine upgrades; fixed plain output is expected, not produced.")
     public static BloodRecipe blood_recipe(ServerCall call, Query query) {
-        var scope = scope(call);
+        var scope = scope(call, Feature.RECIPES);
         if (scope == null) return recipeUnavailable("unavailable");
         if (!Policy.registryId(query.id())) return recipeUnavailable("invalid_id");
         try {
@@ -152,18 +154,18 @@ public final class EvilCraftBloodApi {
     }
 
     private record Scope(com.dwinovo.numen.entity.NumenPlayer body, ServerLevel level, Observer.Settings settings) {}
-    private static Scope scope(ServerCall call) {
+    private static Scope scope(ServerCall call, Feature feature) {
         if (call == null || call.isReplay()) return null;
         var body = call.her();
         if (body == null) return null;
         var level = body.serverLevel();
         if (!level.getServer().isSameThread()) return null;
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, feature);
         return settings == null ? null : new Scope(body, level, settings);
     }
     private record Site(String status, BlockEntity tile, long tick) {}
     private static Site site(ServerCall call, At at, String block, String expected) throws ReflectiveOperationException {
-        var scope = scope(call);
+        var scope = scope(call, Feature.MACHINES);
         if (scope == null) return new Site("unavailable", null, -1);
         var mod = modStatus();
         if (!mod.isEmpty()) return new Site(mod, null, -1);

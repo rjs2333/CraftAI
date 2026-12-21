@@ -99,7 +99,8 @@ public final class DeliveryOrderApi {
     @Note("Unavailable by default. An owner-configured local delivery lane may bind the first matching submit.")
     @Example("return workshop.delivery.submit('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',5,64,2,'mekanism:dust_iron',8)")
     public static DeliveryResult submit(ServerCall call, DeliveryRequest request) {
-        if (!valid(request)) return unavailable(request);
+        if (call == null || call.isReplay() || call.her() == null || !valid(request)
+                || !WorkshopConfig.enabled(WorkshopFeatures.Feature.COOPERATION)) return unavailable(request);
         var receipt = DeliveryOwnerBinding.submit(call,order(request),lane(call));
         return receipt == null ? unavailable(request) : project(receipt);
     }
@@ -125,7 +126,8 @@ public final class DeliveryOrderApi {
 
     private static synchronized MineAiDeliveryChestLane lane(ServerCall call) {
         if (call == null || call.isReplay() || call.her() == null
-                || !call.her().serverLevel().getServer().isSameThread()) return null;
+                || !call.her().serverLevel().getServer().isSameThread()
+                || !WorkshopConfig.enabled(WorkshopFeatures.Feature.COOPERATION)) return null;
         var ref = LANES.get(call.her());
         var current = ref == null ? null : ref.get();
         return current != null && current.boundTo(call.her()) && current.current() ? current : null;

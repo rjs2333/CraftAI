@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.entity.NumenPlayer;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.UuidArgument;
@@ -85,7 +87,7 @@ public final class OwnerGuard {
             !m.isTame()||!b.getUUID().equals(m.getOwnerUUID())||!m.getTags().contains(OPT_IN_TAG)||
             m.isOrderedToSit()||m.isPassenger()||m.isVehicle()||b.isPassenger()||
             p.distanceToSqr(b)>64||b.distanceToSqr(m)>64)return false;
-        var settings=Observer.authorized(b);
+        var settings=Observer.authorized(b, Feature.COOPERATION);
         return settings!=null&&settings.roles()&&settings.fixtureGuard()&&b.resolveOwnerPlayer()==p;
     }
 

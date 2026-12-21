@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.entity.NumenPlayer;
 import com.dwinovo.numen.sdk.ServerCall;
 import com.google.gson.JsonObject;
@@ -36,7 +38,7 @@ final class DeliveryOwnerBinding {
 
         boolean current() {
             if (!active) return false;
-            var now = Observer.authorized(body);
+            var now = Observer.authorized(body, Feature.COOPERATION);
             if (now == null || !now.owner().equals(approved.owner()) || !now.dimension().equals(approved.dimension())
                     || !now.scope().equals(approved.scope()) || !approved.delivery().equals(now.delivery()))
                 active = false;
@@ -108,7 +110,7 @@ final class DeliveryOwnerBinding {
         if (!server.isSameThread() || server.isDedicatedServer() || server.isPublished()) return null;
         var old = LIVE.get(server);
         if (bound != null && (old == null || bound != old.lane() || order.equals(old.order()))) return bound.submit(order);
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.COOPERATION);
         var declared = settings == null ? null : settings.delivery();
         var owner = body.resolveOwnerPlayer();
         if (declared == null || !declared.permits(body.getUUID(), order) || owner == null

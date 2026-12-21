@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.entity.NumenPlayer;
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.ServerCall;
@@ -67,7 +69,7 @@ public final class ArsSourceApi {
         if(call==null||call.isReplay())return withheld("unavailable","scope_unavailable","");
         var body=call.her();
         if(body==null||!body.serverLevel().getServer().isSameThread())return withheld("unavailable","scope_unavailable","");
-        var cfg=Observer.authorized(body);
+        var cfg=Observer.authorized(body, Feature.MACHINES);
         if(cfg==null)return withheld("unavailable","scope_unavailable","");
         var absolute=target(request);
         if(absolute==null)return withheld("invalid_target","invalid_position","");

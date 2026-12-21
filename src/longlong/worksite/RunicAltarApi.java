@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -56,7 +58,7 @@ public final class RunicAltarApi {
         if (body == null) return unavailable("unavailable");
         var level = body.serverLevel();
         if (!level.getServer().isSameThread()) return unavailable("unavailable");
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.MACHINES);
         if (settings == null) return unavailable("unavailable");
         var mi = ModList.get().getModContainerById(MOD);
         if (mi.isEmpty()) return unavailable("mod_unavailable");

@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -41,7 +43,7 @@ public final class AtmAlloyApi {
     public static Result awakened_alloy(ServerCall call) {
         if (call.isReplay()) return unavailable("unavailable");
         var body = call.her();
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.INVENTORY);
         if (settings == null || !settings.bag()) return unavailable("unavailable");
 
         var id = ResourceLocation.parse(ID);

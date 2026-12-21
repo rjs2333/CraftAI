@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -83,7 +85,7 @@ public final class ProductionEvidenceApi {
     static ProductionReading observeAuthorized(NumenPlayer body, ProductionTarget target) {
         if (target == null || !Policy.registryId(target.item())) return withheld("invalid_item", "");
         if (body == null || !body.serverLevel().getServer().isSameThread()) return withheld(UNAVAILABLE, target.item());
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.MACHINES);
         if (settings == null) return withheld(UNAVAILABLE, target.item());
         if (!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(target.item()))) return withheld("invalid_item", "");
         var tick = body.serverLevel().getGameTime();

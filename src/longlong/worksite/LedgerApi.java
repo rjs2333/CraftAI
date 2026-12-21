@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.*;
 import java.util.List;
 import java.util.Optional;
@@ -44,8 +46,8 @@ public final class LedgerApi {
     public static LedgerResult search(ServerCall call, Query args) {
         if (call.isReplay()) return error("scope_unavailable");
         var body = call.her();
-        var settings = Observer.authorized(body);
-        if (settings == null) return error("scope_unavailable");
+        var settings = Observer.authorized(body, Feature.LEARNING);
+        if (settings == null || !WorkshopConfig.enabled(Feature.MACHINES)) return error("scope_unavailable");
         if (!settings.ledgerEnabled()) return error("disabled");
         return Ledger.search(Observer.ledgerSession(body, settings), args, () -> Observer.measure(body, settings));
     }

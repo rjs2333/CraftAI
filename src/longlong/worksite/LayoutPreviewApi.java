@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.entity.NumenPlayer;
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
@@ -60,7 +62,7 @@ public final class LayoutPreviewApi {
         if (call==null || call.isReplay()) return unavailable("unavailable");
         var body=call.her();
         if (body==null || !body.serverLevel().getServer().isSameThread()) return unavailable("unavailable");
-        var settings=Observer.authorized(body);
+        var settings=Observer.authorized(body, Feature.MACHINES);
         if (settings==null) return unavailable("unavailable");
         if (input==null || !LayoutPlanner.supported(input.profile)) return unavailable("unsupported_rule");
         var anchor=new LayoutPlanner.Site(input.x,input.y,input.z);
