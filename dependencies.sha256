@@ -11,7 +11,7 @@ a649bd3ce77f122d0f83ae1b37b4b303e662470f928b9bee5fbc76580805ffd4  mc/libraries/n
 705e24f37752809499a5cd0c7dd31eaabf3d933c5d3b2060168e94e9ef62593a  mc/libraries/net/neoforged/bus/8.0.5/bus-8.0.5.jar
 8390398e67df23e72d85ed809685be2752c8ec545b7cbb6ad4b70fdc81e4dcd4  mc/libraries/net/neoforged/fancymodloader/loader/4.0.45/loader-4.0.45.jar
 0260881294d8b218afe3d673f084d3745a55c28b35205d07d5e62d7f22202a00  mc/libraries/net/neoforged/mergetool/2.0.0/mergetool-2.0.0-api.jar
-374997701b28d3c9374d5dd5fa8bdd96e4143a6786ccba660246b4451a0be23d  mc/libraries/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-client.jar
-db3e0033ba1375f15f322b7a386a41f414441567e593d03e917080a427410121  mc/libraries/net/neoforged/neoforge/21.1.267/neoforge-21.1.267-universal.jar
+374997701b28d3c9374d5dd5fa8bdd96e4143a6786ccba660246b4451a0be23d  mc/libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-client.jar
+e6fcccbf378ebe0c8a400292f92f5308429ec18b620a024e5eb3a8801f5e43d5  mc/libraries/net/neoforged/neoforge/21.1.268/neoforge-21.1.268-universal.jar
 cac9f22f83a7aa33eebda73c16ff5261e3cb4911b6bafcf4c79ea486099d0c9a  mc/libraries/org/joml/joml/1.10.5/joml-1.10.5.jar
 0818930dc8d7debb403204611691da58e49d42c50b6ffcfdce02dadb7c3c2b6c  mc/libraries/org/slf4j/slf4j-api/2.0.9/slf4j-api-2.0.9.jar

@@ -1,5 +1,7 @@
 # CraftAI
 
+> [NeoForge .268 只读工坊试装、回滚及实机证据](docs/read-only-workshop-neoforge-268.zh-CN.md)。旧 .267 不自动迁移，不能混装。
+
 CraftAI 是一个面向 MineAI / Numen 的 Minecraft 附属实验项目。这里是公开源码预览和自动测试入口，不是正式可安装发布。
 
 目前包含工位观察、库存记录、短期学习反馈和可选女仆协作的源码。代码、编译回归和实际进游戏的验收彼此分开：自动测试通过不代表游戏交互、实机存档或模型自主任务已经验收。
@@ -12,7 +14,7 @@ CraftAI 是一个面向 MineAI / Numen 的 Minecraft 附属实验项目。这里
 ./check core
 ```
 
-这是无需 Minecraft 和模型服务的核心回归，会编译纯逻辑并运行七套测试。不会启动游戏，也不会生成模组 JAR。GitHub Actions 在 Ubuntu 24.04 上运行同一条命令，不持有模型或部署密钥。
+这是无需 Minecraft 和模型服务的核心回归，会编译纯逻辑并运行核心测试。不会启动游戏，也不会生成模组 JAR。GitHub Actions 在 Ubuntu 24.04 上运行同一条命令，不持有模型或部署密钥。
 
 ## 备料缺口
 
@@ -20,7 +22,7 @@ CraftAI 是一个面向 MineAI / Numen 的 Minecraft 附属实验项目。这里
 
 ## ATM10 主线与 Lua 适配（候选）
 
-[查看首星依赖与第一项 Mekanism 适配](docs/atm10-87-lua-mainline.zh-CN.md)。已通过原生 Lua VM 离线往返，未过游戏内验收。
+[查看首星依赖与第一项 Mekanism 适配](docs/atm10-87-lua-mainline.zh-CN.md)。各配方接口的离线和隔离实机证据分别记录，不是完整整合包通关。
 
 ## 完整离线构建（可选）
 
@@ -31,6 +33,6 @@ export CRAFTAI_INPUTS=/absolute/path/to/dependencies
 ./check
 ```
 
-目标环境为 Minecraft 1.21.1、NeoForge 21.1.267、MineAI 0.1.4。完整入口是源码随附的历史测试入口，GitHub 当前不运行它，不自动发布或安装。模组 ID 沿用 `longlong_worksite_observer`。
+目标环境为 Minecraft 1.21.1、NeoForge **21.1.268**、MineAI 0.1.4。[同机台证据规则](docs/learning-same-machine-evidence.zh-CN.md)随源码提供；合体 JAR 的离线回归和独立工坊 JAR 的实机结果[分别记录](docs/read-only-workshop-neoforge-268.zh-CN.md)。完整入口使用精确锁定依赖，普通 CI 编译和回归，不自动发布、安装或运行游戏。仍用 .267 的实例保留旧包与其独立构建。模组 ID 沿用 `longlong_worksite_observer`。
 
 开发中的 MineAI 修改版、自保联动、原生走位实验和证据不随这个首个源码快照发布。上游及本项目许可见 [NOTICE.md](NOTICE.md)。

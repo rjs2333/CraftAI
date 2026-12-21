@@ -84,8 +84,8 @@ def package(temp, classes):
     entries = {p.relative_to(classes).as_posix(): p.read_bytes() for p in classes.rglob("*.class")}
     require(all(p.startswith("longlong/") for p in entries), "unexpected package")
     entries[META] = Path("resources", META).read_bytes()
-    require(deps.get("neoforge") == "[21.1.267]", "unexpected NeoForge version")
-    require(mod["version"] == "0.2.1-flint-trial", "unexpected private version")
+    require(deps.get("neoforge") == "[21.1.268]", "unexpected NeoForge version")
+    require(mod["version"] == "0.2.1-flint-trial-nf268", "unexpected private version")
     require("touhou_little_maid" not in deps, "TLM must remain optional")
     baseline = manifest("origin-entries.sha256")
     stable = {n: h for n, h in baseline.items() if n.startswith("longlong/worksite/Policy")}
