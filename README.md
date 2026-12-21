@@ -36,3 +36,12 @@ export CRAFTAI_INPUTS=/absolute/path/to/dependencies
 目标环境为 Minecraft 1.21.1、NeoForge **21.1.268**、MineAI 0.1.4。[同机台证据规则](docs/learning-same-machine-evidence.zh-CN.md)随源码提供；合体 JAR 的离线回归和独立工坊 JAR 的实机结果[分别记录](docs/read-only-workshop-neoforge-268.zh-CN.md)。完整入口使用精确锁定依赖，普通 CI 编译和回归，不自动发布、安装或运行游戏。仍用 .267 的实例保留旧包与其独立构建。模组 ID 沿用 `longlong_worksite_observer`。
 
 开发中的 MineAI 修改版、自保联动、原生走位实验和证据不随这个首个源码快照发布。上游及本项目许可见 [NOTICE.md](NOTICE.md)。
+
+### ATM10 追加只读接口
+
+- [AE2：已安装的处理样板](docs/ae2-processing-provider.zh-CN.md)，区分主产物、副产物与节点在线。
+- [Mekanism：SPS 端口](docs/atm10-sps-port.zh-CN.md)，分清成型方向、进出料模式与内侧线圈。
+- [EvilCraft：血液注入器和暗黑储罐](docs/atm10-evilcraft-blood.zh-CN.md)，读取现行配方、流体和注入状态。
+- [Hostile Neural Networks：模拟室与战利品制造器](docs/atm10-hnn-machines.zh-CN.md)，区分计时、配置掉落与真实槽存。
+
+四项在同一个 .268 单人测试档中通过真实 Lua 调用和独立关档读回；不是整个 ATM10 整合包通关验收。
