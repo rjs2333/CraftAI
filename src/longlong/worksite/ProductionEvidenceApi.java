@@ -98,7 +98,7 @@ public final class ProductionEvidenceApi {
     @Fn("Diagnose an authorized powered enrichment chamber by reading one useful fact at a time.")
     @Example("return workshop.production.diagnose(12,64,-8,'mekanism:processing/iron/dust/from_ore','held_if_empty','diagnose')")
     @Note("If a native observation window is still pending, wait for newer game ticks. This never changes game state.")
-    @Note("Recovery confirms progress on this machine's exact target, not a completed or delivered item.")
+    @Note("Recovery confirms progress, not a completed item. Puzzle recovery/result can witness one exact fresh native output batch, never a transfer.")
     public static ProductionDiagnosisApi.ProductionDiagnosisReading diagnose(
             ServerCall call, ProductionDiagnosisApi.ProductionDiagnosisTarget target) {
         return ProductionDiagnosisApi.diagnose(call, target);

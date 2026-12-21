@@ -39,7 +39,10 @@ final class DeliveryOrderService {
         boolean current();
         Frame read();
         Move depositAtMost(int limit);
+        /** Optional native observer for a new verified crossing, never a historical status read. */
+        default void completed(Completion evidence) {}
     }
+    record Completion(Order order, Frame before, Frame after, Receipt receipt) {}
     record Move(Frame before, Frame after, int attribution) {}
 
     DeliveryOrderService(Order approved, Scope scope, Lane nativeLane) {
@@ -105,7 +108,14 @@ final class DeliveryOrderService {
         Transfer transfer = n > 0 && n <= approved.target - before.stock && after.stock - before.stock == n
                 ? new Transfer(scope, sequence, sequence + 1, n, true, null) : null;
         stopReason = after.stock > before.stock ? "single_deposit_done" : "no_confirmed_deposit";
-        return observe(after, transfer, stopReason);
+        var finalized=observe(after, transfer, stopReason);
+        if ("completed".equals(finalized.state()) && before.stock() < approved.target()
+                && after.stock() >= approved.target()) {
+            // A display reward must not affect the already settled native order.
+            try { nativeLane.completed(new Completion(approved,before,after,finalized)); }
+            catch (RuntimeException unavailable) {}
+        }
+        return finalized;
     }
 
     private Receipt observe(Frame frame, Transfer transfer, String reason) {

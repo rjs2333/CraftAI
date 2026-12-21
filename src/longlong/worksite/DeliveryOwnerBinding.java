@@ -21,7 +21,7 @@ final class DeliveryOwnerBinding {
     private DeliveryOwnerBinding() {}
 
     record Declaration(UUID companion, Policy.Cell chest, Policy.Cell machine, String item, String feed,
-                       String orderId, int target) {
+                       String orderId, int target, Policy.Cell exhibit) {
         boolean permits(UUID actor, Order order) {
             return order != null && companion.equals(actor) && chest.equals(order.box()) && item.equals(order.itemId())
                     && orderId.equals(order.id()) && target == order.target();
@@ -63,10 +63,21 @@ final class DeliveryOwnerBinding {
                     site.at().equals(chest) && site.kind() == Policy.Kind.STOCK
                     && ("minecraft:chest".equals(site.expectedBlock()) || "minecraft:barrel".equals(site.expectedBlock())));
             boolean stationApproved = base.scope().approved().contains(new Policy.Site(machine, Policy.Kind.STATION, ENRICHER));
-            return stockApproved && stationApproved ? new Declaration(companion, chest, machine, item, feed, id, target) : null;
+            return stockApproved && stationApproved ? new Declaration(companion, chest, machine, item, feed, id, target, exhibit(lane,base,chest,machine)) : null;
         } catch (RuntimeException invalid) {
             // A malformed optional lane does not disable the unrelated worksite read tools.
             return null;
+        }
+    }
+
+    private static Policy.Cell exhibit(JsonObject lane, Observer.Settings base, Policy.Cell chest, Policy.Cell machine) {
+        if (!lane.has("exhibit")) return null;
+        try {
+            var at=cell(lane,"exhibit");
+            return !at.equals(chest) && !at.equals(machine)
+                    && base.scope().approved().contains(new Policy.Site(at,Policy.Kind.STOCK,"minecraft:barrel")) ? at : null;
+        } catch (RuntimeException invalid) {
+            return null; // A mistaken optional shelf must not break native delivery.
         }
     }
 
@@ -121,7 +132,7 @@ final class DeliveryOwnerBinding {
                 UUID.randomUUID().toString(), UUID.randomUUID().toString(), declared.item());
         var permit = new Permit(body,settings);
         try {
-            var next = new MineAiDeliveryChestLane(body,owner,chest,activeMachine.tile(),order,scope,target,permit::current);
+            var next = new MineAiDeliveryChestLane(body,owner,chest,activeMachine.tile(),order,scope,target,permit::current,declared.exhibit());
             if (!next.current() || (!declared.feed().isEmpty() && !next.configureFeed(declared.feed()))) return null;
             var accepted = next.submit(order);
             // Do not reserve the lane on a refusal or a missing actual count.
