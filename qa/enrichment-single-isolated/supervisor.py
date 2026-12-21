@@ -36,6 +36,36 @@ def source():
             raw=load(game_fd,"owner-lua-phase.private",4096,0o600)
         if not raw.endswith(b"\\n"): return False
 '''+x[z:]
+    x=rep(x,'from safe_tree import root_fd,directory,load',
+          'from safe_tree import root_fd,directory,load\nfrom close_status import fail_code')
+    x=rep(x,'''            if process.wait(timeout=60)!=0:
+                report.stage="client_exit"
+                return None
+        finally: stop_private(process,run,game)
+    report.stage="save_readback"
+    result=closeout_or_denied(game,run,report.save_progress) if input_closeout(game,accepted[0]) else None
+''','''            try:
+                code=process.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                report.stage="client_wait_timeout"
+                return None
+            if code!=0:
+                report.stage="client_exit"
+                return None
+        finally:
+            try: stop_private(process,run,game)
+            except Exception:
+                report.stage="cleanup"
+                raise
+    report.stage="input_ledger"
+    if not input_closeout(game,accepted[0]): return None
+    report.stage="save_readback"
+    result=closeout_or_denied(game,run,report.save_progress)
+''')
+    x=rep(x,'''        print(report.render())
+        raise SystemExit("FAIL owner_native_profile_review")
+''','''        raise SystemExit(fail_code(report))
+''')
     return compile(x,"isolated-single-native-supervisor","exec")
 
 

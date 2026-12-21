@@ -11,7 +11,7 @@ from derive_single import HERE, base, rep
 
 ROOT=HERE.parents[1]
 COPY={
-    "enrichment-single-isolated":("derive_single.py","closeout.py","driver.py","inside.py","safe_tree.py","supervisor.py"),
+    "enrichment-single-isolated":("derive_single.py","closeout.py","close_status.py","driver.py","inside.py","safe_tree.py","supervisor.py"),
     "enrichment-blind-local-sdk":("closeout.py","derive_live.py","scorer.py"),
     "enrichment-owner-profile":("run_review_display.py","drive_plan.py"),
     "enrichment-owner-lua-seam":("read_native.py","seam_diag.py"),

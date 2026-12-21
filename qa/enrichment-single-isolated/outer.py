@@ -8,6 +8,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent/"blind-live-isolati
 from bridge import Frames, PipeIO, need
 from host_assay import GOAL
 from safe_tree import directory,root_fd
+from close_status import INDEPENDENT, wait_stage
 
 STAGE = "boot"
 P = re.compile("[1-9][0-9]{0,15}")
@@ -94,7 +95,10 @@ def main(enclosure,work,src,j21,j25,run):
                 STAGE="isolated_native_ipc"
                 evidence=assay(broker,run,local_substitute)
                 STAGE="native_close"
-                need(cmd.wait(timeout=70)==0,"isolated_supervisor_failed")
+                outcome=wait_stage(cmd)
+                if outcome:
+                    STAGE=outcome
+                    raise ValueError("isolated_supervisor_failed")
             finally:
                 if cmd.poll() is None:
                     os.killpg(cmd.pid,signal.SIGTERM)
@@ -106,9 +110,13 @@ def main(enclosure,work,src,j21,j25,run):
             dummy_proc.terminate()
             dummy_proc.wait(timeout=5)
             os.close(high)
-        STAGE="independent_closeout"
+        def independent(phase):
+            global STAGE
+            STAGE=INDEPENDENT.get(phase,"independent_unclassified")
+        independent("none")
         from closeout import closeout_fd,for_report
-        closed=closeout_fd(pinned_game,run)
+        closed=closeout_fd(pinned_game,run,independent)
+        STAGE="independent_wire_binding"
         result=for_report(closed,evidence)|{"runner_process_isolation_verified":True}
         import json
         print(json.dumps(result,sort_keys=True,separators=(",",":")))

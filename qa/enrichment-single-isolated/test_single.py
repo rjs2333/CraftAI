@@ -115,7 +115,7 @@ class Review(unittest.TestCase):
     def test_current_parent_event_never_accepts_old_run(self):
         env={"GITHUB_ACTIONS":"true","RUNNER_ENVIRONMENT":"github-hosted","GITHUB_REPOSITORY":gate.REPO,
              "GITHUB_REF":gate.REF,"GITHUB_EVENT_NAME":"push","GITHUB_RUN_ATTEMPT":"1",
-             "CRAFTAI_SINGLE_ISOLATED_GITHUB_GATE":"one-native-single-isolated-r1","GITHUB_SHA":"a"*40}
+             "CRAFTAI_SINGLE_ISOLATED_GITHUB_GATE":"one-native-single-isolated-r2","GITHUB_SHA":"a"*40}
         event={"repository":{"full_name":gate.REPO},"ref":gate.REF,"before":gate.EMPTY,"after":"a"*40,
                "created":True,"deleted":False,"forced":False}
         self.assertTrue(gate.exact_event(env,event))
