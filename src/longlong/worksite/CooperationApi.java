@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.ApiRegistry;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -19,7 +21,7 @@ public final class CooperationApi {
     @Note("No orders or role changes. Local emergency handling stays in control. API availability does not establish protection.")
     public static RolePolicy.Division roles(ServerCall call) {
         var body = call.her();
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.COOPERATION);
         if (settings == null || !settings.roles() || call.isReplay()) return RolePolicy.describe(false, false, false);
         boolean urgent = body.isOnFire() || body.isFreezing() || body.getAirSupply() <= 0
                 || body.getHealth() <= body.getMaxHealth() / 4;

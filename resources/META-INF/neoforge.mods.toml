@@ -3,9 +3,9 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="longlong_worksite_observer"
-version="0.2.1-flint-trial-nf268"
-displayName="Longlong Worksite Observer"
-description="Optional observation, short-term trial feedback and local role reporting for isolated MineAI worksite tests."
+version="0.3.0-preview.1"
+displayName="CraftAI"
+description="CraftAI tools for Minecraft crafting, machine learning and optional desktop companion play."
 [[dependencies.longlong_worksite_observer]]
 modId="minecraft"
 type="required"

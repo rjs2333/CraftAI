@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -61,7 +63,7 @@ public final class MekanismSpsPortApi {
         if (body == null) return withheld("unavailable");
         var level = body.serverLevel();
         if (!level.getServer().isSameThread()) return withheld("unavailable");
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.MACHINES);
         if (settings == null) return withheld("unavailable");
         var mod = ModList.get().getModContainerById("mekanism");
         if (mod.isEmpty()) return withheld("mod_unavailable");

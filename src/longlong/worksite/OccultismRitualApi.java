@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -68,7 +70,7 @@ public final class OccultismRitualApi {
         var body = call.her();
         if (body == null) return unavailable("unavailable");
         var level = body.serverLevel();
-        if (level == null || !level.getServer().isSameThread() || Observer.authorized(body) == null) {
+        if (level == null || !level.getServer().isSameThread() || Observer.authorized(body, Feature.RECIPES) == null) {
             return unavailable("unavailable");
         }
         if (query == null || !Policy.registryId(query.id())) return unavailable("invalid_id");

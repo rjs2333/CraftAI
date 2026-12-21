@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -77,7 +79,7 @@ public final class MekanismMachineSidesApi {
         if (body == null) return withheld("unavailable");
         var level = body.serverLevel();
         if (!level.getServer().isSameThread()) return withheld("unavailable");
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.MACHINES);
         if (settings == null) return withheld("unavailable");
         var cell = new Policy.Cell(at.x, at.y, at.z);
         String expected = null;

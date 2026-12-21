@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.entity.NumenPlayer;
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
@@ -52,9 +54,18 @@ public final class OwnBagApi {
     }
 
     static BagResult query(NumenPlayer body, String id, boolean refresh) {
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.INVENTORY);
         if (settings == null || !settings.bag()) return new BagResult("unavailable", -1, -1);
         if (!Policy.registryId(id)) return new BagResult("invalid_item", -1, -1);
+        boolean keepHistory = WorkshopConfig.enabled(Feature.LEARNING);
+        if (!keepHistory) {
+            if (!refresh) return new BagResult("unavailable", -1, -1);
+            var location = ResourceLocation.parse(id);
+            long quantity = body.getInventory().items.stream().filter(stack -> !stack.isEmpty()
+                    && location.equals(BuiltInRegistries.ITEM.getKey(stack.getItem())))
+                    .mapToLong(stack -> stack.getCount()).sum();
+            return new BagResult("observed", quantity, body.serverLevel().getGameTime());
+        }
         try {
             var level = body.serverLevel();
             var bag = new OwnBag(level.getServer().getWorldPath(LevelResource.ROOT), settings.owner(), body.getUUID());

@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -55,7 +57,7 @@ public final class ArsApparatusApi {
     public static ArsApparatusRecipeObservation apparatus_recipe(ServerCall call, ArsApparatusQuery query) {
         if (call.isReplay()) return unavailable("unavailable");
         var body = call.her();
-        if (body == null || !body.serverLevel().getServer().isSameThread() || Observer.authorized(body) == null) {
+        if (body == null || !body.serverLevel().getServer().isSameThread() || Observer.authorized(body, Feature.RECIPES) == null) {
             return unavailable("unavailable");
         }
         if (query == null || !Policy.registryId(query.id())) return unavailable("invalid_id");

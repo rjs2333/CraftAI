@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.ServerCall;
 import java.lang.reflect.InvocationTargetException;
@@ -48,7 +50,7 @@ public final class IndustrialFluidLaserSiteApi {
         if(call==null || call.isReplay() || pair==null) return unavailable("unavailable");
         var body=call.her();
         if(body==null || !body.serverLevel().getServer().isSameThread()) return unavailable("unavailable");
-        var settings=Observer.authorized(body);
+        var settings=Observer.authorized(body, Feature.MACHINES);
         if(settings==null) return unavailable("unavailable");
         var b=new Policy.Cell(pair.baseX,pair.baseY,pair.baseZ);
         var h=new Policy.Cell(pair.headX,pair.headY,pair.headZ);

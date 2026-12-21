@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.entity.NumenPlayer;
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
@@ -85,7 +87,7 @@ public final class MysticalAwakeningApi {
     @Note("Requires Mystical Agriculture 8.0.30 and Cucumber 8.0.16. Reads the current manager, not a saved Modpack recipe.")
     public static AwakeningRecipeView awakening_recipe(ServerCall call, Query query) {
         try {
-            var scope = scope(call);
+            var scope = scope(call, Feature.RECIPES);
             if (scope == null) return absentRecipe("unavailable");
             var mod = modState();
             if (!mod.isEmpty()) return absentRecipe(mod);
@@ -102,7 +104,7 @@ public final class MysticalAwakeningApi {
     @Note("The actual output slot and the base recipe output are different. A matching input does not mean the ritual ran.")
     public static AwakeningPlan awakening_plan(ServerCall call, SiteQuery query) {
         try {
-            var scope = scope(call);
+            var scope = scope(call, Feature.MACHINES);
             if (scope == null) return absentPlan("unavailable");
             var mod = modState();
             if (!mod.isEmpty()) return absentPlan(mod);
@@ -280,12 +282,12 @@ public final class MysticalAwakeningApi {
         return tile.getClass().getMethod("getInventory").invoke(tile) instanceof IItemHandler inv && inv.getSlots()==size ? inv : null;
     }
     private record Scope(NumenPlayer body,ServerLevel level,Observer.Settings settings) {}
-    private static Scope scope(ServerCall call) {
+    private static Scope scope(ServerCall call, Feature feature) {
         if (call==null || call.isReplay() || call.her()==null) return null;
         var body=call.her();
         var level=body.serverLevel();
         if (!level.getServer().isSameThread()) return null;
-        var settings=Observer.authorized(body);
+        var settings=Observer.authorized(body, feature);
         return settings==null?null:new Scope(body,level,settings);
     }
     private static boolean visible(Scope scope,BlockPos pos,String block) {

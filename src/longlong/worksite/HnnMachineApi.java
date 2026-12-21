@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -74,7 +76,7 @@ public final class HnnMachineApi {
         if(body==null) return unavailable(kind,"unavailable");
         var level=body.serverLevel();
         if(!level.getServer().isSameThread()) return unavailable(kind,"unavailable");
-        var settings=Observer.authorized(body);
+        var settings=Observer.authorized(body, Feature.MACHINES);
         if(settings==null) return unavailable(kind,"unavailable");
         var mods=ModList.get();
         var hnn=mods.getModContainerById(MOD);

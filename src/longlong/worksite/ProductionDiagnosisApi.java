@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.entity.NumenPlayer;
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.ServerCall;
@@ -66,8 +68,8 @@ public final class ProductionDiagnosisApi {
         var level = body.serverLevel();
         if (!level.getServer().isSameThread()) return withheld();
         var owner = body.resolveOwnerPlayer();
-        var settings = Observer.authorized(body);
-        if (settings == null || !settings.review() || owner == null) {
+        var settings = Observer.authorized(body, Feature.LEARNING);
+        if (settings == null || !settings.review() || owner == null || !WorkshopConfig.enabled(Feature.MACHINES)) {
             forget(level, body.getUUID());
             return withheld();
         }

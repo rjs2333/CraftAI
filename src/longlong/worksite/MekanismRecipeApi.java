@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -43,7 +45,7 @@ public final class MekanismRecipeApi {
         var body = call.her();
         if (body == null) return unavailable("unavailable");
         var level = body.serverLevel();
-        if (!level.getServer().isSameThread() || Observer.authorized(body) == null) {
+        if (!level.getServer().isSameThread() || Observer.authorized(body, Feature.RECIPES) == null) {
             return unavailable("unavailable");
         }
         var type = ResourceLocation.parse(CRYSTALLIZING);

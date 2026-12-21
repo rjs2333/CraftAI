@@ -153,7 +153,7 @@ final class MineAiDeliveryTakeLane {
         if (!active() || menu == null || menu == body.inventoryMenu || !menu.getClass().getName().equals(MENU)
                 || !menu.getCarried().isEmpty() || !MenuOrigin.known(body) || !at.equals(MenuOrigin.block(body))) return null;
         // Same no-load, visible, exact native tile and owner/body ACL as the read-only observation bridge.
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, WorkshopFeatures.Feature.COOPERATION);
         if (settings == null) return null;
         var nativeTarget = ProductionEvidenceApi.approvedNative(body, settings,
                 new Policy.Cell(at.getX(), at.getY(), at.getZ()));

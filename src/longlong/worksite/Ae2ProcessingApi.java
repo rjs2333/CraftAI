@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
@@ -61,7 +63,7 @@ public final class Ae2ProcessingApi {
         if (call == null || call.isReplay()) return withheld("unavailable");
         var body = call.her();
         if (body == null || !body.serverLevel().getServer().isSameThread()) return withheld("unavailable");
-        var settings = Observer.authorized(body);
+        var settings = Observer.authorized(body, Feature.MACHINES);
         if (settings == null) return withheld("unavailable");
         var level = body.serverLevel();
         var pos = new BlockPos(target.x(), target.y(), target.z());

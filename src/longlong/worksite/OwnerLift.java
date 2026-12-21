@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.entity.NumenPlayer;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.UuidArgument;
@@ -72,7 +74,7 @@ public final class OwnerLift {
     }
 
     private static boolean allowed(ServerPlayer owner,NumenPlayer rider) {
-        var settings=Observer.authorized(rider);
+        var settings=Observer.authorized(rider, Feature.COOPERATION);
         return !owner.serverLevel().getServer().isPublished() && settings!=null && settings.fixtureLift() && settings.roles() && rider.resolveOwnerPlayer()==owner;
     }
 

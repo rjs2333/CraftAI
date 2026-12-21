@@ -1,5 +1,7 @@
 package longlong.worksite;
 
+import longlong.worksite.WorkshopFeatures.Feature;
+
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.ServerCall;
 import java.lang.reflect.InvocationTargetException;
@@ -55,7 +57,7 @@ public final class Ae2LayoutLink {
         if(call==null || call.isReplay())return absent("unavailable","no_live_body");
         var body=call.her();
         if(body==null || !body.serverLevel().getServer().isSameThread())return absent("unavailable","no_live_body");
-        var settings=Observer.authorized(body);
+        var settings=Observer.authorized(body, Feature.MACHINES);
         if(settings==null)return absent("unavailable","scope_unavailable");
         var face=request==null?null:side(request.side);
         if(face==null)return absent("invalid_target","invalid_side");
