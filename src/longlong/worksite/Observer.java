@@ -88,6 +88,7 @@ public final class Observer {
             numen.api("mekanism_multiblock", "Read one approved actual Mekanism multiblock port.", MekanismSpsPortApi.class);
             numen.api("mekanism_sidecheck", "Fail-closed single-face Mekanism menu preflight; does not write.", MekanismSideControlApi.class);
             numen.api("mekanism_configurator", "Read-only check of one native ITEM Configurator step; cannot write.", MekanismConfiguratorApi.class);
+            numen.api("mystical", "Read the current Mystical Agriculture Awakening recipe and one authorised altar.", MysticalAwakeningApi.class);
             numen.api("runic", "Read the approved local runic altar.", RunicAltarApi.class);
             numen.api("cooperation", "Read the local division of labour.", CooperationApi.class);
         });

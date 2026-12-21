@@ -19,7 +19,8 @@ public final class RegistryTest {
                 "workshop.ledger.search", "workshop.mekanism.crystallizing",
                 "workshop.mekanism_configurator.preflight_item", "workshop.mekanism_machine.sides",
                 "workshop.mekanism_multiblock.sps_port",
-                "workshop.mekanism_sidecheck.preflight_side", "workshop.occultism.ritual_recipe",
+                "workshop.mekanism_sidecheck.preflight_side", "workshop.mystical.awakening_plan", "workshop.mystical.awakening_recipe",
+                "workshop.occultism.ritual_recipe",
                 "workshop.pneumatic.pressure_recipe", "workshop.powah.orb", "workshop.production.diagnose", "workshop.production.observe", "workshop.runic.altar",
                 "workshop.survey.inspect")) : names;
         var gap = ApiRegistry.function("workshop.bag.gap");
