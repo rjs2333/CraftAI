@@ -1,9 +1,15 @@
 package longlong.worksite;
 
+import com.dwinovo.numen.core.task.move.FollowTaskRecord;
 import com.dwinovo.numen.entity.NumenPlayer;
+import com.dwinovo.numen.pathing.spec.RouteSpec;
+import com.dwinovo.numen.task.CompanionTickDispatcher;
+import com.dwinovo.numen.task.TaskDispatch;
+import com.dwinovo.numen.task.TaskRecord;
 import com.dwinovo.numen.sdk.Doc;
 import com.dwinovo.numen.sdk.Example;
 import com.dwinovo.numen.sdk.Fn;
+import com.dwinovo.numen.sdk.Pending;
 import com.dwinovo.numen.sdk.ServerCall;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -18,23 +24,65 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** Ephemeral, read-only bridge enrollment for a single local owner and their selected MineAI companion. */
+/** Ephemeral desktop bridge; pairing allows only reads unless the owner separately enables follow. */
 @EventBusSubscriber(modid = WorkshopConfig.MOD_ID)
 public final class DesktopScopeApi {
     // All access goes through the matching logical server thread.
     private static final Map<MinecraftServer, Scope> ACTIVE = new IdentityHashMap<>();
+    private static final int FOLLOW_TICKS = 40;
     private DesktopScopeApi() {}
 
-    private record Scope(UUID generation, UUID owner, UUID companion, String dimension) {
+    private record Scope(UUID generation, UUID owner, UUID companion, String dimension, Follow follow) {
         String tuple() { return generation + "|" + owner + "|" + companion + "|" + dimension; }
+        boolean matches(String world, String ownerId, String dim) {
+            return generation.toString().equals(world) && owner.toString().equals(ownerId) && dimension.equals(dim);
+        }
+    }
+
+    private static final class Follow {
+        private UUID epoch;
+        private Active moving;
+
+        boolean permits(String supplied) { return epoch != null && epoch.toString().equals(supplied); }
+
+        void allow() { if (epoch == null) epoch = UUID.randomUUID(); }
+
+        void invalidate(boolean keepPermission) {
+            epoch = keepPermission ? UUID.randomUUID() : null;
+            if (moving == null) return;
+            moving.stop();
+        }
+    }
+
+    private static final class Active {
+        private final FollowTaskRecord record;
+        private final Pending<String> pending = Pending.create();
+        private final long endTick;
+        private boolean replied;
+
+        Active(FollowTaskRecord record, long endTick) { this.record = record; this.endTick = endTick; }
+
+        void complete(String value) {
+            if (replied) return;
+            replied = true;
+            pending.complete(value);
+        }
+
+        void stop() {
+            // Do not use stopActive(), cancelFor() or send StopProgram; those can stop other controllers.
+            if (!record.getState().isTerminal()) record.stop(TaskRecord.StopCause.OWNER);
+            complete("");
+        }
     }
 
     static boolean bind(ServerPlayer owner, NumenPlayer companion) {
         if (!WorkshopConfig.enabled(Feature.COOPERATION) || !matches(owner, companion)) return false;
         var scope = new Scope(UUID.randomUUID(), owner.getUUID(), companion.getUUID(),
-                owner.serverLevel().dimension().location().toString());
-        ACTIVE.put(owner.serverLevel().getServer(), scope);
+                owner.serverLevel().dimension().location().toString(), new Follow());
+        var before = ACTIVE.put(owner.serverLevel().getServer(), scope);
+        if (before != null) before.follow.invalidate(false);
         return true;
     }
 
@@ -45,14 +93,53 @@ public final class DesktopScopeApi {
         var server = owner.serverLevel().getServer();
         return server.isSameThread() && !server.isDedicatedServer() && !server.isPublished()
                 && server.isSingleplayerOwner(owner.getGameProfile())
-                && server.getPlayerList().getPlayer(owner.getUUID()) == owner;
+                && server.getPlayerList().getPlayer(owner.getUUID()) == owner
+                && server.getPlayerList().getPlayer(companion.getUUID()) == companion;
     }
 
     static void unbind(ServerPlayer owner) {
         var server = owner.serverLevel().getServer();
         if (!server.isSameThread()) return;
         var scope = ACTIVE.get(server);
-        if (scope != null && scope.owner().equals(owner.getUUID())) ACTIVE.remove(server);
+        if (scope != null && (scope.owner.equals(owner.getUUID()) || scope.companion.equals(owner.getUUID()))) {
+            ACTIVE.remove(server);
+            scope.follow.invalidate(false);
+        }
+    }
+
+    static boolean setFollow(ServerPlayer owner, boolean enabled) {
+        var server = owner.serverLevel().getServer();
+        if (!server.isSameThread()) return false;
+        var scope = ACTIVE.get(server);
+        if (scope == null || !scope.owner.equals(owner.getUUID())) return false;
+        if (!enabled) {
+            scope.follow.invalidate(false);
+            return true;
+        }
+        if (!WorkshopConfig.enabled(Feature.COOPERATION) || !live(server, scope)) return false;
+        scope.follow.allow();
+        return true;
+    }
+
+    private static boolean live(MinecraftServer server, Scope scope) {
+        var owner = server.getPlayerList().getPlayer(scope.owner);
+        return server.getPlayerList().getPlayer(scope.companion) instanceof NumenPlayer companion
+                && matches(owner, companion) && scope.dimension.equals(companion.serverLevel().dimension().location().toString());
+    }
+
+    @SubscribeEvent
+    public static void tick(ServerTickEvent.Pre event) {
+        var server = event.getServer();
+        var scope = ACTIVE.get(server);
+        if (scope == null) return;
+        if (!WorkshopConfig.enabled(Feature.COOPERATION) || !live(server, scope)) {
+            ACTIVE.remove(server);
+            scope.follow.invalidate(false);
+            return;
+        }
+        var moving = scope.follow.moving;
+        if (moving != null && !moving.record.getState().isTerminal()
+                && server.getTickCount() > moving.endTick) moving.stop();
     }
 
     @SubscribeEvent
@@ -66,7 +153,10 @@ public final class DesktopScopeApi {
     }
 
     @SubscribeEvent
-    public static void stopped(ServerStoppedEvent event) { ACTIVE.remove(event.getServer()); }
+    public static void stopped(ServerStoppedEvent event) {
+        var scope = ACTIVE.remove(event.getServer());
+        if (scope != null) scope.follow.invalidate(false);
+    }
 
     private static Scope scopeFor(ServerCall call) {
         if (call == null || call.isReplay() || call.her() == null || !WorkshopConfig.enabled(Feature.COOPERATION))
@@ -99,8 +189,7 @@ public final class DesktopScopeApi {
     public static String bag_gap(ServerCall call, Gap query) {
         var active = scopeFor(call);
         if (active == null || !WorkshopConfig.enabled(Feature.INVENTORY)
-                || query == null || !active.generation().toString().equals(query.world())
-                || !active.owner().toString().equals(query.owner()) || !active.dimension().equals(query.dimension())
+                || query == null || !active.matches(query.world(), query.owner(), query.dimension())
                 || !BagTarget.valid(query.target()) || !Policy.registryId(query.item())) return "";
         var item = ResourceLocation.parse(query.item());
         if (!BuiltInRegistries.ITEM.containsKey(item)) return "";
@@ -108,5 +197,65 @@ public final class DesktopScopeApi {
         long quantity = WorkshopCommands.count(companion, item);
         return "CWDSB1|" + active.tuple() + "|" + quantity + "|" + query.target() + "|"
                 + BagTarget.shortfall(quantity, query.target()) + "|" + companion.serverLevel().getGameTime();
+    }
+
+    public record Bound(@Doc("World generation") String world,
+                        @Doc("Owner UUID") String owner, @Doc("Bound dimension") String dimension) {}
+
+    @Fn("Report the follow epoch only when the current game owner separately allowed following.")
+    @Example("return workshop.desktop.follow_allowed('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld')")
+    public static String follow_allowed(ServerCall call, Bound query) {
+        var scope = scopeFor(call);
+        if (scope == null || query == null || scope.follow.epoch == null
+                || !scope.matches(query.world, query.owner, query.dimension)) return "";
+        return "CWDFP1|" + scope.follow.epoch;
+    }
+
+    public record Segment(@Doc("World generation") String world,
+                          @Doc("Owner UUID") String owner, @Doc("Bound dimension") String dimension,
+                          @Doc("Keep 2 to 6 blocks from the owner") int distance,
+                          @Doc("Current follow epoch") String epoch) {}
+
+    @Fn("With explicit game consent, follow only the current bound owner for one two-game-second segment.")
+    @Example("return workshop.desktop.follow('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld',3,'00000000-0000-0000-0000-000000000003')")
+    public static Pending<String> follow(ServerCall call, Segment query) {
+        var scope = scopeFor(call);
+        if (scope == null || query == null || !scope.matches(query.world, query.owner, query.dimension)
+                || !scope.follow.permits(query.epoch) || query.distance < 2 || query.distance > 6) return Pending.of("");
+        var companion = call.her();
+        // The stock follow task uses the default non-altering RouteSpec in the pinned MineAI version.
+        if (RouteSpec.defaults().changes() || scope.follow.moving != null || companion.isPassenger()
+                || companion.containerMenu != companion.inventoryMenu
+                || CompanionTickDispatcher.currentTaskFor(companion.getUUID()) != null) {
+            return Pending.of("CWDF1|blocked");
+        }
+        var record = new FollowTaskRecord(call, query.distance, null, null, FOLLOW_TICKS);
+        // Synchronous native task slot: no persisted replay and no delayed asynchronous path acceptance.
+        var moving = new Active(record, companion.serverLevel().getServer().getTickCount() + FOLLOW_TICKS + 1L);
+        scope.follow.moving = moving;
+        try {
+            TaskDispatch.runSync(companion, record, result -> {
+                if (scope.follow.moving == moving) scope.follow.moving = null;
+                moving.complete(!scope.follow.permits(query.epoch) ? "" : result.success() ? "CWDF1|done" : "CWDF1|blocked");
+            });
+        } catch (RuntimeException failure) {
+            if (scope.follow.moving == moving) scope.follow.moving = null;
+            moving.stop();
+        }
+        return moving.pending;
+    }
+
+    public record Halt(@Doc("World generation") String world,
+                       @Doc("Owner UUID") String owner, @Doc("Bound dimension") String dimension,
+                       @Doc("Follow epoch to stop and retire") String epoch) {}
+
+    @Fn("Cancel only the current CraftAI follow segment and reject any later segment from its old epoch.")
+    @Example("return workshop.desktop.stop('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld','00000000-0000-0000-0000-000000000003')")
+    public static String stop(ServerCall call, Halt query) {
+        var scope = scopeFor(call);
+        if (scope == null || query == null || !scope.matches(query.world, query.owner, query.dimension)
+                || !scope.follow.permits(query.epoch)) return "";
+        scope.follow.invalidate(true);
+        return "CWDF1|stopped";
     }
 }

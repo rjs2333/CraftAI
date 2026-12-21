@@ -89,7 +89,7 @@ def package(temp, classes):
         asset = lang_dir / f"{locale}.json"
         entries[asset.as_posix()] = Path("resources", asset).read_bytes()
     require(deps.get("neoforge") == "[21.1.268]", "unexpected NeoForge version")
-    require(mod["version"] == "0.3.0-preview.1", "unexpected release version")
+    require(mod["version"] == "0.3.0-preview.2", "unexpected release version")
     require("touhou_little_maid" not in deps, "TLM must remain optional")
     baseline = manifest("origin-entries.sha256")
     stable = {n: h for n, h in baseline.items() if n.startswith("longlong/worksite/Policy")}

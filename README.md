@@ -1,6 +1,6 @@
 # CraftAI
 
-> [第一次安装与连接桌宠](docs/first-install.zh-CN.md)：玩家操作说明。当前版本仍需通过全新实例验收。
+> [第一次安装与连接桌宠](docs/first-install.zh-CN.md)：玩家操作说明。首装预览版已在全新 .268 单人档验收查配方、库存、World 连接与撤销。
 
 > [NeoForge .268 只读工坊试装、回滚及实机证据](docs/read-only-workshop-neoforge-268.zh-CN.md)。旧 .267 不自动迁移，不能混装。
 

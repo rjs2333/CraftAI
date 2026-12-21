@@ -34,6 +34,8 @@ public final class WorkshopCommands {
         event.getDispatcher().register(Commands.literal("craftai").requires(WorkshopCommands::localOwner)
                 .executes(c -> help(c.getSource()))
                 .then(Commands.literal("connect").executes(c -> connect(c.getSource())))
+                .then(Commands.literal("allow-follow").executes(c -> followPermission(c.getSource(), true)))
+                .then(Commands.literal("disallow-follow").executes(c -> followPermission(c.getSource(), false)))
                 .then(Commands.literal("disconnect").executes(c -> disconnect(c.getSource())))
                 .then(Commands.literal("recipe").then(Commands.argument("id", ResourceLocationArgument.id())
                         .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
@@ -120,6 +122,14 @@ public final class WorkshopCommands {
         if (hit == null || !(hit.getEntity() instanceof NumenPlayer companion) || !DesktopScopeApi.bind(owner, companion))
             return failure(source, "look_at_companion");
         source.sendSuccess(() -> Component.translatable(TEXT + "connected", companion.getDisplayName()), false);
+        return 1;
+    }
+
+    private static int followPermission(CommandSourceStack source, boolean enable) {
+        if (!localOwner(source)) return 0;
+        if (!DesktopScopeApi.setFollow((ServerPlayer)source.getEntity(), enable))
+            return failure(source, "follow_needs_connection");
+        source.sendSuccess(() -> Component.translatable(TEXT + (enable ? "follow_enabled" : "follow_disabled")), false);
         return 1;
     }
 
