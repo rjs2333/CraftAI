@@ -41,6 +41,13 @@ public final class OrdinaryDeliveryApi {
                          @Doc("Increasing desktop request cursor in this connection.") int cursor,
                          @Doc("Exact item registry id, or supported display alias.") String item,
                          @Doc("total or additional.") String mode, @Doc("Requested quantity.") int amount) {}
+    public record DesktopDeliveryAt(@Doc("Current world generation.") String world, @Doc("Owner UUID.") String owner,
+                         @Doc("Current dimension id.") String dimension, @Doc("Stable desktop request id.") String id,
+                         @Doc("Increasing desktop request cursor in this connection.") int cursor,
+                         @Doc("Exact item registry id, or supported display alias.") String item,
+                         @Doc("total or additional.") String mode, @Doc("Requested quantity.") int amount,
+                         @Doc("Captured client crosshair X.") int x, @Doc("Y.") int y, @Doc("Z.") int z,
+                         @Doc("Captured block registry id.") String block) {}
     public record DesktopDeliveryPut(@Doc("Current world generation.") String world, @Doc("Owner UUID.") String owner,
                       @Doc("Current dimension id.") String dimension,
                       @Doc("Previously accepted delivery id.") String id,
@@ -64,6 +71,18 @@ public final class OrdinaryDeliveryApi {
     @Fn("Accept a fixed total in the actual vanilla single chest or barrel the bound owner is looking at.")
     @Example("return workshop.desktop_delivery.submit('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',1,'minecraft:iron_ingot','additional',8)")
     public static DesktopDeliveryResult submit(ServerCall call,DesktopDeliverySubmit query){
+        return submit(call,query,null);
+    }
+
+    @Fn("Accept a new fixed delivery only if the bound owner's current actual single chest or barrel matches the captured game-chat crosshair.")
+    @Example("return workshop.desktop_delivery.submit_at('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',1,'minecraft:iron_ingot','additional',8,3,64,2,'minecraft:chest')")
+    public static DesktopDeliveryResult submit_at(ServerCall call,DesktopDeliveryAt query){
+        if(query==null) return state("unavailable");
+        return submit(call,new DesktopDeliverySubmit(query.world(),query.owner(),query.dimension(),query.id(),
+                query.cursor(),query.item(),query.mode(),query.amount()),query);
+    }
+
+    private static DesktopDeliveryResult submit(ServerCall call,DesktopDeliverySubmit query,DesktopDeliveryAt expected){
         if(query==null || query.cursor<=0 || query.id==null || !query.id.matches("[a-f0-9]{64}")) return state("unavailable");
         var owner=DesktopScopeApi.deliveryOwner(call,query.world,query.owner,query.dimension,true);
         if(owner==null) return state("not_allowed");
@@ -80,14 +99,29 @@ public final class OrdinaryDeliveryApi {
             if(!old.item().equals(itemId) || !old.mode().equals(query.mode) || old.amount()!=query.amount) return state("unavailable");
             return read(owner,call.her(),ledger,old,false);
         }
+        // An existing accepted ID above keeps its original fixed target. For a NEW game-chat
+        // order compare the captured client hit with the real server ray before claiming a
+        // request cursor or updating/retiring any order. The dispatcher calls this on the
+        // server thread; the check and the original submit share this same transaction.
+        BlockPos pos=null;
+        BlockEntity box=null;
+        if(expected!=null){
+            pos=aimed(owner);
+            box=pos==null?null:chestAt(level,pos);
+            if(box==null || !capturedTargetMatches(expected,level.dimension().location().toString(),pos,block(box))
+                    || !level.mayInteract(owner,pos) || !level.mayInteract(call.her(),pos))
+                return state("needs_chest_target");
+        }
         if(ledger.retired(query.id) || !DesktopScopeApi.claimDeliveryRequest(call,query.cursor))
             return state("retired_request");
         if(old!=null && old.unfinished()) {
             // Another order cannot silently replace a paused or unfinished target.
             return owned(old,owner,call.her()) ? read(owner,call.her(),ledger,old,true) : state("order_in_progress");
         }
-        var pos=aimed(owner);
-        var box=pos==null?null:chestAt(level,pos);
+        if(expected==null){
+            pos=aimed(owner);
+            box=pos==null?null:chestAt(level,pos);
+        }
         if(box==null || !level.mayInteract(owner,pos) || !level.mayInteract(call.her(),pos)) return state("needs_chest_target");
         var container=(net.minecraft.world.Container)box;
         int initial=0;
@@ -198,6 +232,11 @@ public final class OrdinaryDeliveryApi {
         var ray=owner.getViewVector(1).scale(Math.min(6,owner.blockInteractionRange()));
         var hit=owner.level().clip(new ClipContext(eyes,eyes.add(ray),ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,owner));
         return hit.getType()==HitResult.Type.BLOCK?hit.getBlockPos():null;
+    }
+    static boolean capturedTargetMatches(DesktopDeliveryAt expected,String dimension,BlockPos actual,String actualBlock){
+        return expected!=null && actual!=null && expected.dimension()!=null && expected.dimension().equals(dimension)
+                && expected.x()==actual.getX() && expected.y()==actual.getY() && expected.z()==actual.getZ()
+                && expected.block()!=null && expected.block().equals(actualBlock);
     }
     private static String block(BlockEntity box){
         return BuiltInRegistries.BLOCK.getKey(box.getBlockState().getBlock()).toString();

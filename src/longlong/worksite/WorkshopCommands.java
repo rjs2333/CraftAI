@@ -59,7 +59,7 @@ public final class WorkshopCommands {
 
     private static int help(CommandSourceStack source) {
         if (!localOwner(source)) return 0;
-        source.sendSuccess(() -> Component.translatable(TEXT + "help", WorkshopConfig.profileLabel()), false);
+        source.sendSuccess(() -> message("help", WorkshopConfig.profileLabel()), false);
         return 1;
     }
 
@@ -75,10 +75,10 @@ public final class WorkshopCommands {
             if (result.isEmpty() || recipe.isSpecial()) return failure(source, "dynamic_recipe", id);
             var ingredients = recipe.getIngredients().stream().filter(i -> !i.isEmpty())
                     .limit(9).map(WorkshopCommands::showIngredient).toList();
-            source.sendSuccess(() -> Component.translatable(TEXT + "recipe", id, result.getCount(),
+            source.sendSuccess(() -> message("recipe", id, result.getCount(),
                     result.getHoverName(), BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType())), false);
             if (!ingredients.isEmpty()) {
-                source.sendSuccess(() -> Component.translatable(TEXT + "ingredients", String.join(" + ", ingredients)), false);
+                source.sendSuccess(() -> message("ingredients", String.join(" + ", ingredients)), false);
             }
             return 1;
         } catch (RuntimeException unavailable) {
@@ -101,7 +101,7 @@ public final class WorkshopCommands {
         var owner = (ServerPlayer) source.getEntity();
         long quantity = count(owner, id);
         long shortfall = BagTarget.shortfall(quantity, target);
-        source.sendSuccess(() -> Component.translatable(TEXT + "bag", id, quantity, target, shortfall), false);
+        source.sendSuccess(() -> message("bag", id, quantity, target, shortfall), false);
         return 1;
     }
 
@@ -123,7 +123,7 @@ public final class WorkshopCommands {
                 .inflate(1.0D), entity -> entity.isPickable() && !entity.isSpectator(), eyes.distanceToSqr(end));
         if (hit == null || !(hit.getEntity() instanceof NumenPlayer companion) || !DesktopScopeApi.bind(owner, companion))
             return failure(source, "look_at_companion");
-        source.sendSuccess(() -> Component.translatable(TEXT + "connected", companion.getDisplayName()), false);
+        source.sendSuccess(() -> message("connected", companion.getDisplayName()), false);
         return 1;
     }
 
@@ -131,7 +131,7 @@ public final class WorkshopCommands {
         if (!localOwner(source)) return 0;
         if (!DesktopScopeApi.setFollow((ServerPlayer)source.getEntity(), enable))
             return failure(source, "follow_needs_connection");
-        source.sendSuccess(() -> Component.translatable(TEXT + (enable ? "follow_enabled" : "follow_disabled")), false);
+        source.sendSuccess(() -> message(enable ? "follow_enabled" : "follow_disabled"), false);
         return 1;
     }
 
@@ -139,19 +139,26 @@ public final class WorkshopCommands {
         if (!localOwner(source)) return 0;
         if (!DesktopScopeApi.setDelivery((ServerPlayer)source.getEntity(), enable))
             return failure(source, "delivery_needs_connection");
-        source.sendSuccess(() -> Component.translatable(TEXT + (enable ? "delivery_enabled" : "delivery_disabled")), false);
+        source.sendSuccess(() -> message(enable ? "delivery_enabled" : "delivery_disabled"), false);
         return 1;
     }
 
     private static int disconnect(CommandSourceStack source) {
         if (!localOwner(source)) return 0;
         DesktopScopeApi.unbind((ServerPlayer) source.getEntity());
-        source.sendSuccess(() -> Component.translatable(TEXT + "disconnected"), false);
+        source.sendSuccess(() -> message("disconnected"), false);
         return 1;
     }
 
     private static int failure(CommandSourceStack source, String key, Object... args) {
-        source.sendFailure(Component.translatable(TEXT + key, args));
+        source.sendFailure(message(key, args));
         return 0;
+    }
+
+    /** Minecraft's network component codec permits primitive values and components,
+     * not ResourceLocation or arbitrary Java objects. Preserve localization and
+     * numeric arguments while converting unsupported values to their display text. */
+    static Component message(String key, Object... args) {
+        return Component.translatableEscape(TEXT + key, args);
     }
 }

@@ -89,7 +89,7 @@ def package(temp, classes):
         asset = lang_dir / f"{locale}.json"
         entries[asset.as_posix()] = Path("resources", asset).read_bytes()
     require(deps.get("neoforge") == "[21.1.268]", "unexpected NeoForge version")
-    require(mod["version"] == "0.3.0-preview.2", "unexpected release version")
+    require(mod["version"] == "0.3.0-preview.3", "unexpected release version")
     require("touhou_little_maid" not in deps, "TLM must remain optional")
     baseline = manifest("origin-entries.sha256")
     stable = {n: h for n, h in baseline.items() if n.startswith("longlong/worksite/Policy")}
@@ -125,7 +125,7 @@ def main():
         classes = temp / "classes"
         if mode == "core":
             sources = [Path("src/longlong/worksite/Policy.java"), Path("src/longlong/worksite/WorkshopFeatures.java")]
-            for module in ("ledger", "learning", "maid"):
+            for module in ("ledger", "learning", "maid", "gamechat"):
                 sources.extend(Path("src/longlong", module).rglob("*.java"))
             compile_java(classes, sources, [])
             run_tests(temp, "tests", list(Path("test").glob("*Test.java")), [classes])

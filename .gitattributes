@@ -1,0 +1,3 @@
+# These exact upstream notices are checked byte-for-byte against the locked MineAI JAR.
+licenses/mineai/LGPL-3.0-only.txt text eol=lf
+licenses/mineai/ASSETS.txt text eol=lf
