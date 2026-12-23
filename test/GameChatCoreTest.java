@@ -54,6 +54,12 @@ public final class GameChatCoreTest {
         assert history.get("uncertain").orElseThrow().transportNote() == null;
         history.fail("uncertain", "unknown request after lookup");
         assert history.get("uncertain").orElseThrow().state() == State.ERROR;
+        history.begin("native", "use original API", null, false);
+        history.handoff("native");
+        assert history.get("native").orElseThrow().state() == State.HANDED_OFF;
+        assert history.latestActive().isEmpty();
+        assert history.consumeSpeech("native", true).isEmpty();
+        assert !history.apply(receipt("native", 15, State.COMPLETED, "not a desktop reply"));
         history.clear();
         assert history.history().isEmpty();
     }

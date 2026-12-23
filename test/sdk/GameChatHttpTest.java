@@ -19,6 +19,7 @@ import longlong.worksite.client.GameChatHttp;
 public final class GameChatHttpTest {
     private static final String PREFIX = "/craftai/game-chat/v1/";
     private static final AtomicInteger SUBMITS = new AtomicInteger(), STOPS = new AtomicInteger(), STATUS = new AtomicInteger();
+    private static final AtomicInteger DESKTOP = new AtomicInteger(), NATIVE = new AtomicInteger();
 
     public static void main(String[] args) throws Exception {
         var server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
@@ -33,6 +34,8 @@ public final class GameChatHttpTest {
                     json(exchange, 200, switch (request) {
                         case 1 -> "{\"ready\":true,\"protocol\":1,\"asrAvailable\":true,\"speechAvailable\":true}";
                         case 2 -> "{\"ready\":true,\"protocol\":1,\"asrAvailable\":true,\"speechAvailable\":true,\"gameConnection\":\"reconnecting\"}";
+                        case 5 -> "{\"ready\":false,\"protocol\":1,\"asrAvailable\":false,\"speechAvailable\":false}";
+                        case 6 -> "{\"ready\":true,\"protocol\":2,\"asrAvailable\":true,\"speechAvailable\":true}";
                         default -> "{\"ready\":true,\"protocol\":1,\"asrAvailable\":true,\"speechAvailable\":true,\"gameConnection\":\"connected\"}";
                     });
                 } else if (path.equals("messages")) {
@@ -98,9 +101,25 @@ public final class GameChatHttpTest {
                 assert failure.getCause() instanceof GameChatHttp.HttpFailure http && http.statusCode() == 404;
             }
             assert SUBMITS.get() == 1 && STOPS.get() == 1;
+            // Real HTTP status responses choose exactly one branch, before any POST.
+            client.route().join().dispatch(DESKTOP::incrementAndGet, NATIVE::incrementAndGet);
+            client.route().join().dispatch(DESKTOP::incrementAndGet, NATIVE::incrementAndGet);
+            client.route().join().dispatch(DESKTOP::incrementAndGet, NATIVE::incrementAndGet);
+            client.route().join().dispatch(DESKTOP::incrementAndGet, NATIVE::incrementAndGet);
+            assert DESKTOP.get() == 2 && NATIVE.get() == 2;
+            // A desktop action alone fails: no invocation of the fallback callback.
+            try {
+                client.route().join().dispatch(() -> { throw new IllegalStateException("lost acknowledgement"); }, NATIVE::incrementAndGet);
+                throw new AssertionError("desktop failure expected");
+            } catch (IllegalStateException expected) { assert NATIVE.get() == 2; }
+            assert SUBMITS.get() == 1 && STOPS.get() == 1;
         } finally {
             server.stop(0);
         }
+        // No listener is the non-installed desktop companion case; no model key is needed.
+        var absent = new GameChatHttp(URI.create("http://127.0.0.1:" + server.getAddress().getPort() + PREFIX));
+        absent.route().join().dispatch(DESKTOP::incrementAndGet, NATIVE::incrementAndGet);
+        assert DESKTOP.get() == 2 && NATIVE.get() == 3;
     }
 
     private static String body(HttpExchange e) throws IOException {

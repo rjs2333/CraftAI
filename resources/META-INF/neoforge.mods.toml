@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="longlong_worksite_observer"
-version="0.3.0-preview.4"
+version="0.3.0-preview.5"
 displayName="CraftAI"
 description="CraftAI tools for Minecraft crafting, machine learning and optional desktop companion play."
 [[dependencies.longlong_worksite_observer]]

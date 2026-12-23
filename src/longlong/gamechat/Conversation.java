@@ -9,8 +9,8 @@ import java.util.Optional;
 /** Private client-side history. The desktop-pet receipt, not the UI, decides task state. */
 public final class Conversation {
     public enum State {
-        QUEUED, RUNNING, COMPLETED, STOPPED, ERROR;
-        public boolean terminal() { return this == COMPLETED || this == STOPPED || this == ERROR; }
+        QUEUED, RUNNING, COMPLETED, STOPPED, ERROR, HANDED_OFF;
+        public boolean terminal() { return this == COMPLETED || this == STOPPED || this == ERROR || this == HANDED_OFF; }
     }
 
     /** A snapshot of the client's actual block hit when the chat window opens. */
@@ -89,6 +89,15 @@ public final class Conversation {
         if (turn != null && !turn.state.terminal()) {
             turn.state = State.ERROR;
             turn.error = reason;
+            turn.transportNote = null;
+        }
+    }
+
+    /** The original native conversation owns this turn and its actual reply. */
+    public void handoff(String id) {
+        Turn turn = turns.get(id);
+        if (turn != null && !turn.state.terminal()) {
+            turn.state = State.HANDED_OFF;
             turn.transportNote = null;
         }
     }

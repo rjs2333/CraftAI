@@ -29,6 +29,15 @@ public final class GameChatHttp {
 
     public record Status(boolean ready, int protocol, boolean asrAvailable, boolean speechAvailable,
                          String gameConnection, String error) {}
+    /** A fresh, read-only probe chooses the backend before any message is submitted.
+     * Failure of the chosen backend is not a reason to send the same turn elsewhere. */
+    public record Route(Status status, Throwable failure) {
+        public boolean desktop() { return failure == null && status != null && status.ready() && status.protocol() == 1; }
+        public void dispatch(Runnable desktopAction, Runnable nativeAction) {
+            if (desktop()) desktopAction.run();
+            else nativeAction.run();
+        }
+    }
     public record Transcription(String text, String error) {}
 
     public static final class HttpFailure extends RuntimeException {
@@ -51,6 +60,10 @@ public final class GameChatHttp {
                 new Status(booleanValue(body, "ready"), body.get("protocol").getAsInt(),
                         booleanValue(body, "asrAvailable"), booleanValue(body, "speechAvailable"),
                         optionalString(body, "gameConnection"), string(body, "error", null)));
+    }
+
+    public CompletableFuture<Route> route() {
+        return status().handle(Route::new);
     }
 
     public CompletableFuture<Conversation.Receipt> send(String id, String text, Conversation.Context context) {

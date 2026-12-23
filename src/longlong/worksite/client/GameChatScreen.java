@@ -106,7 +106,8 @@ final class GameChatScreen extends Screen {
 
     private void refreshControls() {
         sendButton.active = !runtime.draft().isBlank();
-        voiceButton.setMessage(runtime.recording() ? t("voice.release") : t("voice.hold", GameChatClient.voiceKeyLabel()));
+        voiceButton.setMessage(runtime.nativeAvailableRoute() ? t("voice.native") :
+                runtime.recording() ? t("voice.release") : t("voice.hold", GameChatClient.voiceKeyLabel()));
         speechButton.setMessage(speechLabel());
     }
 
@@ -234,10 +235,10 @@ final class GameChatScreen extends Screen {
         if (runtime.history().isEmpty()) addLines(lines, t("empty"), MUTED);
         for (Conversation.View turn : runtime.history()) {
             addLines(lines, t("you", turn.text()), USER);
-            Component state = t("state." + turn.state().name().toLowerCase(java.util.Locale.ROOT));
-            addLines(lines, turn.cursor() == null ? state : t("receipt", state, turn.cursor()), MUTED);
-            if (!turn.progress().isEmpty())
-                for (String step : turn.progress()) addLines(lines, t("progress", step), PROGRESS);
+            // The World panel retains formal cursors and tool progress; in-game chat shows only conversation.
+            if (!turn.state().terminal() && turn.reply().isBlank()) addLines(lines, t("waiting_reply"), MUTED);
+            else if (turn.state() == Conversation.State.STOPPED) addLines(lines, t("state.stopped"), MUTED);
+            else if (turn.state() == Conversation.State.HANDED_OFF) addLines(lines, t("state.handed_off"), MUTED);
             if (!turn.reply().isBlank()) addLines(lines, t("assistant", turn.reply()), ASSISTANT);
             if (turn.error() != null && !turn.error().isBlank()) addLines(lines, t("request_error", turn.error()), ERROR);
             if (turn.transportNote() != null && !turn.transportNote().isBlank())

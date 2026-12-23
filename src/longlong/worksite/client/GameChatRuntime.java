@@ -35,6 +35,7 @@ final class GameChatRuntime {
     private static final class Pending {
         final String id;
         boolean inFlight;
+        boolean routing;
         long nextPoll;
         Pending(String id) { this.id = id; }
     }
@@ -132,7 +133,8 @@ final class GameChatRuntime {
             return t("connected", t(status.asrAvailable() ? "available" : "unavailable"),
                     t(status.speechAvailable() ? "available" : "unavailable"));
         if (statusInFlight && connectionError == null && status == null) return t("checking");
-        return t("offline", connectionError == null ? t("world_not_ready") : Component.literal(connectionError));
+        if (status == null && connectionError == null) return t("checking");
+        return t("native_route");
     }
 
     boolean connected() { return status != null && status.ready() && status.protocol() == 1; }
@@ -140,7 +142,7 @@ final class GameChatRuntime {
     boolean gameConnected() { return connected() && "connected".equals(status.gameConnection()); }
 
     Component gameConnectionLine() {
-        if (!connected()) return t("game_connection.offline");
+        if (!connected()) return nativeAvailableRoute() ? t("game_connection.native") : t("checking");
         var connection = status.gameConnection();
         if (connection == null) return t("game_connection.unknown");
         return switch (connection) {
@@ -167,16 +169,67 @@ final class GameChatRuntime {
         String id = UUID.randomUUID().toString();
         history.begin(id, text, context, false);
         LOG.info("CraftAI game chat send requested id={} context={}", id, context);
-        startRequest(mc, id, http.send(id, text, context));
+        // Probe for each new message; a stale earlier status must not choose the provider.
+        Pending choosing = new Pending(id);
+        choosing.inFlight = choosing.routing = true;
+        pending.put(id, choosing);
+        long generation = worldGeneration;
+        http.route().whenComplete((route, failure) -> mc.execute(() -> {
+            if (generation != worldGeneration || pending.get(id) != choosing) return;
+            var decision = failure == null ? route : new GameChatHttp.Route(null, failure);
+            status = decision.status();
+            connectionError = decision.failure() == null ? null : describe(decision.failure());
+            decision.dispatch(() -> {
+                LOG.info("CraftAI game chat backend=desktop id={}", id);
+                startRequest(mc, id, http.send(id, text, context));
+            }, () -> {
+                pending.remove(id);
+                try {
+                    if (NativeGameChat.submit(mc, text)) {
+                        history.handoff(id);
+                        LOG.info("CraftAI game chat backend=native handoff accepted id={}", id);
+                    } else {
+                        restoreRejectedDraft(id);
+                        history.fail(id, t("native_target_missing").getString());
+                        LOG.info("CraftAI game chat backend=native no reachable target id={}", id);
+                    }
+                } catch (RuntimeException error) {
+                    // The original conversation can own the request now. Never re-submit it automatically.
+                    history.fail(id, t("native_submit_error").getString());
+                    LOG.warn("CraftAI native chat handoff failed id={} error={}", id, error.getClass().getSimpleName());
+                }
+            });
+        }));
         return true;
     }
 
     void stop(Minecraft mc) {
         String target = history.latestActive().orElse(null);
+        Pending choosing = target == null ? null : pending.get(target);
+        if (choosing != null && choosing.routing) {
+            pending.remove(target);
+            history.apply(new Conversation.Receipt(target, null, Conversation.State.STOPPED, "", List.of(), null));
+            return;
+        }
+        if (target == null && !connected()) {
+            openNative(mc);
+            return;
+        }
         String id = UUID.randomUUID().toString();
         history.begin(id, t("stop").getString(), null, true);
         LOG.info("CraftAI game chat stop requested id={} target={}", id, target);
         startRequest(mc, id, http.stop(id, target));
+    }
+
+    boolean nativeAvailableRoute() { return !connected() && (connectionError != null || status != null); }
+
+    void openNative(Minecraft mc) {
+        try {
+            if (!NativeGameChat.open(mc)) voiceMessage = t("native_target_missing");
+        } catch (RuntimeException failure) {
+            voiceMessage = t("native_submit_error");
+            LOG.warn("CraftAI native chat open failed error={}", failure.getClass().getSimpleName());
+        }
     }
 
     private void startRequest(Minecraft mc, String id, CompletableFuture<Conversation.Receipt> operation) {
@@ -328,6 +381,8 @@ final class GameChatRuntime {
     VoiceSource voiceSource() { return voiceSource; }
 
     void beginVoice(Minecraft mc, VoiceSource source) {
+        // Native voice is handled by the original UI when the desktop connection is unavailable.
+        if (nativeAvailableRoute()) { openNative(mc); return; }
         if (recorder != null) return;
         cancelVoice(false);
         long world = worldGeneration;
