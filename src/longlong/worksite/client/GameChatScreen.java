@@ -47,7 +47,7 @@ final class GameChatScreen extends Screen {
         panelHeight = Math.min(304, height - 16);
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
-        transcriptTop = top + 48;
+        transcriptTop = top + 58;
         transcriptBottom = top + panelHeight - 90;
         int x = left + 9;
         int usable = panelWidth - 18;
@@ -218,8 +218,10 @@ final class GameChatScreen extends Screen {
         graphics.drawString(font, title, left + 9, top + 9, TEXT);
         Component connection = runtime.connectionLine();
         drawOneLine(graphics, connection, left + 9, top + 27, panelWidth - 18, runtime.connected() ? ASSISTANT : PROGRESS);
+        drawOneLine(graphics, runtime.gameConnectionLine(), left + 9, top + 37, panelWidth - 18,
+                runtime.gameConnected() ? ASSISTANT : PROGRESS);
         Component target = context == null ? t("target.none") : t("target", context.block(), context.dimension(), context.x(), context.y(), context.z());
-        drawOneLine(graphics, target, left + 9, top + 37, panelWidth - 18, MUTED);
+        drawOneLine(graphics, target, left + 9, top + 47, panelWidth - 18, MUTED);
         graphics.fill(left + 7, transcriptTop, right - 7, transcriptBottom, 0xD00B151D);
         drawTranscript(graphics);
         drawOneLine(graphics, runtime.voiceMessage(), left + 9, bottom - 82, panelWidth - 18, MUTED);

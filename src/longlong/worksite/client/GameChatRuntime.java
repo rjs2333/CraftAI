@@ -137,6 +137,18 @@ final class GameChatRuntime {
 
     boolean connected() { return status != null && status.ready() && status.protocol() == 1; }
 
+    boolean gameConnected() { return connected() && "connected".equals(status.gameConnection()); }
+
+    Component gameConnectionLine() {
+        if (!connected()) return t("game_connection.offline");
+        var connection = status.gameConnection();
+        if (connection == null) return t("game_connection.unknown");
+        return switch (connection) {
+            case "connected", "reconnecting", "not_configured", "offline" -> t("game_connection." + connection);
+            default -> t("game_connection.unknown");
+        };
+    }
+
     public String draft() { return draft; }
     long draftVersion() { return draftVersion; }
     void setDraft(String value) {

@@ -27,7 +27,8 @@ public final class GameChatHttp {
     private static final Duration VOICE_TIMEOUT = Duration.ofMinutes(3);
     private static final Gson JSON = new Gson();
 
-    public record Status(boolean ready, int protocol, boolean asrAvailable, boolean speechAvailable, String error) {}
+    public record Status(boolean ready, int protocol, boolean asrAvailable, boolean speechAvailable,
+                         String gameConnection, String error) {}
     public record Transcription(String text, String error) {}
 
     public static final class HttpFailure extends RuntimeException {
@@ -48,7 +49,8 @@ public final class GameChatHttp {
     public CompletableFuture<Status> status() {
         return json(get("status", CHAT_TIMEOUT)).thenApply(body ->
                 new Status(booleanValue(body, "ready"), body.get("protocol").getAsInt(),
-                        booleanValue(body, "asrAvailable"), booleanValue(body, "speechAvailable"), string(body, "error", null)));
+                        booleanValue(body, "asrAvailable"), booleanValue(body, "speechAvailable"),
+                        optionalString(body, "gameConnection"), string(body, "error", null)));
     }
 
     public CompletableFuture<Conversation.Receipt> send(String id, String text, Conversation.Context context) {
@@ -147,6 +149,10 @@ public final class GameChatHttp {
 
     private static String string(JsonObject json, String field, String fallback) {
         return json.has(field) && !json.get(field).isJsonNull() ? json.get(field).getAsString() : fallback;
+    }
+    private static String optionalString(JsonObject json, String field) {
+        var value = json.get(field);
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString() ? value.getAsString() : null;
     }
     private static boolean booleanValue(JsonObject json, String field) {
         return json.has(field) && !json.get(field).isJsonNull() && json.get(field).getAsBoolean();

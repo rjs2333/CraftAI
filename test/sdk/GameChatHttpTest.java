@@ -18,7 +18,7 @@ import longlong.worksite.client.GameChatHttp;
 /** Transport fixture only; no claim of an installed Coopanion or actual game acceptance. */
 public final class GameChatHttpTest {
     private static final String PREFIX = "/craftai/game-chat/v1/";
-    private static final AtomicInteger SUBMITS = new AtomicInteger(), STOPS = new AtomicInteger();
+    private static final AtomicInteger SUBMITS = new AtomicInteger(), STOPS = new AtomicInteger(), STATUS = new AtomicInteger();
 
     public static void main(String[] args) throws Exception {
         var server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0);
@@ -29,7 +29,12 @@ public final class GameChatHttpTest {
                 String path = exchange.getRequestURI().getPath().substring(PREFIX.length());
                 if (path.equals("status")) {
                     assert exchange.getRequestMethod().equals("GET");
-                    json(exchange, 200, "{\"ready\":true,\"protocol\":1,\"asrAvailable\":true,\"speechAvailable\":true}");
+                    int request = STATUS.incrementAndGet();
+                    json(exchange, 200, switch (request) {
+                        case 1 -> "{\"ready\":true,\"protocol\":1,\"asrAvailable\":true,\"speechAvailable\":true}";
+                        case 2 -> "{\"ready\":true,\"protocol\":1,\"asrAvailable\":true,\"speechAvailable\":true,\"gameConnection\":\"reconnecting\"}";
+                        default -> "{\"ready\":true,\"protocol\":1,\"asrAvailable\":true,\"speechAvailable\":true,\"gameConnection\":\"connected\"}";
+                    });
                 } else if (path.equals("messages")) {
                     assert exchange.getRequestMethod().equals("POST");
                     var body = JsonParser.parseString(body(exchange)).getAsJsonObject();
@@ -71,6 +76,11 @@ public final class GameChatHttpTest {
             var client = new GameChatHttp(URI.create("http://127.0.0.1:" + server.getAddress().getPort() + PREFIX));
             var status = client.status().join();
             assert status.ready() && status.protocol() == 1 && status.asrAvailable() && status.speechAvailable();
+            assert status.gameConnection() == null; // legacy World, chat still usable
+            status = client.status().join();
+            assert status.ready() && "reconnecting".equals(status.gameConnection());
+            status = client.status().join();
+            assert status.ready() && "connected".equals(status.gameConnection());
             var context = new Conversation.Context("minecraft:overworld", 3, 64, -2, "minecraft:chest");
             var sent = client.send("test-message", "请放入这个箱子", context).join();
             assert sent.cursor() == 77 && sent.state() == Conversation.State.QUEUED;

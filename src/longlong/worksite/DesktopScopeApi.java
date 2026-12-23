@@ -26,7 +26,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-/** Ephemeral desktop bridge; pairing allows only reads unless the owner separately enables follow. */
+/** Per-session desktop bridge restored from the same singleplayer save's owner-selected preferences. */
 @EventBusSubscriber(modid = WorkshopConfig.MOD_ID)
 public final class DesktopScopeApi {
     // All access goes through the matching logical server thread.
@@ -81,12 +81,38 @@ public final class DesktopScopeApi {
 
     static boolean bind(ServerPlayer owner, NumenPlayer companion) {
         if (!WorkshopConfig.enabled(Feature.COOPERATION) || !matches(owner, companion)) return false;
-        var scope = new Scope(UUID.randomUUID(), owner.getUUID(), companion.getUUID(),
-                owner.serverLevel().dimension().location().toString(), new Follow(), new DeliveryConsent());
-        var before = ACTIVE.put(owner.serverLevel().getServer(), scope);
-        if (before != null) {before.follow.invalidate(false);before.delivery.enabled=false;}
-        OrdinaryDeliveryApi.retire(owner.serverLevel().getServer());
+        var server = owner.serverLevel().getServer();
+        var preferences = DesktopConnectionPreferences.get(server);
+        preferences.select(owner.getUUID(), companion.getUUID(), owner.serverLevel().dimension().location().toString());
+        deactivate(server);
+        activate(server, preferences.selection());
         return true;
+    }
+
+    private static void activate(MinecraftServer server, DesktopConnectionPreferences.Selection selection) {
+        var scope = new Scope(UUID.randomUUID(), selection.owner(), selection.companion(),
+                selection.dimension(), new Follow(), new DeliveryConsent());
+        if (selection.follow()) scope.follow.allow();
+        scope.delivery.enabled = selection.delivery();
+        ACTIVE.put(server, scope);
+    }
+
+    private static void restore(MinecraftServer server) {
+        if (ACTIVE.containsKey(server) || !WorkshopConfig.enabled(Feature.COOPERATION)
+                || server.isDedicatedServer() || server.isPublished()) return;
+        var selection = DesktopConnectionPreferences.get(server).selection();
+        if (selection == null) return;
+        var owner = server.getPlayerList().getPlayer(selection.owner());
+        if (server.getPlayerList().getPlayer(selection.companion()) instanceof NumenPlayer companion
+                && matches(owner, companion)
+                && selection.matches(owner.getUUID(), companion.getUUID(), owner.serverLevel().dimension().location().toString()))
+            activate(server, selection);
+    }
+
+    private static void deactivate(MinecraftServer server) {
+        var scope = ACTIVE.remove(server);
+        if (scope != null) { scope.follow.invalidate(false); scope.delivery.enabled = false; }
+        OrdinaryDeliveryApi.retire(server);
     }
 
     private static boolean matches(ServerPlayer owner, NumenPlayer companion) {
@@ -103,25 +129,32 @@ public final class DesktopScopeApi {
     static void unbind(ServerPlayer owner) {
         var server = owner.serverLevel().getServer();
         if (!server.isSameThread()) return;
+        DesktopConnectionPreferences.get(server).disconnect(owner.getUUID());
+        suspend(owner);
+    }
+
+    // Logout/dimension changes stop the active session, but do not withdraw the owner's saved decisions.
+    private static void suspend(ServerPlayer player) {
+        var server = player.serverLevel().getServer();
+        if (!server.isSameThread()) return;
         var scope = ACTIVE.get(server);
-        if (scope != null && (scope.owner.equals(owner.getUUID()) || scope.companion.equals(owner.getUUID()))) {
-            ACTIVE.remove(server);
-            scope.follow.invalidate(false);
-            scope.delivery.enabled=false;
-            OrdinaryDeliveryApi.retire(server);
-        }
+        if (scope != null && (scope.owner.equals(player.getUUID()) || scope.companion.equals(player.getUUID())))
+            deactivate(server);
     }
 
     static boolean setFollow(ServerPlayer owner, boolean enabled) {
         var server = owner.serverLevel().getServer();
         if (!server.isSameThread()) return false;
         var scope = ACTIVE.get(server);
-        if (scope == null || !scope.owner.equals(owner.getUUID())) return false;
+        var preferences = DesktopConnectionPreferences.get(server);
         if (!enabled) {
-            scope.follow.invalidate(false);
-            return true;
+            boolean saved = preferences.follow(owner.getUUID(), false);
+            if (scope != null && scope.owner.equals(owner.getUUID())) { scope.follow.invalidate(false); return true; }
+            return saved;
         }
+        if (scope == null || !scope.owner.equals(owner.getUUID())) return false;
         if (!WorkshopConfig.enabled(Feature.COOPERATION) || !live(server, scope)) return false;
+        preferences.follow(owner.getUUID(), true);
         scope.follow.allow();
         return true;
     }
@@ -130,10 +163,21 @@ public final class DesktopScopeApi {
         var server=owner.serverLevel().getServer();
         if(!server.isSameThread()) return false;
         var scope=ACTIVE.get(server);
-        if(scope==null || !scope.owner.equals(owner.getUUID()) || !live(server,scope)) return false;
-        scope.delivery.enabled=enabled && WorkshopConfig.enabled(Feature.COOPERATION);
-        if(!enabled) OrdinaryDeliveryApi.retire(server);
-        return !enabled || scope.delivery.enabled;
+        var preferences = DesktopConnectionPreferences.get(server);
+        if(!enabled) {
+            boolean saved = preferences.delivery(owner.getUUID(), false);
+            if(scope != null && scope.owner.equals(owner.getUUID())) {
+                scope.delivery.enabled=false;
+                OrdinaryDeliveryApi.retire(server);
+                return true;
+            }
+            return saved;
+        }
+        if(scope==null || !scope.owner.equals(owner.getUUID()) || !live(server,scope)
+                || !WorkshopConfig.enabled(Feature.COOPERATION)) return false;
+        preferences.delivery(owner.getUUID(), true);
+        scope.delivery.enabled=true;
+        return true;
     }
 
     static ServerPlayer deliveryOwner(ServerCall call, String world, String owner, String dim, boolean needsConsent) {
@@ -159,12 +203,9 @@ public final class DesktopScopeApi {
     public static void tick(ServerTickEvent.Pre event) {
         var server = event.getServer();
         var scope = ACTIVE.get(server);
-        if (scope == null) return;
+        if (scope == null) { restore(server); return; }
         if (!WorkshopConfig.enabled(Feature.COOPERATION) || !live(server, scope)) {
-            ACTIVE.remove(server);
-            scope.follow.invalidate(false);
-            scope.delivery.enabled=false;
-            OrdinaryDeliveryApi.retire(server);
+            deactivate(server);
             return;
         }
         var moving = scope.follow.moving;
@@ -174,19 +215,17 @@ public final class DesktopScopeApi {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer owner) unbind(owner);
+        if (event.getEntity() instanceof ServerPlayer owner) suspend(owner);
     }
 
     @SubscribeEvent
     public static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer owner) unbind(owner);
+        if (event.getEntity() instanceof ServerPlayer owner) suspend(owner);
     }
 
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent event) {
-        var scope = ACTIVE.remove(event.getServer());
-        if (scope != null) { scope.follow.invalidate(false); scope.delivery.enabled=false; }
-        OrdinaryDeliveryApi.retire(event.getServer());
+        deactivate(event.getServer());
     }
 
     private static Scope scopeFor(ServerCall call) {
@@ -195,6 +234,7 @@ public final class DesktopScopeApi {
         var companion = call.her();
         var server = companion.serverLevel().getServer();
         if (!server.isSameThread()) return null;
+        restore(server);
         var active = ACTIVE.get(server);
         if (active == null || !active.companion().equals(companion.getUUID())) return null;
         var owner = server.getPlayerList().getPlayer(active.owner());
