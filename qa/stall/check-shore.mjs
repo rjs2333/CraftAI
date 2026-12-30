@@ -158,6 +158,21 @@ try {
   await waitFor('open-a');
   begin();
   const a = await snapshot('blank', null);
+  phase = 'pixelbolt:write';
+  const recipe = {version:1, name:'Tide', width:3, height:3, palette:{Y:'#FFD780',R:'#F44827'},
+    symbols:{spark:['.Y.','YYY','.Y.']}, frames:[
+      {name:'gold',duration:300,layers:[{name:'light',ops:[{op:'stamp',symbol:'spark',x:0,y:0}]}]},
+      {name:'red',duration:300,layers:[{name:'light',ops:[{op:'pixel',x:1,y:1,color:'R'}]}]}
+    ]};
+  const invokeRecipe = obj => lua('return workshop.studio.pixelbolt([=[' + JSON.stringify(obj) + ']=])');
+  check(receipt(await invokeRecipe({...a,title:'潮星',story:'这一点金光留给你。',recipe})) === 'ok', 'recipe write');
+  phase = 'pixelbolt:read';
+  check(isDeepStrictEqual(JSON.parse((await invokeRecipe(a)).trim().slice(10)),recipe), 'recipe roundtrip');
+  const project = (await panel()).scene;
+  writeFileSync('starsworld.pixelbolt.json', JSON.stringify(project), {flag:'wx'});
+  const poster = project.memories.find(m=>m.id===a.id).art;
+  check(poster.title === '潮星' && poster.animation?.frames.length === 2 && !poster.recipe && poster.rows.length === 3, 'World animation and v1 still');
+  console.log('PASS Pixelbolt Lua round-trip, World animation and v1 poster');
   await paint('flag', {...a, ...first}, 'ok');
   await snapshot('flag', first);
   await revise(a, 'star', star);
@@ -169,6 +184,7 @@ try {
   await waitFor('open-b');
   begin();
   const b = await snapshot('blank-b', null);
+  check(receipt(await invokeRecipe(a)) === 'stale', 'old companion recipe read');
   check(a.identity !== b.identity && a.id === b.id, 'same meet id must use separate covers');
   await paint('previous-cover', {...a, ...first}, 'stale');
   await paint('boat', {...b, ...second}, 'ok');

@@ -72,7 +72,7 @@ final class ShoreFacts {
             String kind = switch (key) {
                 case "emerald", "nether", "end", "dragon", "machine", "line", "steel", "star" -> key;
                 case "steel_made" -> "steel";
-                case "star_altar", "star_craft" -> "star";
+                case "star_altar", "star_craft" -> "story";
                 case "infuser", "infuser_craft", "infuser_placed", "factory" -> "machine";
                 default -> "story";
             };
@@ -139,7 +139,7 @@ final class ShoreFacts {
     private static String chapterKind(StarDeck.Card card) {
         return switch (card.id()) {
             case "cross.home" -> "perfect";
-            case "cross.star", "cross.ignite", "cross.loop" -> "star";
+            case "cross.star", "cross.ignite", "cross.loop" -> "story";
             case "cross.steel", "cross.steelhome" -> "steel";
             case "cross.dragon", "cross.back" -> "dragon";
             case "cross.lights", "shop.hand", "shop.post" -> "lights";

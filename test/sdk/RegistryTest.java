@@ -24,7 +24,8 @@ public final class RegistryTest {
                 "workshop.play.snapshot", "workshop.pneumatic.pressure_recipe", "workshop.powah.orb", "workshop.production.diagnose", "workshop.production.observe", "workshop.runic.altar",
                 "workshop.studio.batch", "workshop.studio.bench", "workshop.studio.check",
                 "workshop.studio.context", "workshop.studio.look", "workshop.studio.materials", "workshop.studio.measure",
-                "workshop.studio.notes", "workshop.studio.open", "workshop.studio.paint", "workshop.studio.quests",
+                "workshop.studio.notes", "workshop.studio.open", "workshop.studio.paint",
+                "workshop.studio.pixelbolt", "workshop.studio.quests",
                 "workshop.studio.scroll", "workshop.studio.shelf",
                 "workshop.studio.skill", "workshop.studio.stop",
                 "workshop.studio.story", "workshop.studio.survey", "workshop.studio.theme", "workshop.studio.watch",
@@ -32,6 +33,7 @@ public final class RegistryTest {
         var page = new StarStudio.Page("{\"body\":\"等灯亮起来\"}");
         var story = ApiRegistry.function("workshop.studio.story");
         var paint = ApiRegistry.function("workshop.studio.paint");
+        assert StarStudio.pixelbolt(null, page).isEmpty();
         assert paint.params().size() == 1 && paint.decode(paint.encode(page)).equals(page);
         assert StarStudio.scroll(null).isEmpty() && StarStudio.paint(null, page).isEmpty();
         assert Shore.validPixels(List.of(".0", "10"), List.of("#ffffff", "#fFcC00"));

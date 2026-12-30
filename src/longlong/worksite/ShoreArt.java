@@ -15,7 +15,9 @@ import static java.lang.Math.*;
 
 /** The two shores, in logical pixels. All motion is sampled at six frames per second. */
 public final class ShoreArt {
-    public record Hit(String id, int x, int y, int w, int h) {}
+    public record Hit(String id, int x, int y, int w, int h, boolean illustration) {
+        public Hit(String id, int x, int y, int w, int h) { this(id, x, y, w, h, false); }
+    }
 
     private static final int W = 384, H = 216, SEA = 125;
     private static final int INK = 0x151d35, WOOD = 0x482b38, GOLD = 0xffb853, CREAM = 0xffefb3;
@@ -122,8 +124,8 @@ public final class ShoreArt {
             Hit h = landmark(m.id(), m.kind());
             if (first && h != null) {
                 occupied.add(h);
-                if (m.art() == null) boxes.add(h);
-                else floating.add(m);
+                boxes.add(h);
+                if (m.art() != null) floating.add(m);
             } else extras.add(m);
         }
         List<Memory> lanterns = new ArrayList<>();
@@ -134,12 +136,13 @@ public final class ShoreArt {
         }
         for (Memory m : floating) {
             Art a = m.art();
-            int w = a.rows().getFirst().length();
-            int h = a.rows().size();
+            int w = a.at(0).getFirst().length();
+            int h = a.at(0).size();
             int scale = clamp(18 / max(w, h), 1, 3);
             Hit anchor = landmark(m.id(), m.kind());
-            Hit box = place(occupied, m.id(), anchor, max(9, w * scale), max(9, h * scale));
-            int[] palette = a.colors().stream().mapToInt(Integer::decode).toArray();
+            Hit position = place(occupied, m.id(), anchor, max(9, w * scale), max(9, h * scale));
+            Hit box = new Hit(m.id(), position.x, position.y, position.w, position.h, true);
+            int[] palette = a.palette().stream().mapToInt(Integer::decode).toArray();
             details.add(new Detail(box, a, palette, scale));
             boxes.add(box);
             occupied.add(box);
@@ -571,13 +574,13 @@ public final class ShoreArt {
                 }
                 continue;
             }
-            List<String> rows = d.art.rows();
+            List<String> rows = d.art.at(frame * 150L);
             int x = b.x + (b.w - rows.getFirst().length() * d.scale) / 2;
             int y = b.y + (b.h - rows.size() * d.scale) / 2;
             for (String row : rows) {
                 for (int i = 0; i < row.length(); i++) {
                     char index = row.charAt(i);
-                    if (index != '.') c.box(x + i * d.scale, y, d.scale, d.scale, d.palette[index - '0']);
+                    if (index != '.') c.box(x + i * d.scale, y, d.scale, d.scale, d.palette[ShoreData.DIGITS.indexOf(index)]);
                 }
                 y += d.scale;
             }
@@ -759,8 +762,24 @@ public final class ShoreArt {
         }
         if (has("star")) {
             c.glow(188, 16, 18, 18, GOLD, .52);
-            c.star(188, 16, 6 + wave(f, 1), GOLD);
-            c.star(188, 16, 3, CREAM);
+            // Five-point enamel medallion for the portable artwork, also the backing for the live item.
+            for (int j = 0; j < 15; j++) {
+                int w = switch (j) {
+                    case 0, 1 -> 0;
+                    case 2, 3 -> 1;
+                    case 4 -> 2;
+                    case 5 -> 7;
+                    case 6 -> 6;
+                    case 7 -> 5;
+                    case 8, 11, 12 -> 4;
+                    case 9, 10 -> 3;
+                    default -> 5;
+                };
+                for (int i = -w; i <= w; i++) {
+                    if (j >= 11 && abs(i) < j - 10) continue;
+                    c.dot(188 + i, 9 + j, i == -w || j == 5 ? CREAM : i < 0 ? 0xffdf69 : 0xffa32a);
+                }
+            }
         }
         if (has("perfect")) {
             int y = 10;

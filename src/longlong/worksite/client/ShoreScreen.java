@@ -19,6 +19,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.mojang.blaze3d.platform.InputConstants;
 
 /** A live, read-only view of the coast. Scrubbing changes neither world time nor the journal. */
@@ -31,6 +33,8 @@ final class ShoreScreen extends JournalFrame {
     private ResourceLocation canvas;
     private BufferedImage image;
     private List<ShoreArt.Hit> hits = List.of();
+    private record Icon(ItemStack item, ShoreArt.Hit hit) {}
+    private List<Icon> icons = List.of();
     private List<FormattedCharSequence> lines = List.of();
     private Memory selected;
     private final AlbumArt photograph = new AlbumArt();
@@ -62,6 +66,8 @@ final class ShoreScreen extends JournalFrame {
     private void controls() {
         clearWidgets();
         if (clean || scene == null) return;
+        if (selected != null) key(width - 232, 3, 42, 17, Component.literal("配画"), true,
+                () -> minecraft.setScreen(new ShoreWorkshop(this, selected, scene.identity())));
         key(width - 25, 3, 20, 17, Component.literal("×"), false, this::onClose);
         key(width - 66, 3, 38, 17, Component.literal("纯画"), true, this::toggle);
         key(width - 107, 3, 38, 17, Component.literal("壁纸"), false, this::export);
@@ -84,6 +90,12 @@ final class ShoreScreen extends JournalFrame {
 
     void choose(String theme) {
         request("theme", theme);
+    }
+
+    void refreshArt() {
+        select(null);
+        refresh = null;
+        request("");
     }
 
     private void request(String action, String id) {
@@ -150,6 +162,16 @@ final class ShoreScreen extends JournalFrame {
     private void rebuild() {
         frame = -1;
         hits = ShoreArt.hits(scene, day);
+        icons = hits.stream().filter(h -> !h.illustration()).map(h -> {
+            String key = switch (h.id()) {
+                case "first:star" -> "allthetweaks:atm_star";
+                case "first:emerald" -> "minecraft:emerald";
+                default -> null;
+            };
+            if (key == null) return null;
+            var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(key));
+            return item == Items.AIR ? null : new Icon(item.getDefaultInstance(), h);
+        }).filter(java.util.Objects::nonNull).toList();
         Memory match = selected == null ? null : find(selected.id());
         if (!java.util.Objects.equals(match, selected)) select(match);
         else controls();
@@ -187,7 +209,7 @@ final class ShoreScreen extends JournalFrame {
                         session.dimension(), identity, m.id()));
             }
             String story = m.story();
-            if (m.art() != null) story += "\n\n她的创作 · " + m.art().title() + "\n" + m.art().story();
+            if (m.art() != null) story += "\n\n艺术配画 · " + m.art().title() + "\n" + m.art().story();
             lines = font.split(Component.literal(story), cardWidth() - 18);
         }
         controls();
@@ -319,16 +341,28 @@ final class ShoreScreen extends JournalFrame {
         if (scene == null) return;
         updateImage();
         g.blit(canvas, x, y, panel, bottom - y, 0f, 0f, W, H, W, H);
+        // Use the installed model, including the player's current resource pack.
+        for (var icon : icons) {
+            var h = icon.hit;
+            float side = Math.min(h.w(), h.h()) * panel / (float)W;
+            g.pose().pushPose();
+            g.pose().translate(x + (h.x() + h.w() / 2f) * panel / W - side / 2,
+                    y + (h.y() + h.h() / 2f) * (bottom - y) / H - side / 2, 0);
+            g.pose().scale(side / 16, side / 16, 1);
+            g.renderItem(icon.item, 0, 0);
+            g.pose().popPose();
+        }
         if (ticks < until) {
             int half = font.width(message) / 2 + 6;
             g.fill(width/2-half, y+4, width/2+half, y+21, NIGHT);
             g.drawCenteredString(font, message, width/2, y+8, GOLD);
         }
         if (clean) return;
-        if (width >= 385) g.drawString(font, title, 10, 7, GOLD, false);
+        int header = selected == null ? 192 : 237;
+        if (width >= header + 193) g.drawString(font, title, 10, 7, GOLD, false);
         String stamp = day == 0 ? "相遇之前" : "第 " + day + " 天" + (live ? " · 现在" : "");
-        int dateLeft = width >= 385 ? 94 : 9;
-        fit(g, Component.literal(stamp), dateLeft, 7, width - dateLeft - 192, MINT);
+        int dateLeft = width >= header + 193 ? 94 : 9;
+        fit(g, Component.literal(stamp), dateLeft, 7, width - dateLeft - header, MINT);
         int t = height - 31;
         g.fill(12, t, width-11, t+2, 0xFF385368);
         g.fill(12, t, marker(day), t+2, MINT);

@@ -87,6 +87,8 @@ def package(temp, classes):
     entries = {p.relative_to(classes).as_posix(): p.read_bytes() for p in classes.rglob("*.class")}
     require(all(p.startswith("longlong/") for p in entries), "unexpected package")
     entries[META] = Path("resources", META).read_bytes()
+    entries["META-INF/licenses/Pixelbolt.txt"] = Path("licenses/Pixelbolt.txt").read_bytes()
+    entries["assets/longlong_worksite_observer/shore/tower.json"] = Path("docs/pixelbolt-tower.json").read_bytes()
     # Keep the archive restricted to the mod's own player-facing resource trees.
     for kind, folders in {
         "assets": ("lang", "models/item", "textures/item", "textures/guide", "patchouli_books"),

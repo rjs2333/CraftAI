@@ -43,10 +43,18 @@ final class StarShoreWorldStage extends StarWorldStage {
         press("tab.notes");
         openStudio("open-a");
         compare("blank", false);
-        doNext("read the original", mc -> ShorePictures.clickMemory(mc.screen));
+        doNext("read the original", mc -> ShorePictures.clickMemory(mc.screen, "meet", false));
         compare("flag", true);
         compare("star", true);
         compare("fish", true);
+        doNext("click both after painting", mc -> {
+            for (boolean art : new boolean[]{false, true}) {
+                check(mc.screen.keyPressed(GLFW_KEY_ESCAPE, 0, 0), "close detail before click");
+                ShorePictures.clickMemory(mc.screen, "meet", art);
+                check(meetArt(mc.screen), "new ink missing on original memory");
+            }
+        });
+        shot("shore-world-both");
         server("summon and select a different body", p -> {
             var point = Vec3.atBottomCenterOf(site.east(2));
             second = Companions.summon(level.getServer(), p.getUUID(), "Reed", level, point);
@@ -113,6 +121,11 @@ final class StarShoreWorldStage extends StarWorldStage {
         });
     }
 
+    private boolean meetArt(Screen screen) {
+        var entry = (Memory)read(screen, "selected");
+        return entry.art() != null && entry.art().title().equals("逆潮的小鱼");
+    }
+
     private static void connect(ServerPlayer p, NumenPlayer body) {
         try { CompanionSetup.connect(p, body); }
         catch (Exception error) { throw new AssertionError(error); }
@@ -175,7 +188,7 @@ final class StarShoreWorldStage extends StarWorldStage {
             if (meet.art() == null) return true;
             var image = ShorePictures.image(live);
             var hit = ((List<?>)read(live, "hits")).stream().map(ShoreArt.Hit.class::cast)
-                    .filter(h -> h.id().equals(meet.id())).findFirst().orElseThrow();
+                    .filter(h -> h.illustration() && h.id().equals(meet.id())).findFirst().orElseThrow();
             for (var color : meet.art().colors()) {
                 int wanted = Integer.parseInt(color.substring(1), 16);
                 boolean found = false;

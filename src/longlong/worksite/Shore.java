@@ -160,6 +160,56 @@ public final class Shore {
         return "ok";
     }
 
+    private record Project(String identity, String id, String title, String story, com.google.gson.JsonObject recipe) {}
+
+    static String project(ServerPlayer p, UUID companion, String payload) {
+        if (payload == null || payload.length() > ShoreRecipe.MAX_CHARS + 2048) return "check_json";
+        try {
+            var draft = JSON.fromJson(payload, Project.class);
+            if (draft == null || draft.id == null || draft.identity == null) return "check_json";
+            var scene = read(p, companion);
+            if (scene == null || !scene.identity().equals(draft.identity)) return "stale";
+            var memory = scene.memories().stream().filter(m -> m.id().equals(draft.id)).findFirst().orElse(null);
+            if (memory == null) return "stale";
+            if (draft.recipe == null) {
+                if (draft.title != null || draft.story != null) return "missing_recipe";
+                return memory.art() == null || memory.art().recipe() == null ? "no_recipe" : memory.art().recipe();
+            }
+            if (!validText(draft.title, 48) || !validText(draft.story, 400)) return "invalid_art";
+            var art = ShoreRecipe.compile(draft.title, draft.story, draft.recipe);
+            return store(p, companion, draft.id, art);
+        } catch (JsonParseException invalid) { return "check_json"; }
+        catch (IllegalArgumentException invalid) { return "invalid_recipe"; }
+    }
+
+    private static String store(ServerPlayer p, UUID companion, String id, Art art) {
+        var book = StarBook.get(p, false);
+        var page = page(book, companion);
+        int used = 0;
+        for (var e : page.paintings.entrySet()) {
+            if (!e.getKey().equals(id) && e.getValue().recipe() != null) used += e.getValue().recipe().length();
+        }
+        if (used + art.recipe().length() > 512 * 1024) return "full";
+        page.paintings.put(id, art);
+        book.setDirty();
+        return "ok";
+    }
+
+    public static String illustrate(MinecraftServer server, UUID owner, ResourceKey<Level> dimension,
+                                    String identity, Memory original, String title, String story, String source) {
+        var p = JournalCare.owner(server, owner, dimension);
+        if (p == null || !StarEvents.local(p)) return "stale";
+        var selected = DesktopConnectionPreferences.find(server, owner);
+        var companion = selected != null && selected.dimension().equals(dimension.location().toString())
+                ? selected.companion() : null;
+        var scene = read(p, companion);
+        if (scene == null || !scene.identity().equals(identity) || !scene.memories().contains(original)) return "stale";
+        if (!validText(title, 48) || !validText(story, 400)) return "invalid_art";
+        try {
+            return store(p, companion, original.id(), ShoreRecipe.compile(title, story, source));
+        } catch (IllegalArgumentException invalid) { return "invalid_recipe"; }
+    }
+
     private static boolean validText(String s, int limit) {
         return s != null && !s.isBlank() && s.length() <= limit && s.indexOf('§') < 0
                 && s.chars().noneMatch(c -> Character.isISOControl(c) && c != '\n');

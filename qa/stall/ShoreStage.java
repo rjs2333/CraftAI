@@ -57,7 +57,8 @@ final class ShoreStage extends StarActions {
             if (old) {
                 check(has(s, "lights") && !has(s, "sale") && !has(s, "emerald"), "old lamps without a sale");
             } else if (atm) {
-                check(has(s, "star") && has(s, "perfect") && has(s, "photo")
+                check(s.memories().stream().filter(m -> m.kind().equals("star")).map(Memory::id).toList()
+                        .equals(List.of("first:star")) && has(s, "perfect") && has(s, "photo")
                         && byId(s, "first:star") != null && byId(s, "first:star_altar") != null
                         && byId(s, "first:star_craft") == null, "altar, pickup and homecoming are different facts");
             } else check(!has(s, "emerald") && !has(s, "star") && !has(s, "perfect"), "fresh journal");
@@ -234,7 +235,12 @@ final class ShoreStage extends StarActions {
             check((long)read(s, "day") == 0, "timeline target");
         });
         key(GLFW_KEY_END, "today");
-        doNext("click visible landmark", mc -> ShorePictures.clickMemory(mc.screen));
+        doNext("click visible landmark", mc -> {
+            var s = (Scene)read(mc.screen, "scene");
+            String id = old ? s.memories().stream().filter(m -> m.kind().equals("lights")).findFirst().orElseThrow().id()
+                    : atm ? "first:star" : "first:emerald";
+            ShorePictures.clickMemory(mc.screen, id, false);
+        });
         shot("shore-landmark");
         key(GLFW_KEY_ESCAPE, "close detail");
     }
@@ -285,6 +291,41 @@ final class ShoreStage extends StarActions {
                 return true;
             });
             shot("shore-illustrated");
+            button(net.minecraft.network.chat.Component.literal("配画"), false);
+            button(net.minecraft.network.chat.Component.literal("试画灯塔"), false);
+            shot("pixelbolt-preview");
+            button(net.minecraft.network.chat.Component.literal("保存配画"), false);
+            button(net.minecraft.network.chat.Component.literal("保存配画"), false);
+            visible("Pixelbolt sample persisted", s -> {
+                var m = byId(s, hidden.id());
+                if (m == null || m.art() == null || m.art().animation() == null) return false;
+                check(m.story().equals(hidden.story()) && m.art().animation().frames().size() == 4
+                        && m.art().recipe().contains("Moonwick"), "wrong Pixelbolt project");
+                hidden = m;
+                return true;
+            });
+            for (int frame = 0; frame < 4; frame++) {
+                int index = frame;
+                client("Pixelbolt lit window " + index, mc -> {
+                    long t = (long)read(mc.screen, "frame");
+                    if (t < 0 || t * 150 % 2000 / 500 != index) return false;
+                    var hit = ((List<?>)read(mc.screen, "hits")).stream().map(longlong.worksite.ShoreArt.Hit.class::cast)
+                            .filter(h -> h.illustration() && h.id().equals(hidden.id())).findFirst().orElseThrow();
+                    var image = ShorePictures.image(mc.screen);
+                    var art = hidden.art();
+                    var rows = art.at(t * 150);
+                    for (int y = 0; y < rows.size(); y++) for (int x = 0; x < rows.get(y).length(); x++) {
+                        int c = ShoreData.DIGITS.indexOf(rows.get(y).charAt(x));
+                        if (c >= 0) check((image.getRGB(hit.x()+x, hit.y()+y) & 0xffffff)
+                                == Integer.decode(art.palette().get(c)), "live frame differs from baked pixels");
+                    }
+                    return true;
+                });
+                shot("pixelbolt-frame-" + index);
+            }
+            doNext("open original after painting", mc -> ShorePictures.clickMemory(mc.screen, hidden.id(), false));
+            key(GLFW_KEY_ESCAPE, "close original");
+            doNext("open attached animation", mc -> ShorePictures.clickMemory(mc.screen, hidden.id(), true));
         }
         key(GLFW_KEY_H, "hide selected");
         visible("hidden", s -> byId(s, hidden.id()) == null);

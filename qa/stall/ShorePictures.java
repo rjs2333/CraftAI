@@ -23,10 +23,19 @@ final class ShorePictures {
         return frame;
     }
 
-    static void clickMemory(Screen screen) {
+    static void clickMemory(Screen screen, String id, boolean illustration) {
         var hits = (List<?>)read(screen, "hits");
-        check(!hits.isEmpty(), "missing picture hotspots");
-        var hit = (ShoreArt.Hit)hits.getLast();
+        var hit = hits.stream().map(ShoreArt.Hit.class::cast)
+                .filter(h -> h.id().equals(id) && h.illustration() == illustration)
+                .findFirst().orElseThrow(() -> new AssertionError("missing hotspot " + id + " art=" + illustration));
+        if (id.equals("first:star") && !illustration) {
+            check(hit.x() == 179 && hit.y() == 7 && hit.w() == 18 && hit.h() == 19, "main star position");
+            var icons = (List<?>)read(screen, "icons");
+            check(icons.stream().anyMatch(i -> hit.equals(read(i, "hit"))
+                    && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(
+                    ((net.minecraft.world.item.ItemStack)read(i, "item")).getItem()).toString()
+                    .equals("allthetweaks:atm_star")), "not the real ATM Star item");
+        }
         var base = screen.getClass().getSuperclass();
         try {
             var x = base.getDeclaredField("x");
@@ -42,7 +51,8 @@ final class ShorePictures {
             check(screen.mouseClicked(mx, my, 0), "click painted landmark");
             var selected = (Memory)read(screen, "selected");
             check(selected != null && selected.id().equals(hit.id()), "landmark opened wrong memory");
-            log("shore clicked " + selected.kind() + " at " + mx + "," + my);
+            log("shore clicked " + selected.kind() + " id=" + id + " illustration=" + illustration
+                    + " at " + mx + "," + my + " opened=" + selected.title());
         } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
     }
 

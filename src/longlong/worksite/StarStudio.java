@@ -81,7 +81,15 @@ public final class StarStudio {
         var p = DesktopScopeApi.studioOwner(call);
         if (p == null || !StarEvents.local(p)) return "";
         var scene = Shore.read(p, call.her().getUUID());
-        return scene == null ? "" : JSON.toJson(scene);
+        return scene == null ? "" : JSON.toJson(scene.posters());
+    }
+
+    @Fn("Read an editable Pixelbolt project with JSON {identity,id}. To replace art add title, story and a v1 recipe object (palette, symbols, frames with layers). Never changes the event.")
+    @Example("return workshop.studio.pixelbolt([[{\"identity\":\"from_scroll\",\"id\":\"meet\"}]])")
+    public static String pixelbolt(ServerCall call, Page request) {
+        var p = DesktopScopeApi.studioOwner(call);
+        if (p == null || !StarEvents.local(p) || request == null) return "";
+        return Shore.project(p, call.her().getUUID(), request.json);
     }
 
     @Fn("Illustrate a visible scroll memory. JSON: identity, id, title, story, rows of palette digits or dots and colors (#RRGGBB).")
