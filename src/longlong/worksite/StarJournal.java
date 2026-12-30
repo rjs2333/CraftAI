@@ -488,8 +488,12 @@ public final class StarJournal {
             if (action.equals("open") || action.equals("close"))
                 return DesktopScopeApi.setStudio(p, action.equals("open")) ? action : "link";
             if (!action.equals("delete")) return "stale";
-            boolean removed = id.startsWith("note:") && d.skills.remove(id.substring(5)) != null
-                    || id.startsWith("lesson:") && d.lessons.remove(id.substring(7)) != null;
+            var skill = id.startsWith("note:") ? d.skills.remove(id.substring(5)) : null;
+            var lesson = id.startsWith("lesson:") ? d.lessons.remove(id.substring(7)) : null;
+            boolean removed = skill != null || lesson != null;
+            if (skill != null) Shore.forget(book, ShoreFacts.revision("skill", skill));
+            if (lesson != null) Shore.forget(book, ShoreFacts.revision("batch",
+                    List.of(lesson.block(), lesson.recipe(), lesson.signature(), lesson.first())));
             if (removed) book.changed();
             return removed ? "delete" : "stale";
         }
@@ -552,6 +556,7 @@ public final class StarJournal {
                     removed = true;
                 }
             }
+            if (removed) Shore.forget(book, id);
             if (removed) book.changed();
             return removed ? "delete" : "stale";
         }

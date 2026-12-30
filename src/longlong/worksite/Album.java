@@ -196,6 +196,8 @@ public final class Album {
                 case RENAME -> notice = book.rename(target.id, title) ? "renamed" : "missing";
                 case DELETE -> {
                     notice = book.remove(target.id) ? "deleted" : "missing";
+                    if (notice.equals("deleted"))
+                        Shore.forget(StarBook.get(owner, false), ShoreFacts.revision("album", List.of(dimension, target.id)));
                     focus = 0;
                 }
                 default -> throw new IllegalStateException();

@@ -230,9 +230,17 @@ python -B qa/stall/run.py starspages @common --optional-mods $mods
 
 **分开看出料和取星。** MI 2.3.5 在出料入仓时就向 FTB 报告。`last-pulse` 两项计数均为 0；下一刻 `native-output` 应为仓内 1、背包 0、`tasks=1/1`、`taskDone=true/false`：主线完成，自动化 `5436157FDFC9633E` 前置未齐、未完成。取星前手账只记见证；取出后才记首获，计数不再增加，不记亲手合成。核对 59 项奖励均未领取。
 
+## 时光画卷
+
+- `shore`：从背包点手账、星灯、画卷。第二天放下绿宝石掉落物，实际拾取触发首获和心愿。日期、群系和天气由测试布置，画卷在同一屏刷新；本地写画只查存档校验，跨端另见 `starsworldshore`。
+- `shoreold`：与 `starsupgrade` 一样传 `--from-trial` 指向成功的 `journalfirst` 场次。只加载副本，核对原灯路、纸张库存、票据和零成交，不能补出首获。
+- `shoreatm`：使用上述 ATM10 整包隔离环境。先跑 `starsgraduate` 的预布前置、实机祭坛和归家，再进画卷核对出星、首获、结局与照片。
+
+三场都拖动时间轴、回放、点击画中物件、收藏并隐藏一条回忆，重进后恢复，最后比对导出 PNG 与当帧画布的 10 倍放大图。普通场还切换八幅画境，检查重进后的选择，切换到 960×720 和 1280×720，最后删除首获并再次拾取。`game/results.txt` 中每条 `PERF` 取 100 个连续渲染帧间隔，比较同场星灯首页与画卷；注意帧率上限和前台状态。
+
 ## World 配对、一起动手、私聊与陪看（P9、P11、P14）
 
-只有 `bridge`、`together`、`starsworld`、`starsfield` 会由 `run.py` 同时启动 Node。需要 Node.js 22.14+ 和同版 World 源码，默认 `../CraftAI-World/`，在别处可加 `--world '源码目录'`。
+`bridge`、`together`、`starsworld`、`starsworldshore`、`starsfield` 会由 `run.py` 同时启动 Node。需要 Node.js 22.14+ 和同版 World 源码，默认 `../CraftAI-World/`，在别处可加 `--world '源码目录'`。
 
 - **开发联调**：只传 `@common` 和本场必需的可选模组参数，默认检查源码。下例首行用于对照。
 - **测成品**：把 `ourscraft-World-1.0.0-rc.1.zip` 解压到 `$qa` 下的空目录 `world-rc1`。`--world-package` 指向直接含 `package.json` 的内层 `ourscraft-World`，只更换被测扩展。检查脚本仍来自 World 源码的 `scripts/`。
@@ -245,10 +253,13 @@ $mods = "$qa/optional-mods"
 python -B qa/stall/run.py bridge @common --world-package $worldPackage
 python -B qa/stall/run.py together @common --world-package $worldPackage
 python -B qa/stall/run.py starsworld @common --world-package $worldPackage
+python -B qa/stall/run.py starsworldshore @common --world-package $worldPackage
 python -B qa/stall/run.py starsfield @common --world-package $worldPackage --optional-mods $mods
 ```
 
-四项使用真实 MineAI 同伴、独立授权的本机回环 MCP 和临时端口。脚本自己配对，使用隔离事件宿主和预设输入，不需要启动日常桌宠、填写账号或调用付费模型。`bridge` 和 `together` 先走固定首单；两项星灯场景从生存档开始。
+这些场景使用真实 MineAI 同伴、独立授权的本机回环 MCP 和临时端口。脚本自己配对，使用隔离事件宿主和预设输入，不需要启动日常桌宠、填写账号或调用付费模型。`bridge` 和 `together` 先走固定首单；星灯场景从生存档开始。
+
+- **`starsworldshore`** 的驱动是本目录的 `check-shore.mjs`，被测包须含画卷工具。冻结昼夜以逐字段比对 World 面板、`craftai_scroll` 和游戏 GUI；先用 `craftai_paint` 画旗，再两次保存并调用同名 Lua 模块，核对同一画面、选中故事和实际像素。另召同伴换绑，拒绝旧画卷写入；传送玩家进下界，核对旧配对失效，回主世界重配原同伴再读。证据见 `bridge.log`、`game/starsworld.*.json` 和 `game/screenshots/shore-world-*.png`。
 
 - **`starsworld`** 与 `starsfield` 共用 `check-star-studio.mjs`。`starsworld` 先查只读配对拒绝 Lua。在「技能本 → 一起动手 → 称呼」填入并保存，核对 `workshop.studio.context()` 返回 `callMe`；改稿后清空称呼再保存，下次读取应省略该字段。此称呼独立于「陪伴」的小提醒。
 - **同局修订**：确认「一起动手」后，同伴用自己的料烤出马铃薯。技能本保持打开，同短名 Skill 改稿后即读到新心得；点「看做法」核对新版模块调用，点「回到心得」确认正文不混代码。另查 Lua 模块 v1 → v2、成长记录和整套主题修订。原三页续七页，拒绝冲突版次，保留已接开场；一条分支未选，收起工具并断开 MCP 后仍能走完第 2–9 幕。

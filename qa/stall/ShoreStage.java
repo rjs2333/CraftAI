@@ -1,0 +1,371 @@
+package ourscraft.trial;
+
+import com.google.gson.Gson;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Predicate;
+import longlong.worksite.Shore;
+import longlong.worksite.ShoreData;
+import longlong.worksite.ShoreData.Memory;
+import longlong.worksite.ShoreData.Scene;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.fml.ModList;
+import static org.lwjgl.glfw.GLFW.*;
+import static ourscraft.trial.StarGraduateProof.read;
+import static ourscraft.trial.Trial.*;
+
+/** No direct journal writes: play the live screen and compare its receipts with the integrated server. */
+final class ShoreStage extends StarActions {
+    private final ShorePictures pictures = new ShorePictures();
+    private MinecraftServer departing;
+    private boolean reopen;
+    private String identity;
+    private Memory hidden;
+    private long favorite;
+    private boolean old, atm;
+
+    boolean reload() {
+        boolean request = reopen;
+        reopen = false;
+        return request;
+    }
+
+    @Override protected void setup(ServerPlayer owner, BlockPos site) throws Exception {
+        String scene = Files.readString(Path.of("scenario.txt")).strip();
+        old = scene.equals("shoreold");
+        atm = scene.equals("shoreatm");
+        check(ModList.get().isLoaded("ftbquests") == atm, "unexpected runtime");
+        if (old) new StarUpgradeStage().legacy(owner, false);
+        client("world ready", mc -> mc.screen == null && mc.player != null);
+        journal();
+        shot("shore-entry");
+        sample("StarScreen");
+        open();
+        visible("first view", s -> {
+            identity = s.identity();
+            check(!identity.isBlank() && s.favorites().isEmpty(), "new cover expected");
+            if (old) {
+                check(has(s, "lights") && !has(s, "sale") && !has(s, "emerald"), "old lamps without a sale");
+            } else if (atm) {
+                check(has(s, "star") && has(s, "perfect") && has(s, "photo")
+                        && byId(s, "first:star") != null && byId(s, "first:star_altar") != null
+                        && byId(s, "first:star_craft") == null, "altar, pickup and homecoming are different facts");
+            } else check(!has(s, "emerald") && !has(s, "star") && !has(s, "perfect"), "fresh journal");
+            return true;
+        });
+        shot("shore-" + (old ? "legacy" : atm ? "graduation" : "new"));
+        if (!old && !atm) {
+            firstEmerald();
+            gallery();
+        }
+        sample("ShoreScreen");
+        timeline();
+        exerciseCover(owner.getUUID());
+        if (!old && !atm) {
+            visible("theme survived reload", s -> s.theme().equals("aurora"));
+            changeTheme(7, 0);
+            seasons();
+            resize(960, 720, 3);
+            changeTheme(0, 4);
+            changeTheme(4, 0);
+            resize(1280, 720, 2);
+        }
+        key(GLFW_KEY_END, "now");
+        export();
+        key(GLFW_KEY_ESCAPE, "back to stars");
+        page("TONIGHT", v -> true);
+        server("final receipts", p -> {
+            if (old) new StarUpgradeStage().legacy(p, false);
+            var s = serverScene(p);
+            check(s.favorites().equals(List.of(favorite)) && hidden.equals(byId(s, hidden.id())),
+                    "restored memory and favorite after leaving the screen");
+            log("PASS " + scene + " clicks, replay, save/rejoin, restore and export");
+            return true;
+        });
+        if (!old && !atm) forgetEmerald();
+    }
+
+    private static final List<String> THEMES = List.of("海边留灯", "绯红熔河", "静紫浮岛", "末地云城",
+            "珊瑚浅海", "麦田村庄", "晶洞星河", "极光雪原");
+    private Scene baseline;
+
+    private void gallery() {
+        visible("before theme change", s -> {
+            baseline = s;
+            return s.theme().equals("shore");
+        });
+        for (int i = 1; i < THEMES.size(); i++) changeTheme(i - 1, i);
+    }
+
+    private void changeTheme(int from, int to) {
+        button(net.minecraft.network.chat.Component.literal("换景 · " + THEMES.get(from)), false);
+        if (from == 0) shot("shore-gallery-" + to);
+        button(net.minecraft.network.chat.Component.literal(THEMES.get(to)), false);
+        var code = ShoreData.THEMES.get(to);
+        visible("theme " + code, s -> {
+            if (!s.theme().equals(code)) return false;
+            if (s.day() == baseline.day() && s.favorites().isEmpty())
+                check(s.memories().equals(baseline.memories()), "theme changed a fact");
+            return true;
+        });
+        shot("shore-theme-" + from + "-" + code);
+    }
+
+    private void resize(int width, int height, int scale) {
+        doNext("set GUI scale and window", mc -> {
+            mc.getWindow().setWindowed(width, height);
+            mc.options.guiScale().set(scale);
+            mc.resizeDisplay();
+        });
+        client("window resized", mc -> {
+            var w = mc.getWindow();
+            if (w.getWidth() != width || w.getHeight() != height || w.getGuiScale() != scale) return false;
+            check(mc.screen.width == width / scale && mc.screen.height == height / scale, "logical layout");
+            return true;
+        });
+        shot("shore-" + width + "-gui" + scale);
+        sample("ShoreScreen");
+    }
+
+    private void forgetEmerald() {
+        press("tab.history");
+        page("HISTORY", v -> v.rows().stream().anyMatch(r -> r.id().equals("first:emerald")));
+        press("first.emerald");
+        press("do.delete");
+        button(longlong.worksite.StarJournal.text("do.delete"), false);
+        page("HISTORY", v -> v.rows().stream().noneMatch(r -> r.id().equals("first:emerald")));
+        open();
+        visible("forgotten emerald", s -> !has(s, "emerald") && has(s, "dream"));
+        shot("shore-deleted");
+        server("repick after forgetting", p -> {
+            var drop = new ItemEntity(p.serverLevel(), p.getX(), p.getY(), p.getZ(), new ItemStack(Items.EMERALD));
+            drop.setNoPickUpDelay();
+            check(p.serverLevel().addFreshEntity(drop), "second emerald");
+            return true;
+        });
+        server("two emeralds", p -> p.getInventory().countItem(Items.EMERALD) == 2);
+        doNext("allow sample", mc -> {});
+        visible("repick never recreates a first", s -> !has(s, "emerald"));
+        server("retired first", p -> {
+            check(!has(serverScene(p), "emerald"), "deleted first returned");
+            return true;
+        });
+    }
+
+    private static Scene serverScene(ServerPlayer p) {
+        return Shore.request(p.serverLevel().getServer(), p.getUUID(), p.level().dimension(), "", "", 0, "");
+    }
+
+    private static Memory byId(Scene scene, String id) {
+        return scene.memories().stream().filter(m -> m.id().equals(id)).findFirst().orElse(null);
+    }
+
+    private static boolean has(Scene scene, String kind) {
+        return scene.memories().stream().anyMatch(m -> m.kind().equals(kind));
+    }
+
+    private void sample(String name) {
+        doNext("start " + name + " frame sample", mc -> ShoreFrames.begin(name));
+        client(name + " frame intervals", ShoreFrames::report);
+    }
+
+    private void visible(String label, Predicate<Scene> test) {
+        client(label, mc -> {
+            Screen screen = mc.screen;
+            if (screen == null || !screen.getClass().getSimpleName().equals("ShoreScreen")) return false;
+            var s = (Scene)read(screen, "scene");
+            if (s == null || read(screen, "image") == null || !test.test(s)) return false;
+            check(s.version() == 1 && identity.equals(s.identity()) && s.day() > 0
+                    && s.time() >= 0 && s.time() < 24000 && s.moon() >= 0 && s.moon() < 8, "scene contract");
+            var ids = new HashSet<String>();
+            long last = 0;
+            for (var m : s.memories()) {
+                check(ids.add(m.id()) && m.day() >= last && !m.title().isBlank() && !m.story().isBlank(),
+                        "duplicate, out-of-order or empty memory " + m.id());
+                last = m.day();
+            }
+            log("shore " + label + " day=" + s.day() + " time=" + s.time() + " moon=" + s.moon()
+                    + " season=" + s.season() + " weather=" + s.weather()
+                    + " events=" + s.memories().stream().map(m -> m.day() + ":" + m.kind()).toList());
+            ShorePictures.image(screen);
+            return true;
+        });
+    }
+
+    private void open() {
+        press("shore");
+        client("live shore loaded", mc -> mc.screen != null
+                && mc.screen.getClass().getSimpleName().equals("ShoreScreen") && read(mc.screen, "image") != null);
+    }
+
+    private void key(int key, String label) {
+        doNext(label, mc -> {
+            DeskDriver.expect(mc.screen, "ShoreScreen");
+            check(mc.screen.keyPressed(key, 0, 0), "unhandled " + label);
+        });
+    }
+
+    private void timeline() {
+        key(GLFW_KEY_HOME, "before");
+        client("day zero", mc -> (long)read(mc.screen, "day") == 0);
+        shot("shore-before");
+        key(GLFW_KEY_RIGHT, "next day");
+        client("day one", mc -> (long)read(mc.screen, "day") == 1);
+        key(GLFW_KEY_LEFT, "previous day");
+        client("day zero again", mc -> (long)read(mc.screen, "day") == 0);
+        key(GLFW_KEY_SPACE, "play");
+        client("replaying", mc -> (boolean)read(mc.screen, "playing"));
+        client("reached today", mc -> !(boolean)read(mc.screen, "playing") && (boolean)read(mc.screen, "live"));
+        doNext("drag from today to the beginning", mc -> {
+            var s = mc.screen;
+            int right = s.width - 12, y = s.height - 31;
+            check(s.mouseClicked(right, y, 0) && s.mouseDragged(12, y, 0, 12 - right, 0), "timeline drag");
+            s.mouseReleased(12, y, 0);
+            check((long)read(s, "day") == 0, "timeline target");
+        });
+        key(GLFW_KEY_END, "today");
+        doNext("click visible landmark", mc -> ShorePictures.clickMemory(mc.screen));
+        shot("shore-landmark");
+        key(GLFW_KEY_ESCAPE, "close detail");
+    }
+
+    private void firstEmerald() {
+        server("fixture day two, drop one emerald", p -> {
+            check(p.getInventory().countItem(Items.EMERALD) == 0, "new bag");
+            p.serverLevel().setDayTime(24000 + 11900);
+            var drop = new ItemEntity(p.serverLevel(), p.getX(), p.getY() + .1, p.getZ(),
+                    new ItemStack(Items.EMERALD), 0, 0, 0);
+            drop.setNoPickUpDelay();
+            check(p.serverLevel().addFreshEntity(drop), "emerald drop");
+            return true;
+        });
+        server("pickup, not a sale", p -> p.getInventory().countItem(Items.EMERALD) == 1);
+        visible("live pickup and spontaneous dream", s -> {
+            var m = byId(s, "first:emerald");
+            return m != null && m.day() == 2 && s.day() == 2 && has(s, "dream") && !has(s, "sale");
+        });
+        shot("shore-sunset");
+    }
+
+    private void exerciseCover(UUID owner) {
+        doNext("bookmark today", mc -> favorite = (long)read(mc.screen, "day"));
+        key(GLFW_KEY_F, "favorite");
+        visible("favorite saved", s -> s.favorites().equals(List.of(favorite)));
+        key(GLFW_KEY_HOME, "jump away");
+        button(net.minecraft.network.chat.Component.literal("看收藏"), false);
+        client("favorite jump", mc -> (long)read(mc.screen, "day") == favorite);
+        key(GLFW_KEY_TAB, "read latest");
+        doNext("record selected memory", mc -> {
+            hidden = (Memory)read(mc.screen, "selected");
+            check(hidden != null, "no selected memory");
+        });
+        if (!old && !atm) {
+            server("fixture: local paint validator, no paired studio", p -> {
+                check(!paint(p, identity + "-wrong", List.of("0")).equals("ok"), "wrong cover");
+                check(!paint(p, identity, List.of("0", "00")).equals("ok"), "ragged pixels");
+                check(paint(p, identity, List.of("..0..", ".010.", "01110", ".010.", "..0..")).equals("ok"),
+                        "visible memory decoration");
+                return true;
+            });
+            visible("local art reached the open screen", s -> {
+                var m = byId(s, hidden.id());
+                if (m == null || m.art() == null) return false;
+                check(m.story().equals(hidden.story()) && m.art().title().equals("窗前的星"), "art replaced source");
+                hidden = m;
+                return true;
+            });
+            shot("shore-illustrated");
+        }
+        key(GLFW_KEY_H, "hide selected");
+        visible("hidden", s -> byId(s, hidden.id()) == null);
+        shot("shore-hidden");
+        server("save with hidden memory", p -> {
+            check(byId(serverScene(p), hidden.id()) == null, "hide on server");
+            if (!old && !atm) check(!paint(p, identity, List.of("0")).equals("ok"), "hidden write accepted");
+            departing = p.serverLevel().getServer();
+            reopen = true;
+            return true;
+        });
+        server("fresh server, same owner", p -> {
+            check(departing != p.serverLevel().getServer() && owner.equals(p.getUUID()), "restart");
+            departing = null;
+            var s = serverScene(p);
+            check(identity.equals(s.identity()) && s.favorites().equals(List.of(favorite))
+                    && byId(s, hidden.id()) == null, "cover state lost");
+            return true;
+        });
+        client("returned to world", mc -> mc.screen == null && mc.player != null);
+        journal();
+        open();
+        visible("rejoined", s -> byId(s, hidden.id()) == null && s.favorites().equals(List.of(favorite)));
+        shot("shore-rejoined");
+        key(GLFW_KEY_U, "restore hidden");
+        visible("original restored", s -> hidden.equals(byId(s, hidden.id())));
+        shot("shore-restored");
+    }
+
+    // Calls the same save-side validator as StarStudio. Does not simulate a companion or grant studio access.
+    private String paint(ServerPlayer p, String cover, List<String> rows) {
+        var payload = new Gson().toJson(Map.of("identity", cover, "id", hidden.id(), "title", "窗前的星",
+                "story", "把亮着的那扇窗，画进今晚的海风里。", "rows", rows, "colors", List.of("#FEA838", "#FFF5BB")));
+        try {
+            var method = Shore.class.getDeclaredMethod("paint", ServerPlayer.class, UUID.class, String.class);
+            method.setAccessible(true);
+            String result = (String)method.invoke(null, p, null, payload);
+            log("shore solo validator: " + result);
+            return result;
+        } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+    }
+
+    private void seasons() {
+        weather(25, 6000, "summer", "rain");
+        weather(51, 11500, "autumn", "thunder");
+        weather(77, 17500, "winter", "snow");
+        weather(81, 17700, "winter", "clear");
+    }
+
+    private void weather(int day, int time, String season, String weather) {
+        server("fixture calendar, precipitation and biome for " + weather, p -> {
+            var level = p.serverLevel();
+            boolean clear = weather.equals("clear");
+            if (weather.equals("snow") || weather.equals("rain")) {
+                var server = level.getServer();
+                String biome = weather.equals("snow") ? "snowy_plains" : "plains";
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack()
+                                .withPosition(p.position()).withSuppressedOutput(),
+                        "fillbiome ~-8 ~-8 ~-8 ~8 ~8 ~8 minecraft:" + biome);
+            }
+            level.setDayTime((day - 1) * 24000L + time);
+            level.setWeatherParameters(clear ? 3000 : 0, clear ? 0 : 3000, !clear, weather.equals("thunder"));
+            return true;
+        });
+        visible("live " + weather, s -> s.day() == day && s.weather().equals(weather)
+                && s.season().equals(season) && s.moon() == (day - 1) % 8 && s.time() >= time);
+        shot("shore-" + season + "-" + weather);
+    }
+
+    private void export() {
+        key(GLFW_KEY_F1, "clean canvas");
+        client("clean, hint expired", mc -> (boolean)read(mc.screen, "clean")
+                && mc.screen.children().isEmpty() && (int)read(mc.screen, "ticks") >= (int)read(mc.screen, "until"));
+        shot("shore-clean");
+        doNext("export clean wall", mc -> {
+            check(mc.screen.keyPressed(GLFW_KEY_E, 0, 0), "export");
+            pictures.snapshot(mc.screen);
+        });
+        client("wallpaper written", mc -> read(mc.screen, "writing") == null);
+        server("compare PNG to frozen frame", p -> { pictures.verify(); return true; });
+        key(GLFW_KEY_F1, "leave clean view");
+        shot("shore-export");
+    }
+}

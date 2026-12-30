@@ -78,6 +78,8 @@ final class StarBook extends SavedData {
     }
 
     static final class Data {
+        Map<String, Shore.Page> shores = new LinkedHashMap<>();
+        Map<UUID, Long> firstPairing = new LinkedHashMap<>();
         long revision;
         int number;
         int shuffle;

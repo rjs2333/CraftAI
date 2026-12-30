@@ -115,7 +115,7 @@ final class StarUpgradeStage extends StarActions {
         });
     }
 
-    private void legacy(ServerPlayer p, boolean rejoined) {
+    void legacy(ServerPlayer p, boolean rejoined) {
         var level = p.serverLevel();
         var server = level.getServer();
         check(OWNER.equals(p.getUUID()) && server.isSingleplayerOwner(p.getGameProfile())

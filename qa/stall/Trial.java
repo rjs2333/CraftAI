@@ -67,7 +67,7 @@ public final class Trial {
         scenario = Files.readString(Path.of("scenario.txt")).trim();
         if (upgrade()) {
             slot = "TrialUpgrade";
-            String previous = scenario.equals("starsupgrade") ? "journalfirst" : "night";
+            String previous = scenario.equals("journalupgrade") ? "night" : "journalfirst";
             if (!Files.readString(Path.of("upgrade.txt")).equals("OursTrial:" + previous)
                     || !Files.isRegularFile(Path.of("saves", slot, "level.dat"))
                     || Files.exists(Path.of("saves", slot, "session.lock"))) returnOrFail();
@@ -80,6 +80,7 @@ public final class Trial {
         NeoForge.EVENT_BUS.addListener(this::client);
         NeoForge.EVENT_BUS.addListener(this::server);
         NeoForge.EVENT_BUS.addListener(this::chat);
+        if (scenario.startsWith("shore")) NeoForge.EVENT_BUS.addListener(ShoreFrames::frame);
         if (journal()) NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ScreenEvent.Opening.class, e -> {
             if (e.getNewScreen() instanceof net.minecraft.client.gui.screens.ChatScreen) {
                 log("FAIL unexpected chat screen in " + scenario);
@@ -139,7 +140,7 @@ public final class Trial {
     }
 
     private boolean upgrade() {
-        return scenario.equals("journalupgrade") || scenario.equals("starsupgrade");
+        return scenario.equals("journalupgrade") || scenario.equals("starsupgrade") || scenario.equals("shoreold");
     }
 
     private void client(ClientTickEvent.Post event) {
@@ -206,7 +207,8 @@ public final class Trial {
     }
 
     private boolean journal() {
-        return scenario.startsWith("journal") || scenario.startsWith("stars") || scenario.equals("booknight");
+        return scenario.startsWith("journal") || scenario.startsWith("stars") || scenario.startsWith("shore")
+                || scenario.equals("booknight");
     }
 
     private boolean naturalVillage() {
@@ -379,7 +381,9 @@ public final class Trial {
     private void extra(MinecraftServer server, ServerPlayer player, ServerLevel level) throws Exception {
         var stages = scenario.equals("full")
                 ? java.util.List.of("visit", "guide", "wish", "skills", "challenge", "journey", "relay")
-                : scenario.equals("machines") ? java.util.List.of("mekskill", "power") : java.util.List.of(scenario);
+                : scenario.equals("machines") ? java.util.List.of("mekskill", "power")
+                : scenario.equals("shoreatm") ? java.util.List.of("starsgraduate", "shoreatm")
+                : java.util.List.of(scenario);
         if (stageIndex == stages.size()) {
             if (scenario.equals("full")) {
                 phase = 11;
@@ -414,11 +418,13 @@ public final class Trial {
                 case "journalaccess" -> "JournalAccessStage";
                 case "journalupgrade" -> "JournalUpgradeStage";
                 case "starsupgrade" -> "StarUpgradeStage";
+                case "shore", "shoreold", "shoreatm" -> "ShoreStage";
                 case "starsforget" -> "StarForgetStage";
                 case "journalpicker", "journalpocket" -> "JournalPickerStage";
                 case "journalguard" -> "JournalGuardStage";
                 case "starsatm" -> "StarAtmStage";
                 case "starsworld" -> "StarWorldStage";
+                case "starsworldshore" -> "StarShoreWorldStage";
                 case "starsfield" -> "StarFieldStage";
                 case "starsteam" -> "StarTeamStage";
                 case "starstravel" -> "StarTravelStage";
@@ -463,14 +469,14 @@ public final class Trial {
             stageTime = 0;
             messages.clear();
             suggestions.clear();
-            if (stageIndex > 0) {
+            if (stageIndex > 0 && !current.equals("shoreatm")) {
                 for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++)
                     level.setBlockAndUpdate(site.offset(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState());
                 player.teleportTo(site.getX() + .5, site.getY(), site.getZ() + .5);
             }
             if (current.equals("power") || current.equals("powerhere")
                     || current.equals("bridge") || current.equals("together") || current.equals("starsworld")
-                    || current.equals("starsfield"))
+                    || current.equals("starsfield") || current.equals("starsworldshore"))
                 companion = CompanionSetup.prepare(player, site, current.equals("power"));
             log("starting " + current + " at " + site.toShortString());
             until = server.getTickCount() + 25;
@@ -496,6 +502,7 @@ public final class Trial {
         if (stage instanceof StarDreamStage dream && dream.reload()) reenter = true;
         if (stage instanceof StarFieldStage field && field.reload()) reenter = true;
         if (stage instanceof StarUpgradeStage upgrade && upgrade.reload()) reenter = true;
+        if (stage instanceof ShoreStage shore && shore.reload()) reenter = true;
         if (stage instanceof StarForgetStage forget && forget.reload()) reenter = true;
         check(stageTime < (current.equals("homecoming") || journal() ? 4000 : 2800), "stage timed out " + current);
 

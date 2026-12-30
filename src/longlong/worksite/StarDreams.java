@@ -46,6 +46,13 @@ final class StarDreams {
                 b.data.dream = retired;
             }
             case "forget" -> {
+                String key = d.idea + ":" + d.introduced;
+                Shore.forget(b, "dream:" + key);
+                if (d.site != null) {
+                    var home = java.util.List.of(key, d.site, d.fulfilled);
+                    Shore.forget(b, ShoreFacts.revision("home", home));
+                    Shore.forget(b, ShoreFacts.revision("garden", home));
+                }
                 var retired = new Dream();
                 retired.state = "gone";
                 b.data.dream = retired;

@@ -146,6 +146,8 @@ final class StarScreen extends JournalFrame {
         clearWidgets();
         closeKey();
         help(tab == Tab.WORK || tab == Tab.NOTES ? "lab" : "stars");
+        chip(right - 101, y + 5, 48, 18, text("shore"), true,
+                () -> minecraft.setScreen(new ShoreScreen(this)));
         var tabs = Tab.values();
         var titles = new ArrayList<Component>();
         for (Tab t : tabs) titles.add(text("tab." + t.name().toLowerCase(Locale.ROOT)));

@@ -4,7 +4,7 @@
 
 这里是 **游戏模组 `1.0.0-rc.1` 的候选源码**。模组列表里显示为 `ourscraft`，模组 ID 沿用 `longlong_worksite_observer`。桌宠扩展是另一个项目 Ours Craft World，单独安装。
 
-[第一次安装](docs/first-install.zh-CN.md) · [星灯手账](docs/starlight.zh-CN.md) · [学一台机器](docs/starlab.zh-CN.md) · [共玩主题](docs/roadmap.zh-CN.md)
+[第一次安装](docs/first-install.zh-CN.md) · [星灯手账](docs/starlight.zh-CN.md) · [我们的时光画卷](docs/time-shore.zh-CN.md) · [学一台机器](docs/starlab.zh-CN.md) · [共玩主题](docs/roadmap.zh-CN.md)
 
 ## 进游戏，试试第一张配方
 

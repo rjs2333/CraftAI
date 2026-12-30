@@ -108,8 +108,12 @@ public final class DesktopScopeApi {
         if (!WorkshopConfig.enabled(Feature.COOPERATION) || !matches(owner, companion)) return false;
         var server = owner.serverLevel().getServer();
         var preferences = DesktopConnectionPreferences.get(server);
-        if (preferences.selection() == null || !preferences.selection().companion().equals(companion.getUUID()))
+        if (preferences.selection() == null || !preferences.selection().companion().equals(companion.getUUID())) {
             BaseReport.disconnect(owner);
+            var book = StarEvents.local(owner) ? StarBook.get(owner, true) : null;
+            if (book != null && book.data.firstPairing.putIfAbsent(companion.getUUID(), StarBook.day(owner)) == null)
+                book.setDirty();
+        }
         preferences.select(owner.getUUID(), companion.getUUID(), owner.serverLevel().dimension().location().toString());
         deactivate(server);
         activate(server, preferences.selection());

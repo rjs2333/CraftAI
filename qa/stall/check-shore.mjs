@@ -1,0 +1,197 @@
+// Test host for a copied World package. The plugin, pairing, MCP calls and Lua VM are real.
+import {existsSync, mkdirSync, readFileSync, statSync, watch, writeFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {isDeepStrictEqual} from 'node:util';
+
+// Only locally authored assertions and recognized result codes may enter the bridge log.
+class TrialFailure extends Error {}
+function check(ok, reason) {
+  if (!ok) throw new TrialFailure(reason);
+}
+function reason(value) {
+  return ['busy','studio_changed','studio_closed','studio_unsupported','unpaired','companion_offline',
+    'invalid_request','desktop_request_required','request_changed','native_pairing_required','tool_failed',
+    'interrupted','invalid_receipt','connection_failed','out_of_reach'].includes(value) ? value : 'unknown';
+}
+function receipt(output) {
+  const code = output.trim().match(/^returned: (ok|stale|invalid_art|check_json|field\.shore)$/);
+  return code?.[1] ?? 'unexpected_receipt';
+}
+const local = 'config/numen/mcp_server.json';
+check(process.argv[2] && readFileSync('scenario.txt', 'utf8').trim() === 'starsworldshore' &&
+  existsSync('mods/ourscraft-trial.jar') && !existsSync(local) && !existsSync('saves'), 'fresh isolated trial required');
+const pkg = pathToFileURL(resolve(process.argv[2]) + '/');
+const {default: world} = await import(new URL('src/index.js', pkg));
+const {readMineAiFile} = await import(new URL('webui/client.js', pkg));
+const mark = name => writeFileSync('starsworld.' + name, '', {flag:'wx'});
+let phase = 'setup';
+function waitFor(name) {
+  phase = name;
+  return new Promise((resolve, reject) => {
+    const watcher = watch('.', inspect);
+    const timeout = setTimeout(() => finish(false), 180000);
+    function finish(ok) {
+      clearTimeout(timeout);
+      watcher.close();
+      if (ok) resolve(); else reject(new TrialFailure('trial ended or timed out'));
+    }
+    function inspect() {
+      if (existsSync('starsworld.end')) finish(false);
+      else if (existsSync('starsworld.' + name)) finish(true);
+    }
+    inspect();
+  });
+}
+
+const botDir = resolve('starsworld-host');
+mkdirSync(botDir);
+const events = [];
+const store = {
+  latestCursor: () => events.length,
+  get: cursor => events[cursor - 1],
+  range: ({fromCursor=1,toCursor=Infinity,source,origin,limit=Infinity}={}) =>
+    events.filter(e => e.cursor >= fromCursor && e.cursor <= toCursor && (!source || source === e.source)
+      && (!origin || origin === e.origin)).slice(0, limit)
+};
+const instance = world.create({cfg:{enabled:true}, botDir});
+const ui = instance.webUi('zh');
+const invoke = (method, ...args) => ui.invoke('game-connection', method, args);
+const panel = () => ui.invoke('time-shore', 'scroll', []);
+
+async function pair(select) {
+  const connection = await readMineAiFile({name:'mcp_server.json', size:statSync(local).size,
+    text:async () => readFileSync(local, 'utf8')});
+  const roster = await invoke('discover', ...connection);
+  const matches = roster.companions.filter(select);
+  check(matches.length === 1, 'unexpected trial roster');
+  check((await invoke('pair', matches[0].id)).access === 'read_only', 'pairing');
+  check((await panel()).reason === 'studio_closed', 'pairing alone enabled scroll');
+  return matches[0].id;
+}
+
+function begin() {
+  // Scripted chat input to the same run-phase hooks as check-star-studio.mjs. No model or live host.
+  events.push({source:'desktop-pet', type:'desktop-pet.message', origin:'external', contextDelivery:'deliver',
+    ts:new Date().toISOString(), cursor:events.length + 1, meta:{via:'chat', text:'把我们的初遇画在海边吧。'}});
+  instance.onRunPhase({state:'delivering'});
+  instance.onRunPhase({state:'thinking', round:1});
+}
+async function run(name, args) {
+  const tool = instance.tools().find(t => t.name === name);
+  const reply = await tool.handler(args);
+  const result = JSON.parse(reply.text);
+  check(!reply.failed && result.status === 'ran', name + ' ' + reason(result.reason));
+  return result;
+}
+const lua = async code => (await run('craftai_lua', {code})).output;
+async function paint(label, args, expected) {
+  phase = label + ':craftai_paint';
+  const code = receipt((await run('craftai_paint', args)).output);
+  check(code === expected, 'expected ' + expected + ', received ' + code);
+}
+
+async function snapshot(label, expected) {
+  phase = label + ':scroll';
+  const {scene} = await run('craftai_scroll', {});
+  phase = label + ':panel';
+  const shown = await panel();
+  check(shown.scene, 'World panel ' + reason(shown.reason));
+  check(isDeepStrictEqual(scene, shown.scene), 'panel and scroll disagree');
+  check(scene.theme === (['blank-b', 'boat'].includes(label) ? 'reef' : 'shore'), 'theme leaked across companions');
+  const memory = scene.memories.find(m => m.kind === 'meet');
+  check(memory && isDeepStrictEqual(memory.art ?? null, expected), 'wrong painting in scroll');
+  writeFileSync('starsworld.' + label + '.json', JSON.stringify(scene), {flag:'wx'});
+  mark(label);
+  await waitFor(label + '-seen');
+  console.log('PASS ' + label + ': craftai_scroll, World panel and game screen agree');
+  return {identity:scene.identity, id:memory.id};
+}
+
+function moduleSource(key, art) {
+  // MineAI requires both a leading module description and documentation on exported methods.
+  const payload = JSON.stringify({...key, ...art});
+  return [
+    '-- Illustrate our first meeting on the shore.',
+    'local M = {}',
+    '---Paint this revision.',
+    'function M.draw()',
+    '  return workshop.studio.paint(' + JSON.stringify(payload) + ')',
+    'end',
+    'return M'
+  ].join('\n');
+}
+
+async function revise(key, label, art) {
+  phase = label + ':numen.module.save';
+  const body = moduleSource(key, art);
+  const saved = receipt(await lua('return numen.module.save([[' + body + ']], {name="field.shore"}).name'));
+  check(saved === 'field.shore', 'save returned ' + saved);
+  console.log('PASS ' + phase + ' field.shore');
+  phase = label + ':field.shore.draw';
+  const painted = receipt(await lua('return field.shore.draw()'));
+  check(painted === 'ok', 'paint returned ' + painted);
+  console.log('PASS ' + phase + ' ok');
+  check(isDeepStrictEqual(await snapshot(label, art), key), 'Lua changed cover or id');
+}
+
+async function blocked(label) {
+  phase = label + ':scope';
+  const denied = await panel();
+  check(!denied.scene && ['studio_closed','studio_changed','unpaired','companion_offline'].includes(denied.reason),
+    'unexpected scope after ' + label + ': ' + reason(denied.reason));
+  console.log('PASS ' + label + ': old World read denied (' + denied.reason + ')');
+  instance.onTurnEnded();
+  await invoke('forget');
+}
+
+const first = {title:'初遇', story:'桅杆上，第一面旗迎着风。', rows:['0....','0000.','01110','0000.','0....'], colors:['#FE7242','#FFF8AD']};
+const star = {title:'潮汐星', story:'天还没黑，我先画一颗星。', rows:['..0..','.010.','01110','.010.','..0..'], colors:['#FEAE0E','#FFFF84']};
+const fish = {title:'逆潮的小鱼', story:'风从右岸来，我往你那边游。', rows:['.0...0','00100.','00000.','.0...0'], colors:['#32F8C2','#17409E']};
+const second = {title:'芦苇舟', story:'这一叶小舟，留在另一本手账。', rows:['..0..','..00.','..000','11111','.111.'], colors:['#FC5B8D','#9E29BF']};
+
+try {
+  await waitFor('ready');
+  await instance.start({store});
+  const companion = await pair(() => true);
+  mark('paired');
+  await waitFor('open-a');
+  begin();
+  const a = await snapshot('blank', null);
+  await paint('flag', {...a, ...first}, 'ok');
+  await snapshot('flag', first);
+  await revise(a, 'star', star);
+  await revise(a, 'fish', fish);
+  await waitFor('switch');
+  await blocked('companion switch');
+  await pair(c => c.id !== companion);
+  mark('paired-b');
+  await waitFor('open-b');
+  begin();
+  const b = await snapshot('blank-b', null);
+  check(a.identity !== b.identity && a.id === b.id, 'same meet id must use separate covers');
+  await paint('previous-cover', {...a, ...first}, 'stale');
+  await paint('boat', {...b, ...second}, 'ok');
+  await snapshot('boat', second);
+  await waitFor('nether');
+  await blocked('dimension switch');
+  mark('away');
+  await waitFor('back');
+  await pair(c => c.id === companion);
+  mark('paired-again');
+  await waitFor('open-again');
+  begin();
+  check(isDeepStrictEqual(await snapshot('return', fish), a), 'first cover changed');
+  await waitFor('closed');
+  await blocked('journal revocation');
+  mark('done');
+} catch (error) {
+  // Avoid recording raw Lua, paths to pairing files, or arbitrary transport payloads.
+  const frame = error.stack?.split('\n').find(line => line.includes('check-shore.mjs:') && !line.includes('at check ('));
+  const detail = error instanceof TrialFailure ? error.message : 'unexpected exception';
+  console.error('FAIL shore bridge', phase, detail, frame?.match(/mjs:\d+:\d+/)?.[0]);
+  mark('failed');
+  process.exitCode = 1;
+} finally {
+  await instance.stop();
+}

@@ -75,6 +75,23 @@ public final class StarStudio {
         return p == null ? "" : "OCST1|" + link(p);
     }
 
+    @Fn("Read the current companion's visible shore memories, identity and weather as JSON.")
+    @Example("return workshop.studio.scroll()")
+    public static String scroll(ServerCall call) {
+        var p = DesktopScopeApi.studioOwner(call);
+        if (p == null || !StarEvents.local(p)) return "";
+        var scene = Shore.read(p, call.her().getUUID());
+        return scene == null ? "" : JSON.toJson(scene);
+    }
+
+    @Fn("Illustrate a visible scroll memory. JSON: identity, id, title, story, rows of palette digits or dots and colors (#RRGGBB).")
+    @Example("return workshop.studio.paint([[{\"identity\":\"from_scroll\",\"id\":\"first:emerald\",\"title\":\"芽\",\"story\":\"绿宝石发芽了。\",\"rows\":[\"0.0\",\".0.\"],\"colors\":[\"#55cc88\"]}]])")
+    public static String paint(ServerCall call, Page request) {
+        var p = DesktopScopeApi.studioOwner(call);
+        if (p == null || !StarEvents.local(p) || request == null) return "";
+        return Shore.paint(p, call.her().getUUID(), request.json);
+    }
+
     private static String link(ServerPlayer p) {
         return DesktopScopeApi.togetherScope(p.serverLevel().getServer(), p.getUUID());
     }

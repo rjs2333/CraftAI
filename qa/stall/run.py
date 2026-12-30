@@ -37,11 +37,11 @@ SCENARIOS = sorted(MEK | {"reuse", "full", "guide", "compact", "shop", "visit", 
                           "takeaway", "native", "journalbook", "journalfirst", "journalvillage", "journalsettings",
                           "journalcompact", "journalguard", "journalswitch", "journalconsent", "journalaccess",
                           "journalupgrade", "journalpicker", "journalpocket", "journaltitle",
-                          "starsatm", "starsworld", "starsbook", "starspocket", "starslab", "starstravel",
+                          "starsatm", "starsworld", "starsworldshore", "starsbook", "starspocket", "starslab", "starstravel",
                           "starsdream", "starsmek", "starsline", "starsaltar", "starsguide", "starsrepeat",
-                          "starsupgrade", "starsforget", "starsgraduate"} | OPTIONAL.keys())
+                          "starsupgrade", "starsforget", "starsgraduate", "shore", "shoreold", "shoreatm"} | OPTIONAL.keys())
 
-UPGRADES = {"journalupgrade": "night", "starsupgrade": "journalfirst"}
+UPGRADES = {"journalupgrade": "night", "starsupgrade": "journalfirst", "shoreold": "journalfirst"}
 COMPACT = {"compact", "deskcompact", "journalcompact", "journalpocket", "starspocket", "starsguide"}
 API = "META-INF/jarjar/com.dwinovo.numen.api.numen_api-neoforge-1.21.1-0.1.4.jar"
 
@@ -68,7 +68,7 @@ def parse_args():
     if args.scenario in OPTIONAL and not args.optional_mods:
         parser.error("This scenario needs --optional-mods")
     if (args.scenario in UPGRADES) != bool(args.from_trial):
-        parser.error("Use --from-trial only and always with journalupgrade or starsupgrade")
+        parser.error("Use --from-trial only and always with " + ", ".join(UPGRADES))
     return args
 
 
@@ -168,16 +168,18 @@ def play(game, opts, args):
     argfile.write_text("\n".join('"' + a + '"' for a in args), encoding="utf-8")
     bridge = None
     env = os.environ.copy()
-    if opts.scenario in {"bridge", "together", "starsworld", "starsfield"}:
+    studio = opts.scenario in {"starsworld", "starsfield", "starsworldshore"}
+    if studio or opts.scenario in {"bridge", "together"}:
         check = "check-game-activities.mjs"
         if opts.scenario == "together":
             check = "check-together.mjs"
-        if opts.scenario in {"starsworld", "starsfield"}:
+        if studio:
             check = "check-star-studio.mjs"
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             env["CRAFTAI_GAME_CHAT_PORT"] = str(listener.getsockname()[1])
-        script = (opts.world / "scripts" / check).resolve(strict=True)
+        script = (HERE / "check-shore.mjs" if opts.scenario == "starsworldshore"
+                  else opts.world / "scripts" / check).resolve(strict=True)
         package = (opts.world_package or opts.world).resolve(strict=True)
         bridge = subprocess.Popen(["node", script, package], cwd=game, env=env, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -192,7 +194,7 @@ def play(game, opts, args):
                 client.wait(timeout=120)
     finally:
         if bridge:
-            (game / ("starsworld.end" if opts.scenario in {"starsworld", "starsfield"} else "bridge.end")).touch()
+            (game / ("starsworld.end" if studio else "bridge.end")).touch()
             report = bridge.communicate(timeout=30)[0]
             (target / "bridge.log").write_bytes(report)
             print(report.decode("utf-8", "replace"))

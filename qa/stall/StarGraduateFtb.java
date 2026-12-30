@@ -50,7 +50,7 @@ final class StarGraduateFtb {
 
     StarGraduateFtb(ServerPlayer p) throws Exception {
         check("local-qa".equals(System.getProperty("ourscraft.fixture"))
-                && Files.readString(Path.of("scenario.txt")).strip().equals("starsgraduate")
+                && java.util.Set.of("starsgraduate", "shoreatm").contains(Files.readString(Path.of("scenario.txt")).strip())
                 && !p.serverLevel().getServer().isPublished()
                 && p.serverLevel().getServer().getPlayerCount() == 1, "requires private starsgraduate fixture");
         player = p;
