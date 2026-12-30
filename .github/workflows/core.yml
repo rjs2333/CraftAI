@@ -1,4 +1,4 @@
-name: CraftAI core
+name: ourscraft core
 on:
   push:
     branches: [main]
