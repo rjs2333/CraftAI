@@ -22,8 +22,6 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforgespi.language.IModInfo;
 import net.minecraft.world.item.crafting.Ingredient;
 
 /** Fixed native current-world projection for the read-only two-route recommendation. */
@@ -102,10 +100,7 @@ public final class PlaySnapshotApi {
 
     private static String tech(NumenPlayer body, Observer.Settings settings, Stock stock) {
         try {
-            var mod = ModList.get().getModContainerById("mekanism");
-            if (mod.isEmpty()) return "-";
-            var version = IModInfo.class.getMethod("getVersion").invoke(mod.get().getModInfo());
-            if (version == null || !"10.7.19".equals(version.toString())) return "-";
+            if (!MekanismVersion.current().supported()) return "-";
             var level = body.serverLevel();
             var holder = level.getRecipeManager().byKey(ResourceLocation.parse(TECH)).orElse(null);
             if (holder == null) return "-";

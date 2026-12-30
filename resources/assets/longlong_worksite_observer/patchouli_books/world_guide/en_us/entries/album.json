@@ -1,0 +1,18 @@
+{
+  "name": "Facts and ideas",
+  "icon": "minecraft:painting",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Four voices",
+      "text": "Facts have evidence. Told stories are your words. Dafeiyu’s ideas are wishes awaiting a reply. Promises are accepted but unfinished. If an agreement changes, look at its source again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Was it displayed?",
+      "text": "A first sale proves a trade. For the display, look for a completed $(l:wish)wish$(/l). Artwork cannot tell you if it is still there.$(br2)$(l:evidence)Trace a receipt$(/l)$(br)$(l:place)Name this place$(/l)$(br)$(l:souvenir)Print a ticket$(/l)$(br)$(l:dreams)Name her home$(/l)"
+    }
+  ]
+}

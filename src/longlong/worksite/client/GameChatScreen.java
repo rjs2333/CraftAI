@@ -75,6 +75,11 @@ final class GameChatScreen extends Screen {
                 .bounds(x + textWidth + 4, draftRow, buttonWidth, 20).build());
         addRenderableWidget(Button.builder(t("stop"), ignored -> { runtime.stop(minecraft); scrollFromBottom = 0; })
                 .bounds(x + textWidth + buttonWidth + 8, draftRow, buttonWidth, 20).build());
+        addRenderableWidget(Button.builder(JournalMediaScreen.text("open"), ignored -> JournalMediaScreen.open(this))
+                .bounds(left + panelWidth - 184, top + 4, 54, 18).build());
+        addRenderableWidget(Button.builder(TogetherClient.label("open"),
+                ignored -> minecraft.setScreen(new TogetherScreen(this, runtime)))
+                .bounds(left + panelWidth - 126, top + 4, 98, 18).build());
         addRenderableWidget(Button.builder(Component.literal("×"), ignored -> onClose())
                 .bounds(left + panelWidth - 24, top + 5, 18, 18).build());
         setInitialFocus(input);
@@ -216,7 +221,9 @@ final class GameChatScreen extends Screen {
         graphics.fill(left - 1, top - 1, right + 1, bottom + 1, 0xDD596673);
         graphics.fill(left, top, right, bottom, 0xEF16212B);
         graphics.fill(left, top, right, top + 24, 0xFF223747);
-        graphics.drawString(font, title, left + 9, top + 9, TEXT);
+        int titleWidth = panelWidth - 197;
+        drawOneLine(graphics, font.width(title) <= titleWidth ? title : JournalMediaScreen.text("short_chat"),
+                left + 9, top + 9, titleWidth, TEXT);
         Component connection = runtime.connectionLine();
         drawOneLine(graphics, connection, left + 9, top + 27, panelWidth - 18, runtime.connected() ? ASSISTANT : PROGRESS);
         drawOneLine(graphics, runtime.gameConnectionLine(), left + 9, top + 37, panelWidth - 18,

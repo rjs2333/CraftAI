@@ -1,51 +1,68 @@
-# CraftAI
+# Ours Craft（原 CraftAI）
 
-> [第一次安装与连接桌宠](docs/first-install.zh-CN.md)：玩家操作说明。首装预览版已在全新 .268 单人档验收查配方、库存、World 连接与撤销。
->
-> [游戏内同伴私聊与按键语音](docs/game-chat.zh-CN.md)：可改键私聊、准星箱子、正式任务停止、按住录音/转写预览，以及游戏内复用桌宠朗读。
+在 Minecraft 单人档里打开手账，查一张配方、和同伴约好点一盏灯，或者把第一间小店交给她照看。**先玩手账和星灯，不需要桌宠、模型或外接大脑。**
 
-> [NeoForge .268 只读工坊试装、回滚及实机证据](docs/read-only-workshop-neoforge-268.zh-CN.md)。旧 .267 不自动迁移，不能混装。
+这里是 **游戏模组 `1.0.0-rc.1` 的候选源码**。模组列表里显示为 `ourscraft`，模组 ID 沿用 `longlong_worksite_observer`。桌宠扩展是另一个项目 Ours Craft World，单独安装。
 
-CraftAI 是一个面向 MineAI / Numen 的 Minecraft 附属实验项目。这里是公开源码预览和自动测试入口，不是正式可安装发布。
+[第一次安装](docs/first-install.zh-CN.md) · [星灯手账](docs/starlight.zh-CN.md) · [学一台机器](docs/starlab.zh-CN.md) · [共玩主题](docs/roadmap.zh-CN.md)
 
-目前包含工位观察、库存记录、短期学习反馈和可选女仆协作的源码。代码、编译回归和实际进游戏的验收彼此分开：自动测试通过不代表游戏交互、实机存档或模型自主任务已经验收。
+## 进游戏，试试第一张配方
 
-## 快速测试
+1. 用独立实例，选 **Minecraft 1.21.1、NeoForge 21.1.268、Java 21**。先用新档；旧档请先看下面的升级步骤。
+2. 在实例的 `mods/` 里放两份 JAR，不解压：
+   - [MineAI 0.1.4 的 NeoForge 版](https://github.com/ailiujiarui/MineAI/releases/tag/v0.1.4-1.21.1)：`mineai-0.1.4-neoforge-1.21.1.jar`，内含同版 `numen_api`。
+   - 本页下方构建的 `worksite-observer-1.0.0-rc.1-neoforge-1.21.1.jar`，或配套候选包的 `ourscraft-1.0.0-rc.1-mc1.21.1.jar`。**两者选一，旧 CraftAI 也要移出 `mods/`。**
+3. 以档主进入未向局域网开放的单人生存档。按 **J**，或按 **E → 手账**。按钮在合成格下方；窗口较小时先收起配方书。键位冲突可在「控制 → 按键绑定」搜索 `ourscraft`。
+4. 点 **材料和配方 → 看配方图**，选工作台，点「查配方图」。再试试「更多 → 背包里还差多少」，选铁锭、填 32。它只数你主背包和快捷栏里的铁锭，不动箱子里的货。
 
-需要 Java 21 和 Python 3.11+。在项目根目录运行：
+想拿着手账走？一本书加一根羽毛就能合成。拿着它对空右击回到手账，对准目标右击看眼前能做什么。点 **？** 有随身速查；选装 Patchouli 后，还能读[《我们的世界》](docs/world-guide.zh-CN.md)。
 
-```sh
-./check core
+## 今晚做什么
+
+星灯有 8 组、共 128 个预设，手账会按当前进度筛选。第一次玩，可以从这三件事里挑一件：
+
+- **给家门口留盏灯。** 在工作台旁打开 [星灯](docs/starlight.zh-CN.md) → 挑主题 → 一路走来 → 在门口等你。先点「一起去」，再亲手合成普通火把、插在地上，回「脚印」看记录。
+- **开一家小店。** 先[亲手卖出第一单](docs/shop.zh-CN.md)，再试[离店守摊和灯路](docs/base.zh-CN.md)。托管会使用真实库存。先核对货箱、钱箱、预留和交易上限；合账或断开桌宠不会停业。
+- **找出机器为什么没动。** 从[机器体检](docs/checkup.zh-CN.md)看输入、供能和产出，再决定是否[试做一批](docs/starlab.zh-CN.md)。试机会消耗材料。[进度教练](docs/coach.zh-CN.md)和机器适配取决于实际安装的模组及版本，先在「齿轮 → 兼容」核对。
+
+喜欢用命令？`/ourscraft desk` 打开手账，`/ourscraft play` 打开共玩主题。旧的 `/craftai` 命令仍可用：`/craftai recipe minecraft:crafting_table` 查配方，`/craftai bag minecraft:iron_ingot 32` 算缺口。更多例子见[第一次进游戏](docs/in-game-first-use.zh-CN.md)。
+
+## 可选：让桌宠一起玩
+
+使用支持 Cortico World API 6 的 Coopanion。把同版 `ourscraft-World-1.0.0-rc.1.zip` 解压到单独目录，在宿主里选择直接含 `package.json` 的文件夹安装，**不要放进游戏的 `mods/`**。按[安装与配对](docs/first-install.zh-CN.md#加入桌宠可选)启用 MineAI 外接大脑，在手账和 World 选中同一位同伴，先测只读连接。游戏设置、连接配置和录音请留在本机。
+
+- **F8** 打开私聊。按住 **F9** 说话，松开后交给本机 World 转写，核对草稿再发送。
+- [陪看和免按键语音](docs/game-chat.zh-CN.md)另行确认。陪看可分享所选游戏区域，免按键模式会自动提交识别出的语句。按 **End** 停止这两项分享；**Home** 只让本局的小提醒安静。发消息或图片可能消耗宿主所配模型的额度。
+- 跟随、交货和「一起动手」分别授权。「一起动手」允许操作机台和消耗材料，收回时去 **星灯 → 技能本 → 一起动手 → 收起工具**，或退出世界。End 不会撤销操作许可。详见[连接与权限](docs/permissions.zh-CN.md)。
+
+## 设置、升级和退回
+
+在[设置中心](docs/settings.zh-CN.md)看「本档生效」。只想影响当前世界，选「基础 → 仅本档」。基础版用于查配方和库存；默认陪玩版提供更多功能，仍需按项授权。
+
+1. **先收工。** 在原档「齿轮 → 权限 → 营业」先选「一起打烊」，再按需撤销托管许可。在「连接 → 游戏同伴」撤回不用的跟随和交货。存档副本也会带着已保存的许可。
+2. **退出游戏，备份整个实例，再用副本升级。** 保留加载器、模组、配置、完整存档（含 `data/`、`serverconfig/`）。若单独迁移，别漏掉实例里的 `ourscraft-blueprints/`、`ourscraft-souvenirs/` 和 `config/numen/lua/`。使用 World 的另存原包和配置。
+3. **先核对，再开工。** 在副本确认设置、账本、同伴和营业状态。要退回，关游戏、另存新进度，用原实例打开升级前备份；World 也切回对应版本与配置。不要用旧 JAR 直接打开升级后的唯一存档。
+
+## 从源码构建
+
+准备 **JDK 21** 和 **Python 3.11+**。以下 PowerShell 命令在仓库根目录运行，每步成功后再继续：
+
+```powershell
+python -X utf8 check core
 ```
 
-这是无需 Minecraft 和模型服务的核心回归，会编译纯逻辑并运行核心测试。不会启动游戏，也不会生成模组 JAR。GitHub Actions 在 Ubuntu 24.04 上运行同一条命令，不持有模型或部署密钥。
+这一步只编译并运行纯 Java 测试，不生成模组。完整构建需要 [17 项锁定依赖](dependencies.sha256)。已有输入时把 `CRAFTAI_INPUTS` 指向含 `game/` 和 `mc/` 的目录，直接运行最后一行。首次准备需要联网、curl 和足够的临时空间；脚本会下载依赖并在新目录运行 NeoForge 安装器，不要指向日常游戏实例。
 
-## 备料缺口
-
-`workshop.bag.gap("minecraft:iron_ingot", 32)` 只看已授权的 MineAI 主背包和快捷栏：实测持有 20 个会返回 `shortfall=12`；查不到时返回 `shortfall=-1`，不会把未知当作空包。它不移动物品、不读取箱子，且不拿历史计数充当当前数据。
-
-## ATM10 主线与 Lua 适配（候选）
-
-[查看首星依赖与第一项 Mekanism 适配](docs/atm10-87-lua-mainline.zh-CN.md)。各配方接口的离线和隔离实机证据分别记录，不是完整整合包通关。
-
-## 完整离线构建（可选）
-
-安装依赖或试装游戏前请先阅读各自条款。完整构建需要你自己准备的合法依赖，文件相对路径和固定哈希见 `dependencies.sha256`；本仓不托管或分发这些二进制、存档和资源。
-
-```sh
-export CRAFTAI_INPUTS=/absolute/path/to/dependencies
-./check
+```powershell
+$env:CRAFTAI_INPUTS = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))).FullName
+python -X utf8 -B ci/prepare-sdk-inputs.py $env:CRAFTAI_INPUTS
+python -X utf8 check all
 ```
 
-目标环境为 Minecraft 1.21.1、NeoForge **21.1.268**、MineAI 0.1.4。[同机台证据规则](docs/learning-same-machine-evidence.zh-CN.md)随源码提供；合体 JAR 的离线回归和独立工坊 JAR 的实机结果[分别记录](docs/read-only-workshop-neoforge-268.zh-CN.md)。完整入口使用精确锁定依赖，普通 CI 编译和回归，不自动发布、安装或运行游戏。仍用 .267 的实例保留旧包与其独立构建。模组 ID 沿用 `longlong_worksite_observer`。
+以本次 `PASS full offline build` 给出的 `build/` 路径为准。完整构建检查依赖、编译、打包并运行纯 Java 与 SDK 测试；[原版运行库测试](test/real-mc/README.md)、可选模组测试和 [Windows 隔离游戏场景](qa/stall/README.md) 分开运行。不要把测试模组装进玩家实例。
 
-开发中的 MineAI 修改版、自保联动、原生走位实验和证据不随这个首个源码快照发布。上游及本项目许可见 [NOTICE.md](NOTICE.md)。
+[双仓打包](release/README.md)需要干净的游戏仓和 World 仓；它只生成候选文件，不执行发布或新装验收。发布前请在 `versions.json` 核对游戏模组和桌宠扩展的版本均为 `1.0.0-rc.1`。
 
-### ATM10 追加只读接口
+## 来源与许可
 
-- [AE2：已安装的处理样板](docs/ae2-processing-provider.zh-CN.md)，区分主产物、副产物与节点在线。
-- [Mekanism：SPS 端口](docs/atm10-sps-port.zh-CN.md)，分清成型方向、进出料模式与内侧线圈。
-- [EvilCraft：血液注入器和暗黑储罐](docs/atm10-evilcraft-blood.zh-CN.md)，读取现行配方、流体和注入状态。
-- [Hostile Neural Networks：模拟室与战利品制造器](docs/atm10-hnn-machines.zh-CN.md)，区分计时、配置掉落与真实槽存。
-
-四项在同一个 .268 单人测试档中通过真实 Lua 调用和独立关档读回；不是整个 ATM10 整合包通关验收。
+原创附属源码声明 **All Rights Reserved**。第三方代码和素材各有许可，见 [NOTICE](NOTICE.md) 和 [MineAI 许可文件](licenses/mineai/)。玩家 JAR 不捆绑 Minecraft、MineAI、可选模组或测试代码。[MCP Test 的改编代码](qa/stall/mcptest/SOURCE.md)仅用于隔离测试，其 MIT 许可不适用于整个仓库。

@@ -1,0 +1,28 @@
+{
+  "name": "A light in the window",
+  "icon": "minecraft:red_bed",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Choose a place",
+      "text": "Dafeiyu: I’d love a window that opens onto water.$(br2)J → Starlight → Dream. Read her wish or choose Tell me. Pick Let’s go or Later. Later keeps your spot. You can still follow $(l:stars)tonight’s plan$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A place to stand",
+      "text": "Stand on dry ground. Shore: nine open water blocks within six blocks. Garden: three flowers within six. Loft: open sky at least eight blocks above sea level.$(br2)Pick Settle here. Move leaves the old build in place."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:lantern",
+      "text": "Within five blocks, add a bed, a door, glass and a lantern. Return to the spot and choose Check home. If something’s missing, add it nearby and check again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Name our home",
+      "text": "Stay by the house. Choose Name home, then Keep page. On a long trip, find it in your $(l:album)album$(/l).$(br2)Hide folds the wish away. Forget clears the wish, site and name. Remove a saved page separately in the album."
+    }
+  ]
+}

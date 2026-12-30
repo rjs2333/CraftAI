@@ -1,0 +1,31 @@
+{
+  "name": "工厂攻防战：三石冲刺",
+  "icon": "minecraft:furnace",
+  "category": "longlong_worksite_observer:industry",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "开局才放煤",
+      "text": "普通冷炉，上格只放 3 块圆石，燃料和成品格空。断开漏斗，关窗对准炉子，选石头冲刺。看到开局再放 1 块煤。$(br2)45 秒从开局算。守在炉边，不要提前取货。"
+    },
+    {
+      "type": "patchouli:image",
+      "border": false,
+      "images": [
+        "longlong_worksite_observer:textures/guide/kiln.png"
+      ],
+      "text": "上格放 3 块圆石，开局后添 1 块煤。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "等第三块出炉",
+      "text": "看状态，等第三块新石头被确认。标准配方一块 200 游戏刻。2/3 不能交卷。旧成绩不算这一炉。$(br2)要写进$(l:story)回信$(/l)，先开「查配方」。离店后在「点灯之约」先选「改走窑炉」，再点「开始石头冲刺」。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "换道题",
+      "text": "半箱补货：单箱先放 6 圆石，开局后取半，等确认再补回。玻璃堵口：炉中留玻璃，开局再放圆石，等确认堵住再取玻璃，等新石头。$(br2)兼容的标准富集室另有能耗题，先核对机台许可。"
+    }
+  ]
+}

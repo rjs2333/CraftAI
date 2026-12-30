@@ -1,0 +1,18 @@
+{
+  "name": "Alerts and quiet",
+  "icon": "minecraft:note_block",
+  "category": "longlong_worksite_observer:life",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Just this world",
+      "text": "Gear → Companion: check owner and world. Set frequency and categories, save, then choose Enable tips. Companions → Alerts shows status and controls, not frequency. Danger comes first. Old news expires."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A quiet moment",
+      "text": "Press Home in play to mute this visit and end permission for shop advice. Resuming tips won’t restore it. Allow advice again if wanted. Turn tips off in this world for future visits. Muting won’t close the shop. End stops viewing and hands-free."
+    }
+  ]
+}

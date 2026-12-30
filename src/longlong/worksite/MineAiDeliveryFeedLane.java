@@ -20,8 +20,6 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforgespi.language.IModInfo;
 import static longlong.worksite.ProductionEvidenceApi.ProductionReading;
 
 /** One approved ordinary iron-dust batch in the native, already-open enriching menu. */
@@ -105,21 +103,10 @@ final class MineAiDeliveryFeedLane {
                 || game.getPlayerList().getPlayer(owner.getUUID()) != owner || !game.isSingleplayerOwner(owner.getGameProfile())
                 || !level.mayInteract(owner, at) || !level.mayInteract(body, at) || !body.canInteractWithBlock(at, 0.0)
                 || machine.isRemoved() || machine.getLevel() != level || !machine.getClass().getName().equals(MACHINE)
-                || !supportedMekanism())
+                || !MekanismVersion.current().supported())
             return false;
         var chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
         return chunk != null && chunk.getBlockEntities().get(at) == machine;
-    }
-
-    private static boolean supportedMekanism() {
-        var mod = ModList.get().getModContainerById("mekanism");
-        if (mod.isEmpty()) return false;
-        try {
-            var version = IModInfo.class.getMethod("getVersion").invoke(mod.get().getModInfo());
-            return version != null && "10.7.19".equals(version.toString());
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            return false;
-        }
     }
 
     private AbstractContainerMenu menu() {

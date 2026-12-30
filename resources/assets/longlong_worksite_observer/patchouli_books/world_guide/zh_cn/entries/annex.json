@@ -1,0 +1,18 @@
+{
+  "name": "给小店扩三格",
+  "icon": "minecraft:oak_slab",
+  "category": "longlong_worksite_observer:building",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "留下空墙",
+      "text": "选一片不与灯路重叠的地面，指向三格中间，面朝建筑正面或背面。选扩建，核对横三格、高三格的范围。$(br2)标好后托管暂停，愿意用货箱里的真实橡木板才重新开工。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "柜台还是门框",
+      "text": "门廊要 7 块，柜台要 3 块。指定样式就等木板备齐，选「不造」就不动工。只有「自主选」时，才会在「生意优先」或不足 7 块时改搭柜台。$(br2)第一块落下就定样，逐格扣料。有人挡路先让开。取消扩建不拆已搭部分。"
+    }
+  ]
+}

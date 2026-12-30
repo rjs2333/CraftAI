@@ -1,0 +1,38 @@
+{
+  "name": "Follow a receipt",
+  "icon": "longlong_worksite_observer:promise_letter",
+  "category": "longlong_worksite_observer:market",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Which ledger?",
+      "text": "Check work receipts for automation and the stall book for hand trades. S1 is the first recorded sale in this world, possibly automatic. If an old world did not record it, a later sale cannot stand in."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where is the cash?",
+      "text": "Read the sale receipt, then look in the till used then. Withdrawing money does not erase earnings. Making torches, placing them, inspecting and receiving thanks are not sales. In $(l:evidence)album sources$(/l), B is a work receipt; A is an album page."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A letter home",
+      "text": "Follow the letter’s reference to the promise. If the record is missing, check your journal rather than order again. Only the story needs a $(l:story)reply$(/l) while away. For a village job alone, inspect once the shop has placed all 3 lights."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Keep a trace",
+      "text": "Pick an experience, open its source and check before saving. Example: if B9 goes on A2, open album page A2 to find B9. Old records can age out after a route change. Match the reference before $(l:souvenir)printing$(/l)."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "longlong_worksite_observer:promise_letter",
+      "text": "Leave a free slot. Use the paper in your main hand to read it. One original per record."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When to collect",
+      "text": "For a sale, stock, lights or crew, collect after the verified story reply. Kiln scores can repeat: wait for a path receipt. For a village job, hand it back first. A copy grants no new work or rewards."
+    }
+  ]
+}

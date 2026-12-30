@@ -1,0 +1,18 @@
+{
+  "name": "用余料想三个点子",
+  "icon": "minecraft:oak_sign",
+  "category": "longlong_worksite_observer:notes",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "翻翻剩下的东西",
+      "text": "在「材料和配方」选「背包创意」，或对准普通单箱选「箱内余料」。先扣预留，再列出最多三个能按本档配方做的小物件。点开看一批用量和剩料。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "三个主意选一个",
+      "text": "每个点子从相同的库存起算。同一根木棍可能既能做火把，也能做招牌，但不能同时花两次。$(br2)想两样都做，放进$(l:bill)共同备料单$(/l)。查点子不会消耗物品。"
+    }
+  ]
+}

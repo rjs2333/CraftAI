@@ -1,0 +1,18 @@
+{
+  "name": "听同伴各自讲那一单",
+  "icon": "minecraft:writable_book",
+  "category": "longlong_worksite_observer:people",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "把几份见闻拼起来",
+      "text": "翻小队手记，挑最近八单中的一单。分别看谁验过料、村民何时收货、你有没有收到钱、最后交到了谁手里。$(br2)没看到的环节会空着。取消和超时也能翻，不会写成成功交接。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "同职业也不是他",
+      "text": "熟人称呼方便分辨同职业的村民，认人仍看原来的那一位。再次见面，翻回上次的单号。$(br2)旧单不会续约。新一轮最多 3600 游戏刻，超时或取消不退回已发生的交易和掉落。"
+    }
+  ]
+}

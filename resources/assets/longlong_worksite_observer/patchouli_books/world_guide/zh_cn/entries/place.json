@@ -1,0 +1,18 @@
+{
+  "name": "给走过的地方起名",
+  "icon": "minecraft:spyglass",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "在这里站稳",
+      "text": "走到想记住的那格，落地站稳。相册选「给这里起名」，写下名字。站在水中也可以；飞行、旁观或地点还没加载，就先落地等一等。$(br2)下次回到同一格，重读脚下的地名。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "现场还是手绘",
+      "text": "新地名可预览现场照。招牌文字也可能入镜，确认后才保存。不合适就改用手绘，或取消整页。$(br2)标为现场的照片才是当时的画面。旧回执配的是插画，不能事后补拍当晚。"
+    }
+  ]
+}

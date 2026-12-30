@@ -90,7 +90,7 @@ public final class ProductionDiagnosisApi {
     }
 
     private record Key(Policy.Cell at, String recipe, String feedSource) {}
-    private record NativeRecipe(Definition definition, Object recipe, ItemStack output) {}
+    record NativeRecipe(Definition definition, Object recipe, ItemStack output) {}
     record Pulse(long tick, int progress, int required, Power power) {
         boolean readable() { return tick >= 0 && required > 0 && progress >= 0 && progress < required && power == Power.ON; }
     }
@@ -351,7 +351,7 @@ public final class ProductionDiagnosisApi {
                 old.reason().name(), "", "CLEAR");
     }
 
-    private static NativeRecipe nativeRecipe(RecipeHolder<?> holder) throws ReflectiveOperationException {
+    static NativeRecipe nativeRecipe(RecipeHolder<?> holder) throws ReflectiveOperationException {
         var recipe = holder.value();
         if (!recipe.getClass().getName().equals(BASICS)
                 || !ResourceLocation.parse(OPERATION).equals(BuiltInRegistries.RECIPE_TYPE.getKey(recipe.getType()))) return null;
@@ -378,27 +378,33 @@ public final class ProductionDiagnosisApi {
         return Class.forName(name, false, ProductionDiagnosisApi.class.getClassLoader());
     }
 
-    private static Pulse pulse(BlockEntity tile, long tick) throws ReflectiveOperationException {
+    record Meters(int progress, int required, long stored, long perTick) {}
+
+    // Internal readers for an already approved native chamber; neither grants access.
+    static Meters meters(BlockEntity tile) throws ReflectiveOperationException {
         var machine = tile.getClass();
         var energy = machine.getMethod("getEnergyContainer").invoke(tile);
         long stored = (long)type("mekanism.api.energy.IEnergyContainer").getMethod("getEnergy").invoke(energy);
         long perTick = (long)type("mekanism.common.capabilities.energy.MachineEnergyContainer")
                 .getMethod("getEnergyPerTick").invoke(energy);
-        var power = perTick <= 0 || stored < 0 ? Power.UNKNOWN : stored < perTick ? Power.OFF : Power.ON;
-        return new Pulse(tick, (int)machine.getMethod("getOperatingTicks").invoke(tile),
-                (int)machine.getMethod("getTicksRequired").invoke(tile), power);
+        return new Meters((int)machine.getMethod("getOperatingTicks").invoke(tile),
+                (int)machine.getMethod("getTicksRequired").invoke(tile), stored, perTick);
+    }
+
+    private static Pulse pulse(BlockEntity tile, long tick) throws ReflectiveOperationException {
+        var m = meters(tile);
+        var power = m.perTick() <= 0 || m.stored() < 0 ? Power.UNKNOWN : m.stored() < m.perTick() ? Power.OFF : Power.ON;
+        return new Pulse(tick, m.progress(), m.required(), power);
     }
 
     private static Fact probe(Probe probe, Key key, NumenPlayer body, BlockEntity tile, NativeRecipe recipe)
             throws ReflectiveOperationException {
-        String name = probe == Probe.INPUT_RECIPE ? "InputInventorySlot" : "OutputInventorySlot";
-        var selected = slot(tile, name);
-        var actual = stack(selected);
-        if (actual == null) return new Fact(Finding.UNKNOWN, "");
         if (probe == Probe.OUTPUT_CAPACITY) {
-            int permitted = (int)type(SLOT_IFACE).getMethod("getLimit", ItemStack.class).invoke(selected, recipe.output());
-            return new Fact(outputFit(actual, recipe.output(), permitted), "");
+            var out = nativeOutput(tile, recipe);
+            return new Fact(out == null ? Finding.UNKNOWN : out.fit(), "");
         }
+        var actual = nativeSlot(tile, "InputInventorySlot");
+        if (actual == null) return new Fact(Finding.UNKNOWN, "");
         String feed = "MACHINE_INPUT";
         if (actual.isEmpty() && "held_if_empty".equals(key.feedSource())) {
             actual = body.getMainHandItem();
@@ -434,8 +440,18 @@ public final class ProductionDiagnosisApi {
         return type(SLOT_IFACE).getMethod("getStack").invoke(slot) instanceof ItemStack stack ? stack : null;
     }
 
-    private static ItemStack nativeSlot(BlockEntity tile, String name) throws ReflectiveOperationException {
+    static ItemStack nativeSlot(BlockEntity tile, String name) throws ReflectiveOperationException {
         return stack(slot(tile, name));
+    }
+
+    record NativeOutput(ItemStack stack, Finding fit) {}
+
+    static NativeOutput nativeOutput(BlockEntity tile, NativeRecipe recipe) throws ReflectiveOperationException {
+        var output = slot(tile, "OutputInventorySlot");
+        var actual = stack(output);
+        if (actual == null) return null;
+        int limit = (int)type(SLOT_IFACE).getMethod("getLimit", ItemStack.class).invoke(output, recipe.output());
+        return new NativeOutput(actual, outputFit(actual, recipe.output(), limit));
     }
 
     static Finding outputFit(ItemStack existing, ItemStack produced, int limit) {

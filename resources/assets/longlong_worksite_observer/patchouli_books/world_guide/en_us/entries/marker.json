@@ -1,0 +1,41 @@
+{
+  "name": "Point it out",
+  "icon": "longlong_worksite_observer:fish_marker",
+  "category": "longlong_worksite_observer:life",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Choose a purpose",
+      "text": "Use the Fishtail Marker in your main hand and choose a purpose. With the marker prompt visible, aim and right-click to pick. Left-click or open a menu to cancel. No pen? Aim first, then choose an action in the journal."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Check the outline",
+      "text": "A mark grants nothing. Check target, area and cost before confirming. Pick your sample from the bag without putting the pen away. Aim directly at a villager or companion. Tell the furnace front from its sides."
+    },
+    {
+      "type": "patchouli:image",
+      "border": false,
+      "images": [
+        "longlong_worksite_observer:textures/guide/path.png"
+      ],
+      "text": "White marks: 1, 4 and 7."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Which block?",
+      "text": "For a path, face forward and aim at the first floor block. For an annex, aim at the middle of three. For a porch, aim at the threshold center. Keep stock and till separate. Stand on a spot to name it."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "longlong_worksite_observer:journal",
+      "text": "Use it in the air for home. Aim at a block or villager for options."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "longlong_worksite_observer:fish_marker",
+      "text": "Use kelp or seagrass. Right-click to start or change a mark."
+    }
+  ]
+}

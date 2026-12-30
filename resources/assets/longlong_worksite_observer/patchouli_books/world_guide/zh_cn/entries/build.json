@@ -1,0 +1,56 @@
+{
+  "name": "一起搭座灯铺门廊",
+  "icon": "minecraft:sea_lantern",
+  "category": "longlong_worksite_observer:building",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "从门外看进去",
+      "text": "站到店门外，对准门槛正中地面，选「共建课堂 → 试搭灯铺门廊」。门外朝南，宽 5、高 4、深 2 格，往北留一排。先清空人、杂草和水。$(br2)看剖面、逐层图，再锁图跟搭。"
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "灯铺门廊",
+      "enable_visualize": false,
+      "multiblock": {
+        "pattern": [
+          [
+            "WWWWW",
+            "PPLPP"
+          ],
+          [
+            "     ",
+            "P   P"
+          ],
+          [
+            "     ",
+            "P   P"
+          ],
+          [
+            "     ",
+            "0   C"
+          ]
+        ],
+        "mapping": {
+          "0": "minecraft:cobblestone",
+          "C": "minecraft:cobblestone",
+          "P": "minecraft:oak_planks",
+          "W": "minecraft:white_wool",
+          "L": "minecraft:sea_lantern"
+        }
+      },
+      "text": "搭好是这样。门外朝南。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "先立柱，再挂灯",
+      "text": "中心向东、西各数两格，柱脚各放 1 块圆石，往上各叠 3 块橡木板。柱顶各向内接 1 块橡木板，中间放海晶灯。北侧沿顶梁接 5 块白色羊毛。$(br2)共 2 圆石、8 木板、1 灯、5 羊毛。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "核对十六格",
+      "text": "生存模式等锁定回执再放。蓝框待搭，红框先清障。原有方块对上形状也不算这次亲手搭的。十六格完成，核对收图。$(br2)这本书的模型只供看形状。想换种玩法，试$(l:relay)建筑接龙$(/l)或$(l:annex)授权扩建$(/l)。"
+    }
+  ]
+}

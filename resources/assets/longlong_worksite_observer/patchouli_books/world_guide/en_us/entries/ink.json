@@ -1,0 +1,28 @@
+{
+  "name": "Her stories",
+  "icon": "minecraft:feather",
+  "category": "longlong_worksite_observer:worlds",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Hand her the tools",
+      "text": "Enable Learning and Co-op in Basics. J → Starlight → Skills → Work together. Choose Pair up and $(l:connect)connect$(/l) to Ours Craft World.$(br2)Confirm to let her use game tools, spend items and write stories and skills."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:writable_book",
+      "text": "Pick Chat. Tell her what draws you, perhaps a walk from shop to shore. She can choose clues and write branches.$(br2)In Stories, use the arrows to find Her stories. Pick an act you like."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A new edition",
+      "text": "If Dafeiyu rewrites a series under its original short name, the open journal updates in this session.$(br2)Accepted and paused acts keep their version. Finish your walk to the sea. The next act might have a new lighthouse."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Notes and Lua",
+      "text": "Skill notes and progress update live. Saved Lua changes apply on the next call. A running call keeps its version. New Java mods need a restart.$(br2)Check $(l:lab)real output$(/l). Choose Skills → End session or leave the world to take the tools back."
+    }
+  ]
+}

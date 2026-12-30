@@ -1,6 +1,6 @@
 # ATM10 8.7：把觉醒祭坛的配方和现场一次对上
 
-用一条 `workshop.mystical.awakening_plan` 查出哪类材料还不够，以及周围哪个槽没看见。此前 CraftAI 能辨识已做好的觉醒合金，MineAI 能查 JEI 和任务书，但这两者都不读取同一档祭坛的中央槽、四座供台和四个精华容器。
+用一条 `workshop.mystical.awakening_plan` 查出哪类材料还不够，以及周围哪个槽没看见。此前 ourscraft 能辨识已做好的觉醒合金，MineAI 能查 JEI 和任务书，但这两者都不读取同一档祭坛的中央槽、四座供台和四个精华容器。
 
 这个能力对应真实首星链：ATM10 8.7 的符文星坛觉醒合金用觉醒 Supremium 精华和宝石，Philosopher’s Fuel 用觉醒 Supremium 锭块。也可能从原包其他已建好的系统获得材料；这里不是规定玩家唯一的获取路线。
 

@@ -1,0 +1,38 @@
+{
+  "name": "Starlight plans",
+  "icon": "minecraft:lantern",
+  "category": "longlong_worksite_observer:intro",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A plan for tonight",
+      "text": "Press $(thing)J$() → Starlight. In your solo world, keep LAN off. Enable Learning under the gear → Basics.$(br2)In Tonight, try a mood or Redraw. Pick a plan on the left, scroll on the right and choose Let’s go. Local stories work offline."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "By the door",
+      "text": "Open Stories and use the arrows to find Milestones. Have a crafting table? Look for A light in the doorway.$(br2)Accept it, craft torches, then place one on the ground by your door. Look in Trail. What day was it?"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "minecraft:torch",
+      "text": "In vanilla, coal or charcoal above a stick makes 4 torches. In a pack, check $(l:pantry)your recipe$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Save your place",
+      "text": "Want more? Pick Add finale. Choosing an ending starts the act. Later skips a day. Pass sets invitations aside. Find them in Stories → Restore.$(br2)Already playing? In Tonight, Pause saves your place. Use Resume to return."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Reading Trail",
+      "text": "Trail shows shared firsts, finished acts and visible team quests. Team progress is separate from what you made yourself. Find $(l:coach)a route$(/l).$(br2)Next act returns to Tonight. Keep quiet saves our memories with fewer reminders."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Turn the page",
+      "text": "Choose a place together in $(l:dreams)Dream$(/l).$(br2)Try $(l:lab)a new machine$(/l) or set up $(l:line)two furnaces$(/l).$(br2)For a story by Dafeiyu, see $(l:ink)Her stories$(/l). Or go back to $(l:story)Three lights home$(/l)."
+    }
+  ]
+}

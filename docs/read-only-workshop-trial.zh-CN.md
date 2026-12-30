@@ -1,6 +1,8 @@
-# CraftAI 工位只读试装候选（历史 .267）
+# ourscraft 工位只读试装候选（历史 .267）
 
-**只在复制出来的单人试验档试装。不要装进正在玩的正式整合包，也不要同时留两份 CraftAI。** 本包只带一个 CraftAI 附属 JAR；不含 Minecraft、整合包、MineAI、其它模组、账号、模型密钥、运行权限、QA 主机或存档。下表的新工位入口只读；旧 CraftAI 功能未变，不代表整个模组的旧功能都只读。本包未发布或自动安装。当前默认源码目标与独立实机证据见 [.268 试装说明](read-only-workshop-neoforge-268.zh-CN.md)，两个版本不能混装。
+本页记录的旧包在游戏中仍显示为 CraftAI。
+
+**只在复制出来的单人试验档试装。不要装进正在玩的正式整合包，也不要同时留两份 ourscraft。** 本包只带一个 ourscraft 附属 JAR；不含 Minecraft、整合包、MineAI、其它模组、账号、模型密钥、运行权限、QA 主机或存档。下表的新工位入口只读；旧 ourscraft 功能未变，不代表整个模组的旧功能都只读。本包未发布或自动安装。当前默认源码目标与独立实机证据见 [.268 试装说明](read-only-workshop-neoforge-268.zh-CN.md)，两个版本不能混装。
 
 | 你想看什么 | 已经证实 | 读数不代表什么 |
 | --- | --- | --- |
@@ -14,8 +16,8 @@
 ## 1. 试装
 
 1. 退出当前测试客户端。另建隔离实例，用 **Minecraft 1.21.1、NeoForge 21.1.267、MineAI 0.1.4**，用新超平坦创造档或你自己复制的试验档。先查看版本；如果你的 ATM10 当前是 **21.1.268**，不能直接用本 JAR，加载器会按精确依赖拒绝。不替换正式实例的 NeoForge、整合包、模组。
-2. 在试验实例外备份原 CraftAI JAR 以及试验档。若实例已有 ID 为 `longlong_worksite_observer` 的 JAR，把旧包移到实例外备份目录。不要把旧版与本版一起留在 `mods`。把此包 `mod/` 下**唯一的** CraftAI JAR 放进这份试验实例的 `mods`。Windows 可在 PowerShell 用 `Get-FileHash -Algorithm SHA256 .\mod\worksite-observer-0.2.1-flint-trial-neoforge-1.21.1.jar` 对照本包 `SHA256SUMS` 的相同条目。
-3. 只安装你实际要试的可选模组以及该模组自己的官方依赖。无需一口气安装 Powah、Ars、AE2、Mekanism；它们不是本 JAR 的必装项。不要把通过测试的版本外推到其它版本/机台。启动后先确认同一实例里只有一个 CraftAI、伙伴仍由你控制，再开新档。真正验收才打开游戏；解压、编译和 SDK 注册不等于游戏已通过。
+2. 在试验实例外备份原 ourscraft JAR 以及试验档。若实例已有 ID 为 `longlong_worksite_observer` 的 JAR，把旧包移到实例外备份目录。不要把旧版与本版一起留在 `mods`。把此包 `mod/` 下**唯一的** ourscraft JAR 放进这份试验实例的 `mods`。Windows 可在 PowerShell 用 `Get-FileHash -Algorithm SHA256 .\mod\worksite-observer-0.2.1-flint-trial-neoforge-1.21.1.jar` 对照本包 `SHA256SUMS` 的相同条目。
+3. 只安装你实际要试的可选模组以及该模组自己的官方依赖。无需一口气安装 Powah、Ars、AE2、Mekanism；它们不是本 JAR 的必装项。不要把通过测试的版本外推到其它版本/机台。启动后先确认同一实例里只有一个 ourscraft、伙伴仍由你控制，再开新档。真正验收才打开游戏；解压、编译和 SDK 注册不等于游戏已通过。
 4. 默认不加授权。若要试某个工位，用原来的主人/伙伴 UUID、维度和一个合理小半径，在该**试验档**的 `serverconfig/worksite-observer.json` 配置准确坐标。备份并在既有文件上只增本次所需条目，不用示例覆盖个人配置。根目录的 `example-worksite-observer.json` 禁用且有占位符，**不是生效配置**；不是脚本，也不包含模拟伙伴、作弊或 QA 宿主许可。只在你确认是隔离单人档后，才由你实际批准并启用所需站点。撤权时删相应条目或恢复备份；`unknown` / `unavailable` 表示证据不足或不允许读，别盲重试。
 
 ### Lua 返回值得看什么
@@ -34,7 +36,7 @@ return workshop.mekanism_configurator.preflight_item(12, 64, -8, "left", "west",
 
 ## 2. 回滚
 
-1. 关掉试验实例的客户端，退出后把此包的 JAR 从它的 `mods` 移出。若之前有 CraftAI，只放回之前备份的那一个。不要删除用户存档或覆盖正式实例。
+1. 关掉试验实例的客户端，退出后把此包的 JAR 从它的 `mods` 移出。若之前有 ourscraft，只放回之前备份的那一个。不要删除用户存档或覆盖正式实例。
 2. 恢复试验档原 `serverconfig/worksite-observer.json`，或仅撤回本次添加的站点、布局与选面。若要回到试验前的世界状态，恢复先前备份到**另一个**测试世界，不覆盖原始世界。
 3. 重启隔离实例，确认没有重复的模块 ID，旧流程可用。这个候选没有添加存档迁移或写入入口；如果没有需要保存的试验进度，保留原存档即可，不必改正式档。
 

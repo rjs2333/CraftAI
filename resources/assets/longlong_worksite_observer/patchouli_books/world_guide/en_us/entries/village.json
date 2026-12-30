@@ -1,0 +1,28 @@
+{
+  "name": "A village letter",
+  "icon": "minecraft:bell",
+  "category": "longlong_worksite_observer:people",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Before you open",
+      "text": "First $(l:marker)mark seven blocks$(/l). At least one needs block light below 8. Stock 3 spare torches. Before work, find an awake, free adult villager within 5 blocks of the path and 2 blocks of its height. Aim at them and ask."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Whose request?",
+      "text": "Note the marked bed head, workplace or meeting spot. Answer the same villager within 2 minutes. Closing is not an answer. Acceptance costs nothing. For the job alone, use Shop → Start shift. For the story, Make a promise, then Leave · lights."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Let me place all 3",
+      "text": "Let the shop place all 3 lights. Only the story requires Send word while away. Within 9 blocks of center, choose Inspect the path. Keep both chests and the path until handoff. Changing the till or redrawing the path voids the job for good."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Hand it back",
+      "text": "Within 16 blocks of center, open Requests. Aim at the original villager and choose Hand it over. If absent, aim at the original mark and choose Leave the receipt. Recheck the lights and clearance. End chapter won’t return the job. Thanks aren’t payment."
+    }
+  ]
+}

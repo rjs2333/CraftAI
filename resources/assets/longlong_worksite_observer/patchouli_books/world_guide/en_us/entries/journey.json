@@ -1,0 +1,28 @@
+{
+  "name": "Travel agency",
+  "icon": "minecraft:compass",
+  "category": "longlong_worksite_observer:travel",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Plan a short trip",
+      "text": "Choose Mementos → Take a trip. Try high ground first. Start at a landmark. Check supplies, then set out. The inventory check leaves your food and lights alone. Climb at least 8 blocks on a wide staircase and stand still on top for a second."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Follow footprints",
+      "text": "Note the stop number and choose return. Use bearing, distance and elevation to find the last footprint. Detour around hazards. Stand within 3 blocks of the start and finish to write the journal. A trip can count without the hoped-for view."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Keep a favorite",
+      "text": "A new trip replaces the previous travel log. Pick a stop, add your own story and confirm saving a lasting note. Walk away and try a $(l:hunt)memory hunt$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A broken trail",
+      "text": "Stand still to mark a fork. At 24 stops the trip turns back. A gap over 32 blocks between outbound samples breaks the trail. Footprints give directions; they do not teleport or invent a missing stretch."
+    }
+  ]
+}

@@ -69,7 +69,7 @@ public final class OwnerLift {
         var lift=new Lift(owner,rider,maid,level,rider.position(),level.getGameTime()+HOLD_TICKS);
         if(!rider.startRiding(maid))return 0;
         ACTIVE.put(server,lift);
-        owner.sendSystemMessage(Component.literal("CraftAI fixture: MA is a passenger; release scheduled. No protection claim."));
+        owner.sendSystemMessage(Component.literal("ourscraft fixture: MA is a passenger; release scheduled. No protection claim."));
         return 1;
     }
 
@@ -114,8 +114,8 @@ public final class OwnerLift {
                 rider.resetFallDistance();
             });
         l.owner().sendSystemMessage(Component.literal(returnToPad?
-            "CraftAI fixture: released at the checked starting pad.":
-            "CraftAI fixture: detached; safe pad unavailable, no relocation performed."));
+            "ourscraft fixture: released at the checked starting pad.":
+            "ourscraft fixture: detached; safe pad unavailable, no relocation performed."));
         return returnToPad;
     }
 

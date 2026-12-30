@@ -66,8 +66,11 @@ def run_tests(temp, name, tests, classpath):
     out = temp / name
     compile_java(out, tests, classpath)
     for test in sorted(tests):
-        prefix = "longlong.worksite." if name == "sdk" else ""
-        run("java", "-Xmx256m", "-ea", "-cp", os.pathsep.join(map(str, [out, *classpath])), prefix + test.stem)
+        # Use the package javac emitted, including package-private client tests.
+        classes = list(out.rglob(test.stem + ".class"))
+        require(len(classes) == 1, f"expected one test class for {test}")
+        main = ".".join(classes[0].relative_to(out).with_suffix("").parts)
+        run("java", "-Xmx256m", "-ea", "-cp", os.pathsep.join(map(str, [out, *classpath])), main)
         if name == "sdk":
             print(f"PASS sdk suite {test.stem}", flush=True)
 
@@ -84,13 +87,25 @@ def package(temp, classes):
     entries = {p.relative_to(classes).as_posix(): p.read_bytes() for p in classes.rglob("*.class")}
     require(all(p.startswith("longlong/") for p in entries), "unexpected package")
     entries[META] = Path("resources", META).read_bytes()
-    lang_dir = Path("assets", mod["modId"], "lang")
+    # Keep the archive restricted to the mod's own player-facing resource trees.
+    for kind, folders in {
+        "assets": ("lang", "models/item", "textures/item", "textures/guide", "patchouli_books"),
+        "data": ("recipe", "advancement", "patchouli_books"),
+    }.items():
+        for name in folders:
+            directory = Path("resources", kind, mod["modId"], name)
+            for path in directory.rglob("*"):
+                if path.is_file() and path.suffix in {".json", ".png"} and not path.is_symlink():
+                    entries[path.relative_to("resources").as_posix()] = path.read_bytes()
     for locale in ("en_us", "zh_cn"):
-        asset = lang_dir / f"{locale}.json"
-        entries[asset.as_posix()] = Path("resources", asset).read_bytes()
+        require(f"assets/{mod['modId']}/lang/{locale}.json" in entries, f"missing {locale}")
+    for item in ("journal", "fish_marker", "workshop_order", "promise_letter"):
+        require(f"assets/{mod['modId']}/models/item/{item}.json" in entries, f"missing {item} model")
+    require(any(n.startswith(f"data/{mod['modId']}/patchouli_books/") and n.endswith("/book.json")
+                for n in entries), "missing guidebook")
     require(deps.get("neoforge") == "[21.1.268]", "unexpected NeoForge version")
-    require(mod["version"] == "0.3.0-preview.5", "unexpected release version")
-    require("touhou_little_maid" not in deps, "TLM must remain optional")
+    require(mod["version"] == "1.0.0-rc.1", "unexpected release version")
+    require(not ({"touhou_little_maid", "patchouli"} & deps.keys()), "TLM and Patchouli must remain optional")
     baseline = manifest("origin-entries.sha256")
     stable = {n: h for n, h in baseline.items() if n.startswith("longlong/worksite/Policy")}
     unchanged = sum(n in entries and sha(entries[n]) == h for n, h in stable.items())

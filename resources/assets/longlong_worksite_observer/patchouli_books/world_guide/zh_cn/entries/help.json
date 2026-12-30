@@ -1,0 +1,28 @@
+{
+  "name": "遇到困难了？",
+  "icon": "minecraft:lantern",
+  "category": "longlong_worksite_observer:appendix",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "先找入口",
+      "text": "按默认 J 或从背包点「手账」。在「控制 → 按键绑定」搜 ourscraft 改键。点问号不用带书；没装帕秋莉也能看随身速查。$(br2)$(l:stars)星灯$(/l)要开「学习记录」；$(l:lab)试机$(/l)还要查库存、查配方和工位观察。$(br2)$(l:contents)翻开目录$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "按钮没有亮",
+      "text": "先看是否自己的单人档、未对局域网开放、角色能建造。齿轮里看本档实际生效的功能。$(br2)目标要看得见、够得着、仍是原来的那个。换了物品或转身，取消后$(l:marker)重新选$(/l)，别连点确认。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "箱子不被接受",
+      "text": "先打开普通单箱，确认没上锁、上方可开。不要双箱、同箱兼两职。钱箱也可用独立木桶。两箱同维度，相距不超过 12 格。$(br2)原地换新也要重认。换货箱先$(l:settings)撤销托管许可$(/l)；只换钱箱，用「守店安排 → 更多 → 指定钱箱」。换前先交回委托。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "选你卡住的地方",
+      "text": "$(l:nocustomer)顾客没来，钱没进箱$(/l)$(br2)$(l:orders)补货只做了一半$(/l)$(br2)$(l:recovery)寄信、验路、复工$(/l)$(br2)$(l:workshop)机器没有产物$(/l)$(br2)$(l:connect)换档后连不上$(/l)$(br2)$(l:watch)停止分享$(/l)"
+    }
+  ]
+}

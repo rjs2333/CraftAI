@@ -1,0 +1,18 @@
+{
+  "name": "魔力罐里到底有多少",
+  "icon": "minecraft:amethyst_shard",
+  "category": "longlong_worksite_observer:industry",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "配方和储量",
+      "text": "以 Ars Nouveau 为例：配方说的是这次需要多少魔源，魔源罐显示的是这只罐里实际存了多少。不要把两处数字相加。$(br2)先看兼容设置。没装对应模组，普通熔炉的玩法照常。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "读不到就留空",
+      "text": "只有现场已授权、范围内且受支持的设备才可能给出读数。普通有限魔源罐的容量不能当整条产线的库存。问号或未知不是零。$(br2)先看 $(l:workshop)机器体检$(/l) 里的目标与时刻，别拿旧读数开工。"
+    }
+  ]
+}

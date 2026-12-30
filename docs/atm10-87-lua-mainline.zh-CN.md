@@ -1,6 +1,6 @@
 # ATM10 8.7 首星路线与 Lua 适配顺序
 
-范围：标准 ATM10 8.7、MC 1.21.1。原包运行器是 NeoForge 21.1.268，CraftAI 当前锁定构建是 21.1.267；本页不表示二者已兼容。“主线”指生存档做出**第一颗** ATM Star，不等于全任务清单。顺序是开发验收顺序，不要求玩家按相同步骤跑所有模组。
+范围：标准 ATM10 8.7、MC 1.21.1。原包运行器是 NeoForge 21.1.268。早期适配在 21.1.267 上验证；ourscraft 主线现已锁定 [21.1.268](read-only-workshop-neoforge-268.zh-CN.md)，各项实测仍以记录的环境为准。“主线”指生存档做出**第一颗** ATM Star，不等于全任务清单。顺序是开发验收顺序，不要求玩家按相同步骤跑所有模组。
 
 ## 由材料往回追
 
@@ -18,7 +18,7 @@
 
 ## 第一项：Mekanism 化学结晶
 
-MineAI 0.1.4 的 mekanism.machine.inspect 已能读机台状态；JEI 是客户端查询，FTB Quests 是任务进度。这里另加 MineAI Lua 的 workshop.mekanism.crystallizing(recipe_id)，只读当前逻辑服 RecipeManager 的指定 ID。它既不复写机台读取，也不承诺输出一定已在机器中。启用 CraftAI 的授权本地角色后：
+MineAI 0.1.4 的 mekanism.machine.inspect 已能读机台状态；JEI 是客户端查询，FTB Quests 是任务进度。这里另加 MineAI Lua 的 workshop.mekanism.crystallizing(recipe_id)，只读当前逻辑服 RecipeManager 的指定 ID。它既不复写机台读取，也不承诺输出一定已在机器中。启用 ourscraft 的授权本地角色后：
 
     local r = workshop.mekanism.crystallizing('mekanism:processing/lategame/antimatter_pellet/from_gas')
     if r.status ~= 'effective_exact' then return {status = r.status} end

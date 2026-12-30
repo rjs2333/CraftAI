@@ -1,0 +1,18 @@
+{
+  "name": "让一张技能卡去新世界",
+  "icon": "minecraft:name_tag",
+  "category": "longlong_worksite_observer:teach",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "只带一条规则",
+      "text": "对准已经通过的 B 或 C，选导出。看清机型、用途、端面和版本。保持指向，30 秒内确认，再复制卡码。$(br2)有反例的页先保留在本档。卡码能手写，不能拿来证明是谁教的。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "在新档从头考",
+      "text": "在新档放同型机，指向对应面，选择导入这张卡。导入不投料，不带旧世界的权限和成绩。$(br2)添煤要重新示范、再用两台异炉实考。接口卡只复核接口，不能算做出过成品。"
+    }
+  ]
+}

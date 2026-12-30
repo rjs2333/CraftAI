@@ -1,0 +1,18 @@
+{
+  "name": "Invite a regular",
+  "icon": "minecraft:oak_door",
+  "category": "longlong_worksite_observer:market",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Make room",
+      "text": "Make one hand sale at the stall. Ensure that buyer can still trade on that row and stock covers another sale plus reserve. Leave a solid floor or dirt path by the chest, two air blocks above and a clear lane one block wide."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Invite them back",
+      "text": "Aim at the spot where the visitor should stand. Invite and step aside. A trapped villager still needs a way out. When they arrive, right-click promptly and use the normal trade window. Visits and sales are separate records."
+    }
+  ]
+}

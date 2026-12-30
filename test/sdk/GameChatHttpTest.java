@@ -3,15 +3,22 @@ package longlong.worksite;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.SocketException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import longlong.gamechat.Conversation;
+import longlong.gamechat.HostSpeech;
+import longlong.gamechat.TogetherSpeech;
 import longlong.gamechat.WavCodec;
 import longlong.worksite.client.GameChatHttp;
 
@@ -92,7 +99,9 @@ public final class GameChatHttpTest {
             assert current.reply().equals("正在执行") && current.progress().equals(java.util.List.of("craftai_delivery"));
             assert client.stop("stop-message", sent.id()).join().reply().equals("已停止");
             assert client.transcribe(wav).join().text().equals("测试中文");
-            assert client.speech("已停止").join().bank().get("yi").offsetSeconds() == .5;
+            var plan = client.speech("已停止").join();
+            assert plan.bank().get("yi").offsetSeconds() == .5;
+            cancelBankDownload(plan);
             assert Arrays.equals(client.speechBank().join(), bankFixture);
             try {
                 client.poll("does-not-exist").join();
@@ -120,6 +129,29 @@ public final class GameChatHttpTest {
         var absent = new GameChatHttp(URI.create("http://127.0.0.1:" + server.getAddress().getPort() + PREFIX));
         absent.route().join().dispatch(DESKTOP::incrementAndGet, NATIVE::incrementAndGet);
         assert DESKTOP.get() == 2 && NATIVE.get() == 3;
+    }
+
+    // Keep the response pending: a cancelled callback alone would still leave
+    // the World server waiting for the download / decoder to finish.
+    private static void cancelBankDownload(HostSpeech.Plan plan) throws IOException {
+        try (var listener = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            listener.setSoTimeout(4000);
+            var http = new GameChatHttp(URI.create("http://127.0.0.1:" + listener.getLocalPort() + PREFIX));
+            var speech = new TogetherSpeech();
+            var prepared = speech.prepare(CompletableFuture.completedFuture(plan), http::speechBank, Runnable::run, () -> true);
+            try (var socket = listener.accept()) {
+                socket.setSoTimeout(4000);
+                var input = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
+                String request = input.readLine();
+                assert request.startsWith("GET " + PREFIX + "speech/bank.wav ");
+                while (!input.readLine().isEmpty()) { /* header */ }
+                speech.cancel();
+                try {
+                    assert input.read() == -1 : "the server must see the caller disconnect";
+                } catch (SocketException reset) { /* connection reset is also a disconnect */ }
+                assert prepared.isCompletedExceptionally();
+            }
+        }
     }
 
     private static String body(HttpExchange e) throws IOException {

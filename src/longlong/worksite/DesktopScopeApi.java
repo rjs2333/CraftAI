@@ -43,6 +43,31 @@ public final class DesktopScopeApi {
 
     private static final class DeliveryConsent { boolean enabled; int latestSubmit; }
 
+    // The notebook follows the save; a live game session belongs to just this pairing.
+    private static final Map<MinecraftServer, UUID> STUDIOS = new IdentityHashMap<>();
+
+    static boolean studio(ServerPlayer player) {
+        var server = player.serverLevel().getServer();
+        var scope = ACTIVE.get(server);
+        return scope != null && scope.generation.equals(STUDIOS.get(server))
+                && togetherScope(server, player.getUUID()) != null;
+    }
+
+    static boolean setStudio(ServerPlayer player, boolean active) {
+        var server = player.serverLevel().getServer();
+        if (togetherScope(server, player.getUUID()) == null) return false;
+        if (active) STUDIOS.put(server, ACTIVE.get(server).generation);
+        else STUDIOS.remove(server);
+        return true;
+    }
+
+    static ServerPlayer studioOwner(ServerCall call) {
+        var scope = scopeFor(call);
+        if (scope == null) return null;
+        var server = call.her().serverLevel().getServer();
+        return scope.generation.equals(STUDIOS.get(server)) ? server.getPlayerList().getPlayer(scope.owner) : null;
+    }
+
     private static final class Follow {
         private UUID epoch;
         private Active moving;
@@ -83,6 +108,8 @@ public final class DesktopScopeApi {
         if (!WorkshopConfig.enabled(Feature.COOPERATION) || !matches(owner, companion)) return false;
         var server = owner.serverLevel().getServer();
         var preferences = DesktopConnectionPreferences.get(server);
+        if (preferences.selection() == null || !preferences.selection().companion().equals(companion.getUUID()))
+            BaseReport.disconnect(owner);
         preferences.select(owner.getUUID(), companion.getUUID(), owner.serverLevel().dimension().location().toString());
         deactivate(server);
         activate(server, preferences.selection());
@@ -110,6 +137,7 @@ public final class DesktopScopeApi {
     }
 
     private static void deactivate(MinecraftServer server) {
+        STUDIOS.remove(server);
         var scope = ACTIVE.remove(server);
         if (scope != null) { scope.follow.invalidate(false); scope.delivery.enabled = false; }
         OrdinaryDeliveryApi.retire(server);
@@ -130,6 +158,7 @@ public final class DesktopScopeApi {
         var server = owner.serverLevel().getServer();
         if (!server.isSameThread()) return;
         DesktopConnectionPreferences.get(server).disconnect(owner.getUUID());
+        BaseReport.disconnect(owner);
         suspend(owner);
     }
 
@@ -197,6 +226,26 @@ public final class DesktopScopeApi {
         var owner = server.getPlayerList().getPlayer(scope.owner);
         return server.getPlayerList().getPlayer(scope.companion) instanceof NumenPlayer companion
                 && matches(owner, companion) && scope.dimension.equals(companion.serverLevel().dimension().location().toString());
+    }
+
+    /** Only the game end of the link. Do not restore, expose session identifiers or probe World. */
+    record LocalLink(boolean follow, boolean delivery, boolean moving) {}
+
+    static LocalLink journalLink(MinecraftServer server, DesktopConnectionPreferences.Selection selected) {
+        if (!server.isSameThread() || !WorkshopConfig.enabled(Feature.COOPERATION)) return null;
+        var scope = ACTIVE.get(server);
+        if (scope == null || !selected.matches(scope.owner, scope.companion, scope.dimension)
+                || !live(server, scope)) return null;
+        var moving = scope.follow.moving;
+        return new LocalLink(scope.follow.epoch != null, scope.delivery.enabled,
+                moving != null && !moving.record.getState().isTerminal());
+    }
+
+    /** Session identity for local sharing controls. Never a credential or an operation grant. */
+    public static String togetherScope(MinecraftServer server, UUID owner) {
+        if (!server.isSameThread() || !WorkshopConfig.enabled(Feature.COOPERATION)) return null;
+        var scope = ACTIVE.get(server);
+        return scope != null && scope.owner().equals(owner) && live(server, scope) ? scope.tuple() : null;
     }
 
     @SubscribeEvent
@@ -273,6 +322,91 @@ public final class DesktopScopeApi {
     public record Bound(@Doc("World generation") String world,
                         @Doc("Owner UUID") String owner, @Doc("Bound dimension") String dimension) {}
 
+    public record Activity(@Doc("World generation") String world,
+                           @Doc("Owner UUID") String owner,
+                           @Doc("Bound dimension") String dimension,
+                           @Doc("One activity, e.g. tonight, story, crew, album, machine, coach, recipe:minecraft:torch or plan:12:minecraft:torch") String topic) {}
+
+    @Fn("Read one local activity or the first sale receipt, never journal text, solutions or authority to act.")
+    @Example("return workshop.desktop.activity('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld','wish')")
+    public static String activity(ServerCall call, Activity query) {
+        var active = scopeFor(call);
+        if (active == null || query == null || query.topic() == null
+                || !active.matches(query.world(), query.owner(), query.dimension())) return "";
+        var player = call.her().serverLevel().getServer().getPlayerList().getPlayer(active.owner());
+        String progress = switch (query.topic()) {
+            case "tonight" -> Playbook.tonight(player);
+            case "opening" -> ShopBook.openingReceipt(player);
+            case "visit" -> ShopVisits.summary(player);
+            case "wish" -> Wishes.summary(player);
+            case "relay" -> BuildRelay.summary(player);
+            case "skill" -> SkillNotebook.summary(player);
+            case "journey" -> Journey.summary(player);
+            case "factory" -> FactoryChallenge.summary(player);
+            case "album" -> Album.summary(player);
+            case "story" -> Story.summary(player);
+            case "crew" -> Crew.summary(player);
+            case "commission" -> Commission.summary(player);
+            default -> DeskAdvice.read(player, query.topic());
+        };
+        if (progress.isEmpty()) return "";
+        return "CWACT1|" + active.tuple() + "|" + query.topic() + "|" + progress;
+    }
+
+    public record Station(@Doc("World generation") String world,
+                          @Doc("Paired owner UUID") String owner,
+                          @Doc("Paired dimension ID") String dimension,
+                          @Doc("Trusted source: local or qq") String source) {}
+
+    public record Idea(@Doc("World generation") String world, @Doc("Owner UUID") String owner,
+                       @Doc("Dimension ID") String dimension, @Doc("One-use receipt ticket") String ticket) {}
+
+    @Fn("Claim one in-game suggestion explicitly budgeted for this visit. Never enables the service or permits action.")
+    @Example("return workshop.desktop.idea('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld','00000000-0000-0000-0000-000000000003')")
+    public static String idea(ServerCall call, Idea q) {
+        var scope = scopeFor(call);
+        if (scope == null || q == null || !scope.matches(q.world, q.owner, q.dimension)) return "";
+        var owner = call.her().serverLevel().getServer().getPlayerList().getPlayer(scope.owner);
+        String note = BaseIdeas.claim(owner, q.ticket);
+        return note.isEmpty() ? "" : "CWDI1|" + scope.tuple() + "|" + note;
+    }
+
+    public record StationStop(@Doc("World generation") String world,
+                              @Doc("Paired owner UUID") String owner,
+                              @Doc("Paired dimension ID") String dimension,
+                              @Doc("Trusted source: local or qq") String source,
+                              @Doc("Current shift revision, obtained by reading the station") String revision) {}
+
+    @Fn("Read the owner's local base progress, without private notes or locations.")
+    @Example("return workshop.desktop.base('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld','local')")
+    public static String base(ServerCall call, Station q) {
+        var scope = scopeFor(call);
+        if (scope == null || q == null || !scope.matches(q.world, q.owner, q.dimension)) return "";
+        var owner = call.her().serverLevel().getServer().getPlayerList().getPlayer(scope.owner);
+        if (!ShopCounter.authorized(owner)) return "";
+        return "CWBA1|" + scope.tuple() + "|" + BaseReport.read(owner, q.source);
+    }
+
+    @Fn("Pause only the shift in the owner's latest read. Never starts or expands a grant.")
+    @Example("return workshop.desktop.base_stop('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld','local','00000000-0000-0000-0000-000000000003')")
+    public static String base_stop(ServerCall call, StationStop q) {
+        var scope = scopeFor(call);
+        if (scope == null || q == null || !scope.matches(q.world, q.owner, q.dimension)) return "";
+        var owner = call.her().serverLevel().getServer().getPlayerList().getPlayer(scope.owner);
+        return "CWBP1|" + scope.tuple() + "|" + BaseReport.pause(owner, q.source, q.revision);
+    }
+
+    @Fn("Read the local owner's open stall: current villager offer, registered stock and actual sales. Never trades.")
+    @Example("return workshop.desktop.shop('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld')")
+    public static String shop(ServerCall call, Bound query) {
+        var active = scopeFor(call);
+        if (active == null || query == null || !active.matches(query.world(), query.owner(), query.dimension())) return "";
+        var player = call.her().serverLevel().getServer().getPlayerList().getPlayer(active.owner());
+        if (!ShopCounter.authorized(player)) return "";
+        var book = ShopBook.active(player);
+        return book == null ? "CWSH1|" + active.tuple() + "|closed" : book.snapshot(player).wire(active.tuple());
+    }
+
     @Fn("Report the follow epoch only when the current game owner separately allowed following.")
     @Example("return workshop.desktop.follow_allowed('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld')")
     public static String follow_allowed(ServerCall call, Bound query) {
@@ -320,7 +454,7 @@ public final class DesktopScopeApi {
                        @Doc("Owner UUID") String owner, @Doc("Bound dimension") String dimension,
                        @Doc("Follow epoch to stop and retire") String epoch) {}
 
-    @Fn("Cancel only the current CraftAI follow segment and reject any later segment from its old epoch.")
+    @Fn("Cancel only the current ourscraft follow segment and reject any later segment from its old epoch.")
     @Example("return workshop.desktop.stop('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','minecraft:overworld','00000000-0000-0000-0000-000000000003')")
     public static String stop(ServerCall call, Halt query) {
         var scope = scopeFor(call);

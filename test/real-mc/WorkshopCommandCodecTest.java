@@ -43,6 +43,9 @@ public final class WorkshopCommandCodecTest {
             assert args(failedCommand)[0].equals(itemId.toString());
             check(failedCommand, key);
         }
+        check(WorkshopCommands.message("shop.ledger", itemId.toString(), 2L, 3L), "shop.ledger");
+        check(WorkshopCommands.message("shop.regular", 4, itemId.toString(), 1, 2), "shop.regular");
+        check(WorkshopCommands.message("shop.short", 6, 3, 1), "shop.short");
         check(WorkshopCommands.message("help", Component.translatable("craftai.profile.research")), "help");
         check(WorkshopCommands.message("connected", Component.literal("Companion")), "connected");
         check(WorkshopCommands.message("ingredients", "minecraft:iron_ingot"), "ingredients");

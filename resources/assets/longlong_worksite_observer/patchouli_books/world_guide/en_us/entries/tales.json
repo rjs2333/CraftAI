@@ -1,0 +1,18 @@
+{
+  "name": "Crew stories",
+  "icon": "minecraft:writable_book",
+  "category": "longlong_worksite_observer:people",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Compare accounts",
+      "text": "Choose one of the last eight jobs in crew stories. Compare materials checked, goods received, payment and final handoff. Unknown steps stay unknown. Canceled and expired jobs do not turn into successes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A familiar face",
+      "text": "A nickname helps tell similar villagers apart. The original individual still matters. Look up your last job number when you meet. Old jobs do not renew. A round lasts up to 3,600 ticks. Expiry or cancellation keeps prior trades and drops."
+    }
+  ]
+}

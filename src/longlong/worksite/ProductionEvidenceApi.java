@@ -20,8 +20,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforgespi.language.IModInfo;
 
 /** Current stock and native machine facts, not a transfer, source attribution, or reservation. */
 public final class ProductionEvidenceApi {
@@ -73,7 +71,7 @@ public final class ProductionEvidenceApi {
     @Fn("Read a delivery count and one authorized native Mekanism enrichment chamber on the same game tick.")
     @Example("return workshop.production.observe(12,64,-8,13,64,-8,'mekanism:dust_iron')")
     @Note("Counts current local container stock, not historical ledger rows. Explicit zero is different from unknown.")
-    @Note("Machine support starts with the standard Mekanism 10.7.19 enrichment chamber. Progress is not reserved output; a warning is not proof that a pipe or delivery box is blocked.")
+    @Note("Supports standard Mekanism 10.7.14 and 10.7.19 enrichment chambers. Progress is not reserved output; a warning is not proof that a pipe or delivery box is blocked.")
     @Note("Read-only. A difference between snapshots cannot say who put an item in the delivery container.")
     public static ProductionReading observe(ServerCall call, ProductionTarget target) {
         if (target == null || !Policy.registryId(target.item())) return withheld("invalid_item", "");
@@ -176,11 +174,20 @@ public final class ProductionEvidenceApi {
         if (!Observer.visibleStation(body, settings, at, ENRICHER)) {
             return new NativeTarget(UNAVAILABLE, null);
         }
-        var mod = ModList.get().getModContainerById("mekanism");
-        if (mod.isEmpty()) return new NativeTarget("mod_unavailable", null);
+        return nativeChamber(body, at);
+    }
+
+    /** Check an already selected instance, without issuing a production target or a policy grant. */
+    static boolean canSeeAndAccess(NumenPlayer body, BlockEntity selected, int radius) {
+        var pos = selected.getBlockPos();
+        var at = new Policy.Cell(pos.getX(), pos.getY(), pos.getZ());
+        return Observer.stationInSight(body, at, ENRICHER, radius) && nativeChamber(body, at).tile() == selected;
+    }
+
+    private static NativeTarget nativeChamber(NumenPlayer body, Policy.Cell at) {
+        var version = MekanismVersion.current();
+        if (!version.supported()) return new NativeTarget(version.error, null);
         try {
-            var version = IModInfo.class.getMethod("getVersion").invoke(mod.get().getModInfo());
-            if (version == null || !"10.7.19".equals(version.toString())) return new NativeTarget("version_unsupported", null);
             var level = body.serverLevel();
             var pos = new BlockPos(at.x(), at.y(), at.z());
             var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "longlong_worksite_observer:item/fish_marker"
+  }
+}

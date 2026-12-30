@@ -1,0 +1,18 @@
+{
+  "name": "看来源：A 页与 B 号",
+  "icon": "minecraft:book",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "挑一次真经历",
+      "text": "翻相册选「挑经历」。要找验路，选「三盏灯，路通了」，不是制作或单支点灯。点「看来源」和「重新核对」，返回后再命名收录。$(br2)同一来源只收一次，去「已收录」找旧页。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "按编号回去找",
+      "text": "A 是相册页号，B 是基地流水号。S1 是首单；J1 是最近一次完成的往返。缺少原日期就看收录日期，不要当成当天。$(br2)删除一页会删掉它的照片和题名，原账本和实物还在。"
+    }
+  ]
+}

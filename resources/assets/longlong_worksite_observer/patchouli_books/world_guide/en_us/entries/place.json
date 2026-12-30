@@ -1,0 +1,18 @@
+{
+  "name": "Name a place",
+  "icon": "minecraft:spyglass",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Stand on the spot",
+      "text": "Stand on the block you want to remember. Name this place in the album. Water works too. Land first if flying; leave spectator mode and wait for the spot to load. Return to the same block to read its name."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Photo or drawing",
+      "text": "Preview a photo for a new place. Signs may appear, so check before saving. Choose a drawing instead or cancel. Only a live photo shows that moment. Old receipts use illustrations. You cannot take a past photo later."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "Machine checkup",
+  "icon": "minecraft:furnace",
+  "category": "longlong_worksite_observer:notes",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Aim at this furnace",
+      "text": "In Basics, check that Inventory, Recipes and Machines are on. Aim at an accessible furnace face. Pick Workshop → Check now. Read face, time and slots in the details. Checking again samples the machine you point at now."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Read the slots",
+      "text": "If input is empty, try a cobblestone. Clear an incompatible output. Add coal if burn time is zero and no usable fuel remains. Close and check the same furnace again. Empty fuel with a live flame need not mean a fault."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:coal",
+      "text": "Want to learn a new machine together? Try Starlight → $(l:lab)Workshop$(/l). To teach the fuel side, set up three cold furnaces and turn the page."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Next steps",
+      "text": "$(l:coach)Progress coach$(/l)$(br2)$(l:lesson)Teach a furnace$(/l)$(br2)$(l:factory)Stone sprint$(/l)$(br2)$(l:me)Ask ME first$(/l)$(br2)$(l:magic)Modded stations$(/l)$(br2)$(l:line)Link two furnaces$(/l)"
+    }
+  ]
+}

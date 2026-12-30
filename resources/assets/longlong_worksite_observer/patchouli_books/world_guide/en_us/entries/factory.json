@@ -1,0 +1,31 @@
+{
+  "name": "Factory sprint",
+  "icon": "minecraft:furnace",
+  "category": "longlong_worksite_observer:industry",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Start before coal",
+      "text": "Use a cold furnace. Put exactly 3 cobblestone in the top, nothing in fuel or output. Disconnect hoppers. Close, aim and start the stone sprint. Add 1 coal only after it starts. The 45 seconds begin at the start. Do not take output."
+    },
+    {
+      "type": "patchouli:image",
+      "border": false,
+      "images": [
+        "longlong_worksite_observer:textures/guide/kiln.png"
+      ],
+      "text": "3 cobblestone. Add 1 coal after the start."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wait for three",
+      "text": "Wait for the third new stone to be confirmed. The standard recipe takes 200 ticks each. A score of 2/3 is not enough. For a $(l:story)reply$(/l), enable Recipes. While away, open Light the way and choose Kiln route before Stone sprint."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Other challenges",
+      "text": "Stock: start with 6 cobblestone in a single chest. Remove half, wait, refill. Jam: leave glass in a furnace. Start, add cobblestone, wait for the jam, remove glass and await stone. Check access for compatible enrichment challenges."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "Share a view",
+  "icon": "minecraft:spyglass",
+  "category": "longlong_worksite_observer:worlds",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Nine samples",
+      "text": "Once paired, open F8 and choose viewing and voice. Try block samples first: left, center or right. Check the nine hits. A question mark means unclear. Opening the page alone does not start sharing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One view only",
+      "text": "For a real image, preview the region. Signs or names may be visible. Confirmed images are saved with chat and sent to the configured model. Cancel if private. Choose one view and confirm, or set limits first for continuous sharing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Watch the HUD",
+      "text": "The preview is the first shared view. The region follows your camera. Unchanged views may be skipped. Check area, remaining allowance and time on the HUD. A picture cannot grant permission to act."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Stop now",
+      "text": "End stops this viewing and hands-free session. Losing focus, opening a menu or leaving the world stops sharing too. Restart explicitly if desired. Sent messages stay sent. Manage workshop tasks and shop work separately."
+    }
+  ]
+}

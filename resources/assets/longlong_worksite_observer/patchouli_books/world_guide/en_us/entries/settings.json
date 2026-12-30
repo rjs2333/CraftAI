@@ -1,0 +1,28 @@
+{
+  "name": "Settings and access",
+  "icon": "minecraft:comparator",
+  "category": "longlong_worksite_observer:life",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "At the gear",
+      "text": "At the gear, open Basics. Edit defaults or choose This world for local changes. A preset affects only features set to follow it. Individual switches take priority. Save and check In effect on the right, or cancel."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Decide at the site",
+      "text": "New stock chest, item or price? Return jobs and settle first. Shop → Revoke managed work clears marks, orders, plot and remote access. Old promise still active? Let it go before a new one. The stall stays open. To stop both, use Permissions → Shop → Close both first."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Old arrangements",
+      "text": "Reselecting the same marked till keeps work and the job intact. A new till, even in place, or redrawing stops work and voids the job. Cash stays put. Marking a bench stops work too.$(br2)Stop work now cancels a pending departure but keeps marks and orders."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Choose what helps",
+      "text": "$(l:lookout)Alerts and quiet$(/l)$(br2)$(l:connect)Pairing$(/l)$(br2)$(l:watch)Share a view$(/l)$(br2)$(l:voice)Voice and End$(/l)$(br2)$(l:help)Missing a feature?$(/l)"
+    }
+  ]
+}

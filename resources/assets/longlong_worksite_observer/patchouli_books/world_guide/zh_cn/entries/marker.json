@@ -1,0 +1,41 @@
+{
+  "name": "鱼尾标记笔：指给我看",
+  "icon": "longlong_worksite_observer:fish_marker",
+  "category": "longlong_worksite_observer:life",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "先选用途",
+      "text": "主手拿鱼尾标记笔，右击选用途。回到世界，看见标记提示后，把准星放在目标上。默认右击选中，左击取消，打开菜单也会取消。$(br2)没有笔？先对准目标，再从手账选操作。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "看清再确认",
+      "text": "选中不等于授权。看清用途、对象、范围和代价再确认。货箱样品从背包选，不用把笔换掉。$(br2)指村民或同伴时走近些，让准星落在本人身上。指机器时分清炉门和侧面。"
+    },
+    {
+      "type": "patchouli:image",
+      "border": false,
+      "images": [
+        "longlong_worksite_observer:textures/guide/path.png"
+      ],
+      "text": "灯路示意：白点标第 1、4、7 格。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "指哪一格",
+      "text": "灯路指$(thing)起点$()地面，面朝路的方向；扩建指三格的$(thing)中间$()地面，横向展开。门廊蓝图指门槛正中。$(br2)钱箱和货箱分开。地点命名则在要记住的格子上站稳。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "longlong_worksite_observer:journal",
+      "text": "对空右击回首页。指箱子或村民右击，看现场选项。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "longlong_worksite_observer:fish_marker",
+      "text": "海带、海草任选一种。右击开始或切换标记。"
+    }
+  ]
+}

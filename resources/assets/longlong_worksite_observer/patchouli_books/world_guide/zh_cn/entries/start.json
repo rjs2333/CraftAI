@@ -1,0 +1,77 @@
+{
+  "name": "没有客人的第一晚",
+  "icon": "minecraft:lantern",
+  "category": "longlong_worksite_observer:intro",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "初次见面",
+      "text": "在未开放局域网的单人档，按默认 $(thing)J$() 或从背包打开手账。点齿轮，在「基础 → 仅本档」选陪玩版并保存。$(br2)看右栏「本档生效」：守店要开查库存、学习记录、工位观察、协作交货。开关不等于许可。「陪伴」可调关心频率。回手账选「点灯之约」。"
+    },
+    {
+      "type": "patchouli:image",
+      "border": false,
+      "images": [
+        "longlong_worksite_observer:textures/guide/cover.png"
+      ],
+      "text": "大肥鱼：我留一盏灯等你。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:stick",
+      "text": "路边分开放一个普通单箱和一个木桶。单箱放 3 支普通火把，木桶留空。背包里带 1 根没改名的普通木棍作样品。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "先认两只箱",
+      "text": "对准单箱，点「登记货箱」，从背包选木棍。例：每颗绿宝石最多给 32 根，留 3 根。只点灯时箱里不用放木棍。$(br2)对准木桶点「指定钱箱」。两箱同维度，相距不超过 12 格。"
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "七格灯路",
+      "enable_visualize": false,
+      "multiblock": {
+        "pattern": [
+          [
+            "T  T  T"
+          ],
+          [
+            "SSS0SSS"
+          ]
+        ],
+        "mapping": {
+          "0": "minecraft:stone",
+          "S": "minecraft:stone",
+          "T": "minecraft:torch"
+        }
+      },
+      "text": "灯在第 1、4、7 格。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "先划路，别插灯",
+      "text": "石头铺平七格，全路在货箱 12 格内，上方空两格。面朝路的尽头，对准第一格地面选「规划七格灯路」。白点应在 1、4、7，核对后确认。$(br2)图示是完工后的样子，先别自己插灯。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "等我先点一盏",
+      "text": "有村民邀约，先接下或谢绝。回货箱旁点「约好守店」，回执选「离店点灯」，别选「立即开工」。每班预填 1 单，可改 1–16 单。核对用料和限额再确认。$(br2)同维度走到货箱 12 格外，等店里新点一盏。在外面打开「点灯之约」点「寄回信」。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "一起走回家",
+      "text": "三灯齐，回路中点 9 格内「一起验路」。七格都要能走，方块光至少 8。留在原地，点回执的「灯下合账」，或点右下「手账」→「点灯之约」→「灯下合账」。$(br2)想留念，点合账回执的$(l:souvenir)「灯路纪念票」$(/l)。故事结束不关店，收工点「立即停业」。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "longlong_worksite_observer:world_guide",
+      "text": "书、普通火把和红色染料，摆法不限。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "下次从哪里翻",
+      "text": "从问号进来，按 Esc 回原页。在「控制 → 按键绑定」里搜 ourscraft 改键。$(br2)想指目标，读$(l:marker)鱼尾标记笔$(/l)。没顾客，读$(l:nocustomer)改道备货或窑炉$(/l)。$(br2)想接着玩，按 J，点顶栏「$(l:stars)星灯$(/l)」。$(br)$(l:contents)翻开目录$(/l)"
+    }
+  ]
+}

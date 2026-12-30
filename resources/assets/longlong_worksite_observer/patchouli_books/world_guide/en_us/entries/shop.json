@@ -1,0 +1,41 @@
+{
+  "name": "A paper shop",
+  "icon": "minecraft:paper",
+  "category": "longlong_worksite_observer:market",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Find a buyer",
+      "text": "Check an adult cartographer’s current paper trade, then close the window. Here is an example: give at most 24 sheets per emerald, keep 3 and allow 2 sales per shift. Your buyer may ask for more."
+    },
+    {
+      "type": "patchouli:image",
+      "border": false,
+      "images": [
+        "longlong_worksite_observer:textures/guide/counter.png"
+      ],
+      "text": "Example: 27 in stock, 1 sample in your bag."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Keep three",
+      "text": "Put 27 paper in a single chest. Carry one extra sheet. Choose Set stock chest, pick plain paper from your bag, set 24 per emerald and reserve 3. Use Set cash box on a separate chest within 12 blocks. The sample stays in your bag."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Try one shift",
+      "text": "At the counter choose Shop → Start shift. Set a cap of 2 and check both chests and costs. One sale adds an emerald and leaves 3 sheets. This stock covers just one sale. An offer of 25 fails. $(l:nocustomer)No buyer?$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trade by hand",
+      "text": "Register a stall chest, item and reserve. Take the goods and trade on that villager’s agreed row. Close, check the stall book and $(l:visit)invite them back$(/l). Shared chest? Edits to the same item’s reserve apply at once. The higher reserve still wins."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When to stop",
+      "text": "Shifts last 24,000 ticks. Stopping, moving or rejoining won’t reset sales. Stop work now cancels a pending departure but leaves the stall open. Closing the stall also stops work and cancels departures, as does changing items if it lowers a shared reserve."
+    }
+  ]
+}
