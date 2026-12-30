@@ -22,23 +22,62 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
-/** Local owner tools; no model, transport, files, recipes learned or changed, or other inventory read. */
+/** Commands for the local singleplayer owner. Only an explicit shop registration grants counter access. */
 @EventBusSubscriber(modid = WorkshopConfig.MOD_ID)
 public final class WorkshopCommands {
     private static final String TEXT = "craftai.command.";
+    static java.util.function.Consumer<Playbook> showPlaybook;
+    static java.util.function.Consumer<CampPage> showCamp;
     private WorkshopCommands() {}
 
+    // Vanilla sends the first command tree before adding the player to playersByUUID.
+    // Publish our branches after registration rather than weakening the live-owner check.
     @SubscribeEvent
-    public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("craftai").requires(WorkshopCommands::localOwner)
+    public static void loggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        syncCommands(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+        syncCommands(event.getEntity());
+    }
+
+    private static void syncCommands(Player player) {
+        if (player instanceof ServerPlayer owner && localOwner(owner.createCommandSourceStack()))
+            owner.serverLevel().getServer().getCommands().sendCommands(owner);
+    }
+
+    // The journal uses the same argument bounds and handlers, on its own private tree. It cannot
+    // reach vanilla commands, third-party extensions, or a server's command dispatch pipeline.
+    static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> actions() {
+        return Commands.literal("craftai").requires(WorkshopCommands::localOwner)
                 .executes(c -> help(c.getSource()))
+                .then(Commands.literal("play").executes(c -> play(c.getSource())))
+                .then(Commands.literal("desk").executes(c -> desk(c.getSource())))
                 .then(Commands.literal("connect").executes(c -> connect(c.getSource())))
                 .then(Commands.literal("allow-follow").executes(c -> followPermission(c.getSource(), true)))
                 .then(Commands.literal("disallow-follow").executes(c -> followPermission(c.getSource(), false)))
                 .then(Commands.literal("allow-delivery").executes(c -> deliveryPermission(c.getSource(), true)))
                 .then(Commands.literal("disallow-delivery").executes(c -> deliveryPermission(c.getSource(), false)))
                 .then(Commands.literal("disconnect").executes(c -> disconnect(c.getSource())))
+                .then(Wishes.command())
+                .then(BuildRelay.command())
+                .then(SkillNotebook.command())
+                .then(Journey.command())
+                .then(FactoryChallenge.command())
+                .then(ShopCommands.command())
+                .then(BaseCommands.command())
+                .then(Pantry.command())
+                .then(PackCoach.command())
+                .then(Checkup.command())
+                .then(Crew.command())
+                .then(Commission.command())
+                .then(Album.command())
+                .then(Story.command())
+                .then(Souvenir.command())
+                .then(Lookout.command())
                 .then(Commands.literal("recipe").then(Commands.argument("id", ResourceLocationArgument.id())
                         .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
                                 c.getSource().getRecipeNames(), b))
@@ -47,7 +86,34 @@ public final class WorkshopCommands {
                         .suggests((c, b) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), b))
                         .then(Commands.argument("target", IntegerArgumentType.integer(1, 36_000_000))
                                 .executes(c -> bag(c.getSource(), ResourceLocationArgument.getId(c, "item"),
-                                        IntegerArgumentType.getInteger(c, "target")))))));
+                                        IntegerArgumentType.getInteger(c, "target"))))));
+    }
+
+    @SubscribeEvent
+    public static void register(RegisterCommandsEvent event) {
+        var root = event.getDispatcher().register(actions());
+        event.getDispatcher().register(Commands.literal("ourscraft").requires(WorkshopCommands::localOwner)
+                .executes(c -> {
+                    var p = c.getSource().getPlayer();
+                    var b = ShopCounter.authorized(p) ? BaseBook.find(p) : null;
+                    return b != null && b.grant != null ? desk(c.getSource()) : play(c.getSource());
+                }).redirect(root));
+    }
+
+    private static int desk(CommandSourceStack source) {
+        if (!localOwner(source)) return 0;
+        if (showCamp == null) return help(source);
+        var page = CampPage.read(source.getPlayer());
+        JournalReply.present(source.getPlayer(), () -> showCamp.accept(page));
+        return 1;
+    }
+
+    private static int play(CommandSourceStack source) {
+        if (!localOwner(source)) return 0;
+        if (showPlaybook == null) return help(source);
+        var book = Playbook.read(source.getPlayer());
+        JournalReply.present(source.getPlayer(), () -> showPlaybook.accept(book));
+        return 1;
     }
 
     static boolean localOwner(CommandSourceStack source) {

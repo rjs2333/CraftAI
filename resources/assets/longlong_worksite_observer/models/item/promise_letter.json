@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "longlong_worksite_observer:item/promise_letter"
+  }
+}

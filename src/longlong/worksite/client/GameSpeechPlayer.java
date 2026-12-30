@@ -21,10 +21,10 @@ import org.slf4j.LoggerFactory;
  * World decodes that original bank to PCM WAV; this adapter plays its slices from the game
  * process. There is no local text-to-speech model, bank copy, or independent service. */
 final class GameSpeechPlayer {
-    private static final Logger LOG = LoggerFactory.getLogger("CraftAI/GameChat");
+    private static final Logger LOG = LoggerFactory.getLogger("ourscraft/GameChat");
     record Playback(int units, long frames, long pcmBytes, String device, boolean audible) {}
     private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "CraftAI game speech");
+        Thread thread = new Thread(task, "ourscraft game speech");
         thread.setDaemon(true);
         return thread;
     });
@@ -37,7 +37,7 @@ final class GameSpeechPlayer {
         return CompletableFuture.supplyAsync(() -> {
             try { return playOnWorker(id, ticket, plan, wav, volume); }
             catch (CancellationException stopped) {
-                LOG.info("CraftAI game speech playback stopped id={}", id);
+                LOG.info("ourscraft game speech playback stopped id={}", id);
                 throw stopped;
             }
         }, worker);
@@ -60,7 +60,7 @@ final class GameSpeechPlayer {
             // A short buffer keeps toggle-off and world-exit cancellation responsive.
             line.open(format, format.getFrameSize() * decoded.sampleRate() / 10);
             line.start();
-            LOG.info("CraftAI game speech playback started id={} hostUnits={} frames={} sampleRate={} channels={}",
+            LOG.info("ourscraft game speech playback started id={} hostUnits={} frames={} sampleRate={} channels={}",
                     id, timeline.scheduledUnits(), timeline.totalFrames(), decoded.sampleRate(), decoded.channels());
             try {
                 while (!timeline.done()) {

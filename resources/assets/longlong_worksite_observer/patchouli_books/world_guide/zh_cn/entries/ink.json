@@ -1,0 +1,28 @@
+{
+  "name": "她的新作 · 一起动手",
+  "icon": "minecraft:feather",
+  "category": "longlong_worksite_observer:worlds",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "把工具递给她",
+      "text": "在「基础」开学习记录和协作交货，按 J → 星灯 → 技能本。选「一起动手」这行，点「选同伴」，和本机 Ours Craft World $(l:connect)配对$(/l)。$(br2)确认「一起动手」后，她能自己用游戏内工具、消耗实物、写故事和技能。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:writable_book",
+      "text": "想从哪里出发？点「聊一聊」，说说你惦记的事。比如，想从小店一路走到海边。她可以自己选线索、写分支。$(br2)回「挑主题」，用箭头翻到「她的新作」。读完再决定接哪一幕。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "写到一半，改了主意",
+      "text": "大肥鱼用原短名重写整套主题，手账开着也能在这一局看到更新。$(br2)比如，已经接了「去海边」，哪怕先搁着，也照原来的约定走。这一幕走完，下一幕才用新版，或许窗外就多了一座灯塔。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "笔记和做法",
+      "text": "Skill 是她写的笔记。手账开着，也能看到新技能和成长记录。Lua 是她能调用的做法。保存后，下一段调用就用新版，正在跑的这段照旧。新装 Java 模组要重启游戏。$(br2)去$(l:lab)试机$(/l)看实际出料。点「收起工具」或退出世界，收回许可。"
+    }
+  ]
+}

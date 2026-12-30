@@ -35,6 +35,13 @@ final class DesktopConnectionPreferences extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "craftai_desktop_connection");
     }
 
+    /** A journal read must not create a connection record in a new save. */
+    static Selection find(MinecraftServer server, UUID owner) {
+        var stored = server.overworld().getDataStorage().get(FACTORY, "craftai_desktop_connection");
+        return stored == null || stored.selection == null || !stored.selection.owner.equals(owner)
+                ? null : stored.selection;
+    }
+
     Selection selection() { return selection; }
 
     void select(UUID owner, UUID companion, String dimension) {

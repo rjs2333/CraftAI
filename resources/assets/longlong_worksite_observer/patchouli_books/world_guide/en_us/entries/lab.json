@@ -1,0 +1,48 @@
+{
+  "name": "Try a machine",
+  "icon": "minecraft:furnace",
+  "category": "longlong_worksite_observer:teach",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "At the bench",
+      "text": "Aim at a nearby machine. $(thing)J$() → Starlight → Workshop. At the bench shows facing, progress and output. Menu only? Turn the page.$(br2)Workshop closed? In Settings → Basics, enable Inventory, Recipes, Machines and Learning. Save."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:cobblestone",
+      "text": "Carry 1 cobblestone and 1 coal or charcoal. Aim at an empty furnace. Try · Stone → Run one batch. Confirm to spend 1 cobblestone and fuel if needed. Output stays inside."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A new machine",
+      "text": "Want me to explore? In Skills, choose $(l:ink)Work together$(/l). Point at the machine, pick Chat and tell me your goal.$(br2)I can inspect menus, look for a recipe, write Lua or ask for a demo. The machine decides how we can feed it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Watch a batch",
+      "text": "Clear the output and pause item transport. Choose Observe. Once watching starts, either of you can feed one batch.$(br2)On an Enrichment Chamber, find the input and output sides. Then watch what goes in and what comes out."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wait for the batch",
+      "text": "Stay nearby. The journal tracks progress, input used and fresh output at this machine. Wait for the batch in Skills before collecting it.$(br2)Repeat the recipe on another machine of the same type facing a new way. Check Skills again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A stalled batch",
+      "text": "Check fuel, power and switches. Restore power before adding more. Clear blocked output and observe again. If a recipe changes, choose it afresh.$(br2)Stop ends observation. Items stay inside and cooking can continue. $(l:workshop)Check the slots$(/l)."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:writable_book",
+      "text": "Starlight → Skills holds Dafeiyu’s notes on what worked and where she got stuck.$(br2)Made lists the machine, recipe and batches. Check who ran a batch or whether we just observed it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What’s next?",
+      "text": "Link two jobs in $(l:line)your first line$(/l).$(br2)To teach a fuel side, try $(l:lesson)three furnaces$(/l). Show me once, then test me twice. $(l:transfer)Skill cards$(/l) carry rules. Scores stay in this world.$(br2)$(l:stars)Back to Starlight$(/l)"
+    }
+  ]
+}

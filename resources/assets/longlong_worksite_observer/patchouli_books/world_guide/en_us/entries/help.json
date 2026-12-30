@@ -1,0 +1,28 @@
+{
+  "name": "Troubleshooting",
+  "icon": "minecraft:lantern",
+  "category": "longlong_worksite_observer:appendix",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Find the journal",
+      "text": "Press J or use Journal in inventory. Rebind under ourscraft. No book or Patchouli needed for help.$(br2)$(l:stars)Starlight$(/l) needs Learning. To $(l:lab)try a batch$(/l), add Inventory, Recipes and Machines.$(br2)$(l:contents)Contents$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Disabled action",
+      "text": "Use your own single-player world with LAN closed and a character who can build. Check effective world settings. Stay in reach and sight of the original target. If an item or aim changed, cancel and $(l:marker)select again$(/l). Do not keep pressing confirm."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Chest refused",
+      "text": "Use an unlocked single chest with room to open. Place a separate chest or barrel within 12 blocks for cash. Return jobs before replacing boxes, even in place.$(br2)New stock chest? $(l:settings)Revoke managed work$(/l) first. Till only? Shop → More → Set cash box."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where are you stuck?",
+      "text": "$(l:nocustomer)No sale$(/l)$(br2)$(l:orders)Partial stock$(/l)$(br2)$(l:recovery)Reply and inspect$(/l)$(br2)$(l:workshop)Stalled machine$(/l)$(br2)$(l:connect)Reconnect$(/l)$(br2)$(l:watch)Stop sharing$(/l)"
+    }
+  ]
+}

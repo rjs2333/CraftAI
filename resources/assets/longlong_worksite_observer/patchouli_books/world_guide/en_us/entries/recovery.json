@@ -1,0 +1,28 @@
+{
+  "name": "Get moving again",
+  "icon": "minecraft:torch",
+  "category": "longlong_worksite_observer:appendix",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "No reply yet?",
+      "text": "Stay over 12 blocks from stock in this dimension. Wait for new proof. Personal trades and torches you place don’t count as shop work.$(br2)In New chapter, avoid Submit early. Failed? Pick Try again. Don’t order twice."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Walk every block",
+      "text": "Act three: stay within 9 blocks of center. Check upright torches on 1, 4 and 7. Keep two clear above all 7 solid blocks except for torches. Block light must be 8+.$(br2)Inspect the path. Stay there and pick End chapter on the receipt. If blocked, clear it and pick Try again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mark again?",
+      "text": "For a village job, the shop must place all 3 lights. Otherwise in act three, you can add torches yourself. Use Shop → Inspect the path.$(br2)Only mark again if too late or already inspected. Return the job first. Redrawing voids it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Resuming",
+      "text": "Light the way → More → Three lights home → Pause the story cancels a pending departure, not an open shift. Resume the story skips work during the pause.$(br2)Quit or stop before leaving? At stock pick Light path or Wait for sale again. In act two use Start shift."
+    }
+  ]
+}

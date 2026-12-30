@@ -1,0 +1,18 @@
+{
+  "name": "该提醒时提醒，忙时安静",
+  "icon": "minecraft:note_block",
+  "category": "longlong_worksite_observer:life",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "本档听见就好",
+      "text": "点「齿轮 → 陪伴」，核对主人和存档，选关心频率和类别。保存偏好不会自动开启提醒，愿意接收再点「开启提醒」。$(br2)「伙伴小队 → 主动提醒」可查状态、开关提醒或静默，不能调频率。遇险优先，过期小事不补发。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "想静一会儿",
+      "text": "在游戏里按默认 $(thing)Home$()，本局静默，经营建议许可也随之结束。恢复提醒不会恢复建议，想再听要重新允许。下次也想安静，就关闭本档提醒。$(br2)静默不停工。$(thing)End$() 停陪看与免按键，不替店铺打烊。"
+    }
+  ]
+}

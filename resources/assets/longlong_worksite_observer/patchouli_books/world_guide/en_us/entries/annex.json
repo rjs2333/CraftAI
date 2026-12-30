@@ -1,0 +1,18 @@
+{
+  "name": "A small annex",
+  "icon": "minecraft:oak_slab",
+  "category": "longlong_worksite_observer:building",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Mark a wall",
+      "text": "Choose ground off the lamp path. Face the front or back of your building and aim at the middle of three. Check the 3-wide, 3-high outline. The mark pauses work. Reopen only when you approve spending oak planks from stock."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Counter or frame",
+      "text": "Arch waits for 7 planks, Counter for 3. None stops building. Only Auto favors a counter over an arch for Sales first or fewer than 7 free planks. The first block locks the design. One plank per block. Stand clear. Canceling keeps built blocks."
+    }
+  ]
+}

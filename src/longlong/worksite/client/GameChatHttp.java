@@ -13,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -20,14 +21,15 @@ import java.util.concurrent.CompletableFuture;
 import longlong.gamechat.Conversation;
 import longlong.gamechat.HostSpeech;
 
-/** CraftAI World's loopback-only product endpoint; one asynchronous request per user action. */
+/** Ours Craft World's loopback-only product endpoint; one asynchronous request per user action. */
 public final class GameChatHttp {
     public static final URI DEFAULT_ROOT = URI.create("http://127.0.0.1:17894/craftai/game-chat/v1/");
     private static final Duration CHAT_TIMEOUT = Duration.ofSeconds(15);
     private static final Duration VOICE_TIMEOUT = Duration.ofMinutes(3);
+    private static final Duration TOGETHER_TIMEOUT = Duration.ofSeconds(3);
     private static final Gson JSON = new Gson();
 
-    public record Status(boolean ready, int protocol, boolean asrAvailable, boolean speechAvailable,
+    public record Status(boolean ready, int protocol, boolean asrAvailable, boolean speechAvailable, boolean imageAvailable,
                          String gameConnection, String error) {}
     /** A fresh, read-only probe chooses the backend before any message is submitted.
      * Failure of the chosen backend is not a reason to send the same turn elsewhere. */
@@ -49,7 +51,16 @@ public final class GameChatHttp {
     private final HttpClient client;
     private final URI root;
 
-    public GameChatHttp() { this(DEFAULT_ROOT); }
+    public GameChatHttp() { this(localRoot()); }
+
+    /** Match World's existing port override. The host is never configurable. */
+    private static URI localRoot() {
+        String configured = System.getenv("CRAFTAI_GAME_CHAT_PORT");
+        if (configured == null || configured.isBlank()) return DEFAULT_ROOT;
+        int port = Integer.parseInt(configured);
+        if (port <= 0 || port > 65535) throw new IllegalArgumentException("Invalid CRAFTAI_GAME_CHAT_PORT");
+        return URI.create("http://127.0.0.1:" + port + DEFAULT_ROOT.getPath());
+    }
     public GameChatHttp(URI root) {
         this.root = URI.create(root.toString().endsWith("/") ? root.toString() : root + "/");
         client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
@@ -59,6 +70,7 @@ public final class GameChatHttp {
         return json(get("status", CHAT_TIMEOUT)).thenApply(body ->
                 new Status(booleanValue(body, "ready"), body.get("protocol").getAsInt(),
                         booleanValue(body, "asrAvailable"), booleanValue(body, "speechAvailable"),
+                        booleanValue(body, "imageAvailable"),
                         optionalString(body, "gameConnection"), string(body, "error", null)));
     }
 
@@ -78,6 +90,26 @@ public final class GameChatHttp {
         return json(get("messages/" + id, CHAT_TIMEOUT)).thenApply(GameChatHttp::receipt);
     }
 
+    public CompletableFuture<String> ideaSession(String scope) {
+        var body = new JsonObject();
+        body.addProperty("scope", scope);
+        return json(postJson("ideas/session", body, TOGETHER_TIMEOUT))
+                .thenApply(response -> java.util.UUID.fromString(response.get("epoch").getAsString()).toString());
+    }
+
+    public CompletableFuture<Conversation.Receipt> idea(String id, String epoch) {
+        var body = new JsonObject();
+        body.addProperty("id", id);
+        body.addProperty("epoch", epoch);
+        return json(postJson("ideas", body, CHAT_TIMEOUT)).thenApply(GameChatHttp::receipt);
+    }
+
+    public CompletableFuture<Void> retireIdea(String id) {
+        var body = new JsonObject();
+        body.addProperty("id", id);
+        return json(postJson("ideas/close", body, CHAT_TIMEOUT)).thenAccept(ignored -> {});
+    }
+
     public CompletableFuture<Conversation.Receipt> stop(String id, String targetId) {
         JsonObject body = new JsonObject();
         body.addProperty("id", id);
@@ -89,6 +121,51 @@ public final class GameChatHttp {
         var request = HttpRequest.newBuilder(root.resolve("transcribe")).timeout(VOICE_TIMEOUT)
                 .header("Content-Type", "audio/wav").POST(HttpRequest.BodyPublishers.ofByteArray(wav)).build();
         return json(request).thenApply(body -> new Transcription(string(body, "text", ""), string(body, "error", null)));
+    }
+
+    public CompletableFuture<String> openTogether(String scope, String region, boolean continuous, boolean voice, boolean pixels) {
+        var input = new JsonObject();
+        input.addProperty("scope", scope);
+        if (region != null) input.addProperty("region", region);
+        input.addProperty("continuous", continuous);
+        input.addProperty("voice", voice);
+        input.addProperty("pixels", pixels);
+        return json(postJson("together/open", input, TOGETHER_TIMEOUT))
+                .thenApply(response -> java.util.UUID.fromString(response.get("session").getAsString()).toString());
+    }
+
+    public CompletableFuture<Boolean> pulseTogether(String session) {
+        return json(postJson("together/pulse", grant(session), TOGETHER_TIMEOUT))
+                .thenApply(response -> booleanValue(response, "ready"));
+    }
+
+    public CompletableFuture<Void> closeTogether(String session) {
+        return json(postJson("together/close", grant(session), TOGETHER_TIMEOUT)).thenAccept(ignored -> {});
+    }
+
+    public CompletableFuture<Transcription> recognizeTogether(String session, int seq, byte[] wav) {
+        var request = HttpRequest.newBuilder(root.resolve("together/transcribe")).timeout(VOICE_TIMEOUT)
+                .header("Content-Type", "audio/wav")
+                .header("X-Ourscraft-Session", session).header("X-Ourscraft-Sequence", Integer.toString(seq))
+                .POST(HttpRequest.BodyPublishers.ofByteArray(wav)).build();
+        return json(request).thenApply(body -> new Transcription(string(body, "text", ""), string(body, "error", null)));
+    }
+
+    /** A voice commit references the recognized draft, never arbitrary text or raw audio. */
+    public CompletableFuture<Conversation.Receipt> sendTogether(String session, int seq, String id, List<String> cells, byte[] png) {
+        var input = grant(session);
+        input.addProperty("id", id);
+        input.addProperty("seq", seq);
+        input.addProperty("kind", cells == null ? "voice" : "watch");
+        if (cells != null) input.add("cells", JSON.toJsonTree(cells));
+        if (png != null) input.addProperty("png", Base64.getEncoder().encodeToString(png));
+        return json(postJson("together/messages", input, CHAT_TIMEOUT)).thenApply(GameChatHttp::receipt);
+    }
+
+    private static JsonObject grant(String session) {
+        var input = new JsonObject();
+        input.addProperty("session", session);
+        return input;
     }
 
     public CompletableFuture<HostSpeech.Plan> speech(String text) {

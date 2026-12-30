@@ -1,0 +1,18 @@
+{
+  "name": "Building relay",
+  "icon": "minecraft:cobblestone",
+  "category": "longlong_worksite_observer:building",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Start with one",
+      "text": "Clear 7 blocks of air above a flat 9×9 plot. Aim at the center floor. Pick Build & learn → Build relay. Place 1 oak plank. Step back, preview Wood & stone, then choose Build by hand. Placing blocks before locking changes your opening move."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Your turn",
+      "text": "Example: after the opening block, bring 7 more oak planks and 5 cobblestone. Follow the outline and check the round. Preview again if a joint changes. Start another move or name the work and finish. Passing keeps the blocks."
+    }
+  ]
+}

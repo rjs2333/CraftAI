@@ -116,11 +116,11 @@ public final class OwnerGuard {
             tlm.shift(ALL);
             tlm.task(attack);
             if(!ATTACK.equals(tlm.taskId())||!ALL.equals(tlm.shift()))throw new IllegalStateException("TLM did not accept the preset");
-            owner.sendSystemMessage(Component.literal("CraftAI fixture: temporary native melee duty; not proof of protection."));
+            owner.sendSystemMessage(Component.literal("ourscraft fixture: temporary native melee duty; not proof of protection."));
             return 1;
         } catch (ReflectiveOperationException|RuntimeException|LinkageError failure) {
             if(ACTIVE.get(server)==lease)finish(server,lease);
-            owner.sendSystemMessage(Component.literal("CraftAI fixture: guard activation refused; did not authorize a target."));
+            owner.sendSystemMessage(Component.literal("ourscraft fixture: guard activation refused; did not authorize a target."));
             return 0;
         }
     }
@@ -184,7 +184,7 @@ public final class OwnerGuard {
                         }
                     }
                 }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
-                System.err.println("CraftAI fixture guard: native recovery pending or marker refused");
+                System.err.println("ourscraft fixture guard: native recovery pending or marker refused");
             }
         }
     }
@@ -193,8 +193,8 @@ public final class OwnerGuard {
         boolean ok=restoreActive(s,l);
         if(ok){ACTIVE.remove(s);CLOSING.remove(s);}
         else CLOSING.add(s); // retain this lease and block new starts until a checked retry succeeds
-        if((ok||!wasClosing)&&s.getPlayerList().getPlayer(l.owner().getUUID())==l.owner())l.owner().sendSystemMessage(Component.literal(ok?"CraftAI fixture: temporary melee duty ended; prior settings restored where unchanged.":
-                "CraftAI fixture: restore pending; preserve this copy and do not report completion."));
+        if((ok||!wasClosing)&&s.getPlayerList().getPlayer(l.owner().getUUID())==l.owner())l.owner().sendSystemMessage(Component.literal(ok?"ourscraft fixture: temporary melee duty ended; prior settings restored where unchanged.":
+                "ourscraft fixture: restore pending; preserve this copy and do not report completion."));
         return ok;
     }
     private static CompoundTag entityData(TamableAnimal maid) throws ReflectiveOperationException {

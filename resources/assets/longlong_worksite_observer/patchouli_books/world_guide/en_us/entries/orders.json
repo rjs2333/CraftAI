@@ -1,0 +1,28 @@
+{
+  "name": "Count new stock",
+  "icon": "longlong_worksite_observer:workshop_order",
+  "category": "longlong_worksite_observer:market",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Eight new sticks",
+      "text": "Register sticks and a cash box. Aim at a crafting table within 12 blocks of stock and pick Set workbench. Reopen at the counter. In Priorities, choose Restock and order 8. Leave room for output. Only new sticks count."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Why only 4/8?",
+      "text": "Put 2 oak planks into stock. Vanilla yields 4 sticks. Add 2 more planks to finish the same order.$(br2)Canceling stops work but leaves the first 4 sticks. To keep the order, use Shop → Stop work now. Refill, then Start shift at the counter."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Whole batches",
+      "text": "Order 1 to 256 new items. Stock cane for paper, wheat for bread, coal or charcoal plus sticks for torches, or oak planks for sticks. Recipes run in whole batches. An order for 4 paper may yield 6."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Keep the slip",
+      "text": "After ordering, open Priorities → More to collect a workshop slip. Leave one slot free. Use the slip in your main hand as the original owner in this world. Copies do not duplicate goods. Return to the job to refill or cancel."
+    }
+  ]
+}

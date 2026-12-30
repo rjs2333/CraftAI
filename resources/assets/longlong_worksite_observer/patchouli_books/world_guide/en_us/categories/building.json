@@ -1,0 +1,6 @@
+{
+  "name": "Build together",
+  "description": "Read a plan layer by layer or take turns in a relay. Building an annex needs a separate site.",
+  "icon": "minecraft:scaffolding",
+  "sortnum": 5
+}

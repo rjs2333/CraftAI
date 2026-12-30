@@ -244,7 +244,7 @@ public final class OrdinaryDeliveryApi {
     private static boolean matches(Row row,BlockEntity box){
         return box!=null && row.box().equals(box.getBlockPos()) && row.block().equals(block(box));
     }
-    private static BlockEntity chestAt(ServerLevel level,BlockPos at){
+    static BlockEntity chestAt(ServerLevel level,BlockPos at){
         var chunk=level.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4);
         var box=chunk==null?null:chunk.getBlockEntities().get(at);
         if(box==null || box.isRemoved() || !(box instanceof RandomizableContainerBlockEntity storage)

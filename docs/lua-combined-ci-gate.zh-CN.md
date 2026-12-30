@@ -2,7 +2,7 @@
 
 ## 合并前自动门禁
 
-`CraftAI core` 工作流保留既有纯 Java `offline-core`，另跑 `offline-sdk`。后者在标准 Ubuntu 24.04 的 Java 21 上，以临时目录下载并严格校验 17 个编译/SDK 输入，然后跑标准 `./check all`。默认没有凭据、模型、游戏进程、世界、缓存或上传步骤；`contents: read`，checkout 不保留凭据。若 GitHub 要阻断合并，两个检查都应设为必需；仅线上的 core 绿灯仍不代表 Lua。
+`ourscraft core` 工作流保留既有纯 Java `offline-core`，另跑 `offline-sdk`。后者在标准 Ubuntu 24.04 的 Java 21 上，以临时目录下载并严格校验 17 个编译/SDK 输入，然后跑标准 `./check all`。默认没有凭据、模型、游戏进程、世界、缓存或上传步骤；`contents: read`，checkout 不保留凭据。若 GitHub 要阻断合并，两个检查都应设为必需；仅线上的 core 绿灯仍不代表 Lua。
 
 `check` 自动枚举 `test/sdk/*Test.java`，每类启动一个独立 Java 测试进程。一次成功退出才打印 `PASS sdk suite CombinedAdapterLuaTest`；SDK job 显式要求这一行，避免误删或改路径后其他测试照常通过。组合测试本身只建一次真实 MineAI 0.1.4 SDK 注册和 Lua catalog，再在一个 Lua VM 内顺序运行五个现存适配与旧背包回归；不在 RegistryTest 重复注册。回执是夹具数据，不是实机。
 

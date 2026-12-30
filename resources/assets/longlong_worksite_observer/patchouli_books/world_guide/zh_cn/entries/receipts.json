@@ -1,0 +1,38 @@
+{
+  "name": "这件事有凭据吗",
+  "icon": "longlong_worksite_observer:promise_letter",
+  "category": "longlong_worksite_observer:market",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "找对一本账",
+      "text": "手账流水看最近的托管动作。手动摊位账本按商品看。$(thing)S1$() 是这份存档记下的第一笔真实买卖，也可能来自托管；旧档没记就不能拿后来的一笔代替。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "钱去了哪里",
+      "text": "先看成交回执，再看当时的钱箱。后来取过钱，旧收入不会消失。制作、点灯、验路和感谢笺不是成交。$(br2)核对$(l:evidence)相册来源$(/l)时，B 是基地流水编号，A 是相册页号。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "一封约定信笺",
+      "text": "从实际约定查看或领取信笺，按编号回查这一次的来源。未找到原记录时，回手账查当前进度，别照着旧信重复下单。$(br2)同时走故事才要在外面先$(l:story)寄回信$(/l)。只接村庄委托，店里点齐三盏就能回去验路。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "留一份证据",
+      "text": "在相册「挑经历」，点「看来源」，核对后再命名收录。例：B9 收进 A2，再找相册第 A2 页看 B9。$(br2)换路后旧记录可能翻出流水范围；先核实票面编号，再$(l:souvenir)印票$(/l)。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "longlong_worksite_observer:promise_letter",
+      "text": "背包留一格。主手拿信右击，回看原件。每份记录只领一张；丢了仍可查手账。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "什么时候能领",
+      "text": "成交、备货、点灯或小队线，先在第二幕核实并寄回信。窑炉成绩会重复，等验路回执才领。村庄线要先交回委托，再按原笺编号领取。$(br2)复印件不会变成新任务或奖励。"
+    }
+  ]
+}

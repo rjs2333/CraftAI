@@ -21,13 +21,9 @@ import java.util.UUID;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforgespi.language.IModInfo;
 
 /** A bounded snapshot of Mekanism's common sided configuration, not a transfer or mutation API. */
 public final class MekanismMachineSidesApi {
-    private static final String MOD = "mekanism";
-    private static final String VERSION = "10.7.19"; // FML metadata of the exact tested 10.7.19.85 release.
     private static final List<String> SIDES = List.of("front", "back", "left", "right", "top", "bottom");
     private static final Set<String> DIRECTIONS = Set.of("north", "south", "east", "west", "up", "down");
     private static final List<String> RESOURCES = List.of("item", "energy", "fluid", "chemical", "heat");
@@ -71,7 +67,7 @@ public final class MekanismMachineSidesApi {
 
     @Fn("Read the six faces and native resource-channel configuration of a nearby owner-approved Mekanism station.")
     @Example("return workshop.mekanism_machine.sides(12, 64, -8)")
-    @Note("Requires the Mekanism 10.7.19 API family (release 10.7.19.85), the exact visible approved station and native access for owner and companion. Not a machine catalogue.")
+    @Note("Requires Mekanism 10.7.14 or 10.7.19, the exact visible approved station and native access for owner and companion. Not a machine catalogue.")
     @Note("Reads mode and native slot direction, not transport, connected neighbours, energy present, inventory or permission to change settings.")
     public static MekanismMachineSidesObservation sides(ServerCall call, MekanismMachineSidesPosition at) {
         if (call.isReplay() || at == null) return withheld("unavailable");
@@ -89,25 +85,28 @@ public final class MekanismMachineSidesApi {
             expected = site.expectedBlock();
         }
         if (expected == null || !Observer.visibleStation(body, settings, cell, expected)) return withheld("unavailable");
-        var mod = ModList.get().getModContainerById(MOD);
-        if (mod.isEmpty()) return withheld("mod_unavailable");
+        var owner = body.resolveOwnerPlayer();
+        if (owner == null) return withheld("unavailable");
+        return readVisible(level, new BlockPos(at.x, at.y, at.z), expected, owner.getUUID(), body.getUUID());
+    }
+
+    /** Callers check scope, visibility and live block identity first. Only a direct owner read has owner == viewer. */
+    static MekanismMachineSidesObservation readVisible(Level level, BlockPos pos, String expected, UUID owner, UUID viewer) {
+        var version = MekanismVersion.current();
+        if (!version.supported()) return withheld(version.error);
         try {
-            Object version = IModInfo.class.getMethod("getVersion").invoke(mod.get().getModInfo());
-            if (version == null || !VERSION.equals(version.toString())) return withheld("version_unsupported");
-            var pos = new BlockPos(at.x, at.y, at.z);
             var tile = level.getBlockEntity(pos);
             if (tile == null || tile.isRemoved() || tile.getLevel() != level || !tile.getBlockPos().equals(pos)) {
                 return withheld("unavailable");
             }
             var loader = MekanismMachineSidesApi.class.getClassLoader();
-            // Observe only what both the lease owner and the actual in-game companion can access natively.
+            // An owner command never confers the owner's rights on the companion.
             var security = load("mekanism.api.security.IBlockSecurityUtils", loader);
             var access = security.getMethod("canAccess", UUID.class, Level.class, BlockPos.class, BlockState.class, BlockEntity.class);
             var nativeSecurity = security.getField("INSTANCE").get(null);
             var state = level.getBlockState(pos);
-            var owner = body.resolveOwnerPlayer();
-            if (owner == null || !Boolean.TRUE.equals(access.invoke(nativeSecurity, owner.getUUID(), level, pos, state, tile))
-                    || !Boolean.TRUE.equals(access.invoke(nativeSecurity, body.getUUID(), level, pos, state, tile))) {
+            if (!Boolean.TRUE.equals(access.invoke(nativeSecurity, owner, level, pos, state, tile))
+                    || !Boolean.TRUE.equals(access.invoke(nativeSecurity, viewer, level, pos, state, tile))) {
                 return withheld("unavailable");
             }
             var contract = load("mekanism.common.tile.interfaces.ISideConfiguration", loader);

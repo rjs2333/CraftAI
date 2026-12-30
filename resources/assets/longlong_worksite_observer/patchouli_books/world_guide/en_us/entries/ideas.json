@@ -1,0 +1,18 @@
+{
+  "name": "Spare materials",
+  "icon": "minecraft:oak_sign",
+  "category": "longlong_worksite_observer:notes",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Check leftovers",
+      "text": "In Materials, choose Bag ideas, or aim at a single chest and choose Box ideas. See up to three possibilities from this world’s recipes after reserves. Open one to see its cost and leftovers."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pick one first",
+      "text": "Each idea starts with the same stock. The same stick could make a torch or a sign, not both. To make both items, use a $(l:bill)shared plan$(/l). Looking at ideas costs no items."
+    }
+  ]
+}

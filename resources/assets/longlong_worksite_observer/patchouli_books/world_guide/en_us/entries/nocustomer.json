@@ -1,0 +1,28 @@
+{
+  "name": "No paper buyer",
+  "icon": "minecraft:emerald",
+  "category": "longlong_worksite_observer:appendix",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "At the counter",
+      "text": "Is an awake adult villager free within about 4 blocks of stock, without a wall between? Check their price and uses, reserve, till space and shift cap. No sale means no earnings. You need not lower the price to finish the story."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Lights already lit?",
+      "text": "Waiting for a sale? With 3 shop lights, a paper shop, a bench and no pending order, stay open over 12 blocks away. If you failed, pick Try again. In Light the way, Switch to stock, then Order four. Supply 6 cane. Vanilla: 3/4, then 6 made. Send word outside."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No bench?",
+      "text": "Keep the path and job. Enable Recipes in Basics and save. With the shop open, go over 12 blocks away in this dimension. In Light the way, pick Kiln route before $(l:factory)Stone sprint$(/l). Reply after 3 new stones are verified. Move closer if work stalls."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Just want lights?",
+      "text": "Still at home with a pending Wait for sale? Choose Stop work now to cancel the wait. At stock, choose Light the way → Light path. Stock 3 spare torches. Leave and wait for a shop light. Loaded chunks may not tick. No forced loading or offline pay."
+    }
+  ]
+}

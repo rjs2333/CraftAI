@@ -1,0 +1,28 @@
+{
+  "name": "机器体检：炉火为什么停",
+  "icon": "minecraft:furnace",
+  "category": "longlong_worksite_observer:notes",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "对准眼前这一台",
+      "text": "先在「基础」确认查库存、查配方和工位观察已生效。靠近普通熔炉，对准够得着的一面，点「工坊助手 → 机器体检」。$(br2)打开详情看采样面、时刻和真实槽位。转到别处再复查，读的是现在指着的那台。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "按顺序排查",
+      "text": "进料空，放一块能烧的圆石。成品格有别的东西，先取走。余火为零、没有适用燃料，再补煤。$(br2)关上界面重新对准同一台复查。余火还在，不必因为燃料格空就多加煤。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:coal",
+      "text": "想看大肥鱼怎么学一台新机器？去「星灯 → $(l:lab)试机$(/l)」。要教的是炉子的添煤面？备好三台冷炉，接着翻下一页。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "下一步做什么",
+      "text": "$(l:coach)挑一条进度路线$(/l)$(br2)$(l:lesson)换一台炉子再考她$(/l)$(br2)$(l:factory)来一场石头冲刺$(/l)$(br2)$(l:me)下单前问 ME$(/l)$(br2)$(l:magic)整合包的读数$(/l)$(br2)$(l:line)接起第一条流水线$(/l)"
+    }
+  ]
+}

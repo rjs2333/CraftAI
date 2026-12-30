@@ -1,6 +1,6 @@
 # Ars Nouveau：附近 Source 罐与共享储槽
 
-旧 `workshop.ars.apparatus_recipe` 读的是配方**需要多少** Source；新的 `workshop.ars.source_storage` 读的是一个已批准罐**实际存多少**。两者没有重复。[锁定发布：Ars Nouveau 5.14.0，CurseForge 9924713](https://www.curseforge.com/minecraft/mc-mods/ars-nouveau/files/9924713)，是 ATM10 8.7 指定文件；无需安装 Ars 就能加载 CraftAI。
+旧 `workshop.ars.apparatus_recipe` 读的是配方**需要多少** Source；新的 `workshop.ars.source_storage` 读的是一个已批准罐**实际存多少**。两者没有重复。[锁定发布：Ars Nouveau 5.14.0，CurseForge 9924713](https://www.curseforge.com/minecraft/mc-mods/ars-nouveau/files/9924713)，是 ATM10 8.7 指定文件；无需安装 Ars 就能加载 ourscraft。
 
 ```lua
 local s = workshop.ars.source_storage(12, 65, -8)

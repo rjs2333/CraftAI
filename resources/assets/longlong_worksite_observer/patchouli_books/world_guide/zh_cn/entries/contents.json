@@ -1,0 +1,48 @@
+{
+  "name": "按事情找一页",
+  "icon": "minecraft:book",
+  "category": "longlong_worksite_observer:intro",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "今晚做什么",
+      "text": "$(l:start)没有客人的第一晚$(/l)$(br2)$(l:stars)星灯 · 今晚的约定$(/l)$(br2)$(l:marker)指箱子、村民和路$(/l)$(br2)$(l:shop)开一家纸店$(/l)$(br2)$(l:orders)补货与委托单$(/l)$(br2)$(l:receipts)回执与信笺$(/l)$(br2)$(l:village)村庄委托$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "从工坊到远方",
+      "text": "$(l:pantry)按配方摆$(/l)$(br2)$(l:workshop)机器体检$(/l)$(br2)$(l:lesson)教一台炉子$(/l)$(br2)$(l:build)搭门廊和接龙$(/l)$(br2)$(l:journey)计划一次往返$(/l)$(br2)$(l:hunt)记忆寻宝$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "记住这一晚",
+      "text": "$(l:friends)小队接力与女仆$(/l)$(br2)$(l:wish)愿望清单$(/l)$(br2)$(l:album)翻相册$(/l)$(br2)$(l:story)归途的三盏灯$(/l)$(br2)$(l:souvenir)设计纪念票$(/l)$(br2)$(l:connect)换个窗口聊$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "遇事先翻这里",
+      "text": "$(l:settings)设置与许可$(/l)$(br2)$(l:factory)工厂攻防战$(/l)$(br2)$(l:me)ME 试算$(/l)$(br2)$(l:help)没反应怎么办$(/l)$(br2)$(l:nocustomer)没顾客怎么办$(/l)$(br2)$(l:recovery)失手了怎么办$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "小店和备料",
+      "text": "$(l:visit)请熟客到柜台$(/l)$(br2)$(l:bill)联算两样东西$(/l)$(br2)$(l:ideas)用余料想点子$(/l)$(br2)$(l:coach)找进度路线$(/l)$(br2)$(l:line)第一条流水线$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "把本事带上",
+      "text": "$(l:transfer)带走一条规则$(/l)$(br2)$(l:relay)接龙搭座门$(/l)$(br2)$(l:annex)给小店扩三格$(/l)$(br2)$(l:magic)魔源罐的读数$(/l)$(br2)$(l:lab)星灯 · 学一台新机器$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "把见闻留下",
+      "text": "$(l:tales)小队各自的见闻$(/l)$(br2)$(l:evidence)按编号看来源$(/l)$(br2)$(l:place)给脚下的地方起名$(/l)$(br2)$(l:dreams)她的梦 · 窗前的灯$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "陪在身边",
+      "text": "$(l:lookout)提醒和静默$(/l)$(br2)$(l:watch)分享这一幕$(/l)$(br2)$(l:voice)免按键和语音草稿$(/l)$(br2)$(l:ink)一起动手，写新故事$(/l)"
+    }
+  ]
+}

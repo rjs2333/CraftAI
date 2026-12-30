@@ -15,7 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-/** Stock ATM10 8.7 component identity, not a live recipe query. */
+/** Exact stock component identity. Live altar ingredients are evaluated independently by StarAltar. */
 public final class AtmAlloyApi {
     private static final String ID = "allthemodium:unobtainium_vibranium_alloy_block";
     // Standard ATM10 8.7 runic_multis/recipes/star_altar.js. On 1.21.1 the custom_name
@@ -43,6 +43,7 @@ public final class AtmAlloyApi {
     public static Result awakened_alloy(ServerCall call) {
         if (call.isReplay()) return unavailable("unavailable");
         var body = call.her();
+        if (body == null || !body.serverLevel().getServer().isSameThread()) return unavailable("unavailable");
         var settings = Observer.authorized(body, Feature.INVENTORY);
         if (settings == null || !settings.bag()) return unavailable("unavailable");
 

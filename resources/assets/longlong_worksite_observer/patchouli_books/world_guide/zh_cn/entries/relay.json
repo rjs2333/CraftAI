@@ -1,0 +1,18 @@
+{
+  "name": "建筑接龙：一座木石门",
+  "icon": "minecraft:cobblestone",
+  "category": "longlong_worksite_observer:building",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "先放一块",
+      "text": "找 9×9 平地，上方空 7 格，指向中央地面。选「共建课堂 → 接龙共建」，开局后放 1 块橡木板。退开，选木石方案。$(br2)喜欢就趁预览有效时选「我照着搭」。没锁图就放，会改变起笔。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "轮到你了",
+      "text": "空地上的木石门示例：起笔之外，再备 7 块橡木板、5 块圆石。按轮廓亲手搭，核对本轮。连接处改了就重新预览。$(br2)再起一笔，或给作品起名收工。放下图纸不会拆掉实物。"
+    }
+  ]
+}

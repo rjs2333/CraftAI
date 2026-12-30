@@ -5,7 +5,7 @@
 官方 ATM10 8.7 的任务有 HNN 独立章节：Simulation Chamber「Simulating Deaths」、Loot Fabricator「Creating Loot」。本包还在 KubeJS 提供自己的 Dragon、Warden 数据模型，因此必须按本档槽 0 的动态 Holder 读模型，而不是抄 Wiki 库或根据物品名猜。该适配覆盖产物准备线，不声称每件 ATM Star 的成品都必须走 HNN。
 
 - 原包 manifest：Minecraft 1.21.1 / NeoForge 21.1.268，HNN [552574 / 9712530](https://www.curseforge.com/minecraft/mc-mods/hostile-neural-networks/files/9712530)（6.6.0），Placebo [283644 / 9153039](https://www.curseforge.com/minecraft/mc-mods/placebo/files/9153039)（9.9.4）。
-- HNN [原作者发布](https://modrinth.com/mod/hostile-neural-networks/version/1.21.1-6.6.0)的二进制 SHA-256 `e001ae03bf41c033c7fed28980ea1076d75086a4e5292e37627969cbaa5a26d6`；原作者 sources JAR `f400c7eb28486332be005145a0cc895281167e50f4c2d295db16e5006b101ce6`。Placebo 官方二进制 SHA-256 `d8952c019d6e54befe37155bc9876985ec57bf73dd33872115c7a65ac6bceba0`。这些 JAR 只用于锁定，不随 CraftAI 分发。
+- HNN [原作者发布](https://modrinth.com/mod/hostile-neural-networks/version/1.21.1-6.6.0)的二进制 SHA-256 `e001ae03bf41c033c7fed28980ea1076d75086a4e5292e37627969cbaa5a26d6`；原作者 sources JAR `f400c7eb28486332be005145a0cc895281167e50f4c2d295db16e5006b101ce6`。Placebo 官方二进制 SHA-256 `d8952c019d6e54befe37155bc9876985ec57bf73dd33872115c7a65ac6bceba0`。这些 JAR 只用于锁定，不随 ourscraft 分发。
 
 ## 同一个测试档里使用
 

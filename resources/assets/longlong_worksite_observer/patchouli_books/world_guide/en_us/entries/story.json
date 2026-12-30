@@ -1,0 +1,28 @@
+{
+  "name": "Three lights home",
+  "icon": "minecraft:torch",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Make a promise",
+      "text": "Mark both chests and a fresh path as in $(l:start)First night$(/l). Finish orders, answer offers and stop work. At stock, Make a promise. Pick Leave · lights or Leave · trade, not Open now. Both allow sales and lights. Confirm 1–16 sales per shift (default 1)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Send your reply",
+      "text": "Go over 12 blocks from stock in this dimension. Wait for a new shop light or sale as agreed. Use Light the way → Send word there.$(br2)More → Three lights home has Review this act. If you see Submit early, cancel. Without proof, the attempt fails."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Try another route",
+      "text": "Stay open, over 12 blocks away. In Light the way, Switch to stock needs 3 shop lights, a bench, craftable goods and no open order. Enable Recipes for Kiln route. $(l:nocustomer)Switch$(/l) before ordering or Stone sprint. Pick Team handoff before inviting. Trade and deposit."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Settle up",
+      "text": "After replying, wait for all 3 lights. Inspect the path within 9 blocks of center. Stay for End chapter on the receipt or in Light the way.$(br2)Return $(l:village)jobs$(/l) separately. Try a $(l:souvenir)ticket$(/l). Stop work now closes up. Next: J → $(l:stars)Starlight$(/l)."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "craftai.journal.guide.title",
+  "subtitle": "craftai.journal.guide.subtitle",
+  "landing_text": "craftai.journal.guide.landing",
+  "version": 1,
+  "use_resource_pack": true,
+  "model": "patchouli:book_blue",
+  "book_texture": "patchouli:textures/gui/book_blue.png",
+  "filler_texture": "longlong_worksite_observer:textures/guide/watermark.png",
+  "text_color": "392D27",
+  "header_color": "173855",
+  "nameplate_color": "FFDA86",
+  "link_color": "136057",
+  "link_hover_color": "A82C38",
+  "show_progress": false,
+  "show_toasts": false,
+  "pause_game": false
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    { "item": "minecraft:book" },
+    { "item": "minecraft:feather" }
+  ],
+  "result": {
+    "id": "longlong_worksite_observer:journal",
+    "count": 1
+  }
+}

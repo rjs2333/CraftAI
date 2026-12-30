@@ -1,0 +1,28 @@
+{
+  "name": "Memory hunt",
+  "icon": "minecraft:map",
+  "category": "longlong_worksite_observer:travel",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Leave a clue",
+      "text": "Stand at a place you want to remember. Write a note and confirm. “The first sign was upside down” is only an example. Use your story. Keep hunt sites more than 6 blocks apart. Walk away before starting."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Listen first",
+      "text": "Hear the story, then ask for terrain, bearing and distance. Request coordinates only if needed. Check within 3 blocks, including height. To quiz me, choose at least two consecutive characters from one story."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A letter for later",
+      "text": "Seal a message at a hunt site. After 1,200 world ticks, return within 3 blocks to open it. Each page holds one letter and cannot be overwritten. It sends no items. A shop $(l:receipts)promise letter$(/l) is different."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Move a memory",
+      "text": "End the hunt before moving a note. Stand at the new place, choose the page and confirm. Its old story and scenery remain. The site and letter move together. Check the page number before forgetting it: that also deletes the letter."
+    }
+  ]
+}

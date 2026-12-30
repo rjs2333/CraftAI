@@ -1,0 +1,18 @@
+{
+  "name": "Open the source",
+  "icon": "minecraft:book",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Find the event",
+      "text": "Open the album picker. For an inspection, choose the completed path, not a torch craft or a single light. Open the source and recheck it. Return to name and save. Each source can be filed once. Look under saved pages."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Read the reference",
+      "text": "A is an album page. B is a work receipt. S1 is a first sale and J1 the latest completed trip. A filing date is not a missing event date. Deleting an album page removes its photo and title, not the ledger or real items."
+    }
+  ]
+}

@@ -18,8 +18,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforgespi.language.IModInfo;
 
 /** One native SPS valve; no whole-structure scan, inventory query, simulation or write. */
 public final class MekanismSpsPortApi {
@@ -55,7 +53,7 @@ public final class MekanismSpsPortApi {
 
     @Fn("Read one exact owner-approved Mekanism SPS port, its formed valve outside and configured chemical role.")
     @Example("return workshop.mekanism_multiblock.sps_port(12, 64, -8)")
-    @Note("Mekanism API family 10.7.19. Uses the SPS formation registry, not a guess from player facing or block shape.")
+    @Note("Mekanism 10.7.14 or 10.7.19. Uses the SPS formation registry, not a guess from player facing or block shape.")
     @Note("Does not check stock, transfer permission, neighbor connection, power flow or recipe execution.")
     public static Port spsPort(ServerCall call, Position at) {
         if (call.isReplay() || at == null) return withheld("unavailable");
@@ -65,15 +63,13 @@ public final class MekanismSpsPortApi {
         if (!level.getServer().isSameThread()) return withheld("unavailable");
         var settings = Observer.authorized(body, Feature.MACHINES);
         if (settings == null) return withheld("unavailable");
-        var mod = ModList.get().getModContainerById("mekanism");
-        if (mod.isEmpty()) return withheld("mod_unavailable");
+        var version = MekanismVersion.current();
+        if (version == MekanismVersion.ABSENT) return withheld(version.error);
         if (!Observer.visibleStation(body, settings, new Policy.Cell(at.x(), at.y(), at.z()), PORT))
             return withheld("unavailable");
+        if (!version.supported()) return withheld(version.error);
 
         try {
-            // FML mod metadata omits the distribution build number (.85).
-            Object version = IModInfo.class.getMethod("getVersion").invoke(mod.get().getModInfo());
-            if (version == null || !"10.7.19".equals(version.toString())) return withheld("version_unsupported");
             var pos = new BlockPos(at.x(), at.y(), at.z());
             var tile = level.getBlockEntity(pos);
             var owner = body.resolveOwnerPlayer();

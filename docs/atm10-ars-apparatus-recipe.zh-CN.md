@@ -33,7 +33,7 @@ return { center = r.reagent, pedestals = r.pedestals, result = r.result,
 | `ars_missing`（可选） | `craftai_qa:missing_ars_recipe` | 独立确认当前无 holder；Lua `missing_recipe`，不给数。 |
 | `ars_denied` | 与 `ars_stock` 相同 | 安排在最后统一撤权；原生配方仍可由夹具读，Lua `unavailable`，不给数据。 |
 
-每案正宗 MineAI ToolDispatcher 只调用该接口一次，要求完整 started/called/ended/finished/settled 回执。原生对照直接调用 Ars getter 与原生 tag value，不复用 CraftAI DTO。观察前后同一 UUID 的主包原生组件不变、不生成账本。一次正常关档，独立查同一伙伴 playerdata、两次锁释放；配方证据须在线取，不用 `level.dat` 冒充。业务无生产、无 Key、无模型。
+每案正宗 MineAI ToolDispatcher 只调用该接口一次，要求完整 started/called/ended/finished/settled 回执。原生对照直接调用 Ars getter 与原生 tag value，不复用 ourscraft DTO。观察前后同一 UUID 的主包原生组件不变、不生成账本。一次正常关档，独立查同一伙伴 playerdata、两次锁释放；配方证据须在线取，不用 `level.dat` 冒充。业务无生产、无 Key、无模型。
 
 本组基线只读无需全局 reload；如单独验 reload，放波次最后，用同 ID 合法测试数据变更 Source 或结果量，真正等待 reload 完成、同 ID `Holder.value()` 被替换，再由同一接口重读。离线 `./check` 只证明真实 Lua VM 接口合同、重复条目、未知边界及两次合成回复；不等于该世界真实 reload 或 ATM10 `.268` 实测。
 

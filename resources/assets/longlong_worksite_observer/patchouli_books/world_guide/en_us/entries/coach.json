@@ -1,0 +1,28 @@
+{
+  "name": "Progress coach",
+  "icon": "minecraft:compass",
+  "category": "longlong_worksite_observer:notes",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Read the verb",
+      "text": "Open Journal → Workshop → Quest routes. Pick a route and check its goal. With supported FTB Quests, open the quest page.$(br2)Once it unlocks, check supplies. Refresh after a team, quest or recipe change."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How many more?",
+      "text": "Example: deliver 4 stone. One delivered and 2 carried leaves 1. To hold 4 at once you still need 2. A fresh craft is different again. Plan the gap or ask for an $(l:me)ME quote$(/l). Neither submits a quest nor collects a reward."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:birch_log",
+      "text": "For the ATM10 starter quest, birch counts even if the icon shows oak. Put a log in your pack. Check $(l:stars)Starlight$(/l) → Trail. When the table quest appears, make planks and craft a table."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A route to steel",
+      "text": "On the Mekanism route, look for raw osmium, osmium ingots and a Metallurgic Infuser. When your team sees the steel quest, check which ingot it wants. Other routes have their own requirements.$(br2)For fresh output, $(l:lab)try a batch$(/l)."
+    }
+  ]
+}

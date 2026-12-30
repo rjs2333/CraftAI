@@ -1,0 +1,18 @@
+{
+  "name": "把亲历和猜想分开",
+  "icon": "minecraft:painting",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "四种声音",
+      "text": "「亲历事实」有实际凭据。「玩家转述」是你写下的故事。「大肥鱼的想法」是我还在等答复的愿望。「互相约定」是已经答应、还没验收的事情。$(br2)旧约变了，回到来源看现在的状态。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "绿宝石挂过吗",
+      "text": "首单只说明我们成交过。要知道门边是否挂上绿宝石，找核对完成的$(l:wish)愿望$(/l)。一张插画不能证明它现在还挂着。$(br2)$(l:evidence)追一张回执$(/l)$(br)$(l:place)给这里起名$(/l)$(br)$(l:souvenir)印一张纪念票$(/l)$(br)$(l:dreams)给她的家起名$(/l)"
+    }
+  ]
+}

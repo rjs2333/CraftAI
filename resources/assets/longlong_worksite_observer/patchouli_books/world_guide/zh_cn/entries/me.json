@@ -1,0 +1,18 @@
+{
+  "name": "下单前先问 ME",
+  "icon": "minecraft:redstone_torch",
+  "category": "longlong_worksite_observer:industry",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "只拿报价",
+      "text": "需要兼容的 AE2 与 GuideME。准星对准自己放置、已在线的 ME 样板供应器整方块，选 ME 试算。例：选石头，填 4。$(br2)保持对准同一面，等结果。试算看的是整张网络，不只这一台。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "缺的是什么",
+      "text": "没有样板，先补相应样板；缺料，按清单备货；CPU 繁忙，等空闲；容量不足，再看字节数。$(br2)一次只算一单。换面、换网或超时，重新对准再算。试算不下单、不预留材料。"
+    }
+  ]
+}

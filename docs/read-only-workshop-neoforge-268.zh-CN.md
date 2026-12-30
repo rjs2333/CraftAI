@@ -1,11 +1,11 @@
-# CraftAI 工坊只读能力：NeoForge 21.1.268
+# ourscraft 工坊只读能力：NeoForge 21.1.268
 
-**独立工坊 JAR 与加入同机台证据规则的合体 JAR 已分别通过 .268 薄档实机验收。** 两者同文件名、不同 SHA，分别对照各自的实际收据。工坊增加局部观察、比较布局和只读预检，不新增搭线、机器变更或生产。其他模块仍有原先的库存记录和学习功能，不能把整个 CraftAI 模组称为全只读。
+**独立工坊 JAR 与加入同机台证据规则的合体 JAR 已分别通过 .268 薄档实机验收。** 两者同文件名、不同 SHA，分别对照各自的实际收据。工坊增加局部观察、比较布局和只读预检，不新增搭线、机器变更或生产。其他模块仍有原先的库存记录和学习功能，不能把整个 ourscraft 模组称为全只读。
 
 | 项目 | 准确版本 |
 | --- | --- |
 | Minecraft / NeoForge / MineAI | 1.21.1 / **21.1.268** / 0.1.4 |
-| CraftAI 模组 ID / 版本 | longlong_worksite_observer / 0.2.1-flint-trial-nf268 |
+| ourscraft 模组 ID / 版本 | longlong_worksite_observer / 0.2.1-flint-trial-nf268 |
 | JAR | worksite-observer-0.2.1-flint-trial-nf268-neoforge-1.21.1.jar |
 | 独立工坊实机产物 SHA-256 | a85ba37caaa7cc64f7e15f31309567b914a0202d620a25f9755706c9a4eead76 |
 | 独立工坊实机生产基线 | 01d15fcca134c53fcf39d279816f9a492009cecd |
@@ -24,7 +24,7 @@
 ## 试装与回滚
 
 1. 在新建的 **.268 单人试验实例**使用，不更换日常实例的加载器。确认实际 Minecraft、NeoForge、MineAI 版本。只安装要观察的可选模组和它自己的官方依赖。
-2. 先退出试验客户端，把原 CraftAI JAR 和试验档备份到实例外。同一实例 mods 目录只留一个 CraftAI JAR；放入前按上表按各自实机记录，分别核对独立工坊版或合体版的 SHA。Windows 可用 PowerShell 的 Get-FileHash -Algorithm SHA256 核对。
+2. 先退出试验客户端，把原 ourscraft JAR 和试验档备份到实例外。同一实例 mods 目录只留一个 ourscraft JAR；放入前按上表按各自实机记录，分别核对独立工坊版或合体版的 SHA。Windows 可用 PowerShell 的 Get-FileHash -Algorithm SHA256 核对。
 3. 在试验档原有 serverconfig/worksite-observer.json 里单独授权主人、同伴、维度、半径及确切坐标。默认不扩权，不覆盖个人原配置。Mek 需要经批准的同坐标 station；Powah/Ars 还需 layout_preview_plots；AE2 同时需要实际 ae2:cable_bus 站点和明确世界方向的 ae2_faces。具体字段参见[布局预览](layout-preview.zh-CN.md)与[AE2 选面](ae2-layout-edge.zh-CN.md)。
 4. 在同伴 Lua 按实际试验坐标分别调用 workshop.layout.preview、workshop.layout.ae2_link、workshop.mekanism_machine.sides。unavailable/unknown 是看不到、未获允许或事实不足，不是零，不应自动重试。Mek 两个预检不会调整设置。
 5. 若不再试用，退出客户端后移出候选 JAR，仅恢复备份的旧 JAR 和原配置，或只撤回本次站点/布局；不删除或覆盖原始存档。

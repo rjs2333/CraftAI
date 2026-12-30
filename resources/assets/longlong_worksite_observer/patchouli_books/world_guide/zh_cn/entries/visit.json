@@ -1,0 +1,18 @@
+{
+  "name": "请老顾客走到柜台",
+  "icon": "minecraft:oak_door",
+  "category": "longlong_worksite_observer:market",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "修一条能走的路",
+      "text": "先在手动摊位和一位村民亲手成交一次，确保那一行还可交易。箱中留足预留和下一单。$(br2)在单箱旁留出平实地面或土径，清掉上方两格障碍，留一格宽的通道。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "这次请他来",
+      "text": "对准客人准备站的地面，选邀请，自己站到一旁。店铺不能把困在格子里的村民搬出来。$(br2)对方到柜台，及时右击，在原版窗口亲自成交。来访与买卖各记各的。"
+    }
+  ]
+}

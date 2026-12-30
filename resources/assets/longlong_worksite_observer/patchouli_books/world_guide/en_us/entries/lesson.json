@@ -1,0 +1,28 @@
+{
+  "name": "Turn the furnace",
+  "icon": "minecraft:coal",
+  "category": "longlong_worksite_observer:teach",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Show me on A",
+      "text": "Set up three cold furnaces at different sites. No hoppers. Each needs 1 cobblestone in the input and nothing else. Hold 3 coal, not charcoal. Face A south and aim at its west side. Pick Workshop → Teach fuel, then Fuel demo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Spend one coal",
+      "text": "Check before confirming. A live demonstration spends 1 coal from your hand. Wait about 10 seconds. Leave the stone inside and inspect the same face within 1,200 ticks. Reviewing a direction is not a live exam. Cancellation does not refund coal."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Try B and C",
+      "text": "Face B west and aim at its north face. Face C north and aim east. Use the same lesson for each exam. Fuel, wait and inspect one at a time. Use two different sites and at least one new facing. Turning A in place does not count."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What I learned",
+      "text": "Workshop → Skills shows the use, relative side and exams. Recheck changes. Record an exception, revise or confirm deletion.$(br2)$(l:transfer)Cards$(/l) carry rules, not permissions. To track fresh output, open Starlight → $(l:lab)Workshop$(/l)."
+    }
+  ]
+}

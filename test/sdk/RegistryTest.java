@@ -14,7 +14,7 @@ public final class RegistryTest {
         var names = ApiRegistry.functions().stream().map(f -> f.fullName()).toList();
         assert names.equals(List.of("workshop.ae2.processing_routes", "workshop.ars.apparatus_recipe", "workshop.ars.source_storage", "workshop.atm.awakened_alloy", "workshop.bag.gap",
                 "workshop.bag.lookup", "workshop.bag.verify", "workshop.bees.hive_recipe",
-                "workshop.cooperation.roles", "workshop.delivery.advance", "workshop.delivery.feed", "workshop.delivery.status", "workshop.delivery.submit", "workshop.delivery.take", "workshop.desktop.bag_gap", "workshop.desktop.follow", "workshop.desktop.follow_allowed", "workshop.desktop.scope", "workshop.desktop.stop", "workshop.desktop_delivery.cancel", "workshop.desktop_delivery.pause", "workshop.desktop_delivery.put", "workshop.desktop_delivery.resume", "workshop.desktop_delivery.status", "workshop.desktop_delivery.submit", "workshop.desktop_delivery.submit_at", "workshop.evilcraft.blood_infuser", "workshop.evilcraft.blood_recipe", "workshop.evilcraft.dark_tank", "workshop.forbidden_forge.inspect", "workshop.hnn.fabricator", "workshop.hnn.simulation", "workshop.industrial.fluid_laser_recipe", "workshop.industrial.fluid_laser_site", "workshop.layout.ae2_link", "workshop.layout.preview", "workshop.learning.advice",
+                "workshop.cooperation.roles", "workshop.delivery.advance", "workshop.delivery.feed", "workshop.delivery.status", "workshop.delivery.submit", "workshop.delivery.take", "workshop.desktop.activity", "workshop.desktop.bag_gap", "workshop.desktop.base", "workshop.desktop.base_stop", "workshop.desktop.follow", "workshop.desktop.follow_allowed", "workshop.desktop.idea", "workshop.desktop.scope", "workshop.desktop.shop", "workshop.desktop.stop", "workshop.desktop_delivery.cancel", "workshop.desktop_delivery.pause", "workshop.desktop_delivery.put", "workshop.desktop_delivery.resume", "workshop.desktop_delivery.status", "workshop.desktop_delivery.submit", "workshop.desktop_delivery.submit_at", "workshop.evilcraft.blood_infuser", "workshop.evilcraft.blood_recipe", "workshop.evilcraft.dark_tank", "workshop.forbidden_forge.inspect", "workshop.hnn.fabricator", "workshop.hnn.simulation", "workshop.industrial.fluid_laser_recipe", "workshop.industrial.fluid_laser_site", "workshop.layout.ae2_link", "workshop.layout.preview", "workshop.learning.advice",
                 "workshop.learning.begin", "workshop.learning.check", "workshop.learning.forget",
                 "workshop.ledger.search", "workshop.mekanism.crystallizing",
                 "workshop.mekanism_configurator.preflight_item", "workshop.mekanism_machine.sides",
@@ -22,7 +22,28 @@ public final class RegistryTest {
                 "workshop.mekanism_sidecheck.preflight_side", "workshop.mystical.awakening_plan", "workshop.mystical.awakening_recipe",
                 "workshop.occultism.ritual_recipe",
                 "workshop.play.snapshot", "workshop.pneumatic.pressure_recipe", "workshop.powah.orb", "workshop.production.diagnose", "workshop.production.observe", "workshop.runic.altar",
+                "workshop.studio.batch", "workshop.studio.bench", "workshop.studio.check",
+                "workshop.studio.context", "workshop.studio.look", "workshop.studio.materials", "workshop.studio.measure",
+                "workshop.studio.notes", "workshop.studio.open", "workshop.studio.quests", "workshop.studio.shelf",
+                "workshop.studio.skill", "workshop.studio.stop",
+                "workshop.studio.story", "workshop.studio.survey", "workshop.studio.theme", "workshop.studio.watch",
                 "workshop.survey.inspect")) : names;
+        var page = new StarStudio.Page("{\"body\":\"等灯亮起来\"}");
+        var story = ApiRegistry.function("workshop.studio.story");
+        assert story.params().size() == 1 && story.decode(story.encode(page)).equals(page);
+        var secondPage = new StarStudio.QuestSearch("工作台", 2);
+        var quests = ApiRegistry.function("workshop.studio.quests");
+        assert quests.params().size() == 2 && quests.decode(quests.encode(secondPage)).equals(secondPage);
+        assert StarStudio.quests(null, secondPage).isEmpty() && StarStudio.materials(null).isEmpty();
+        var trial = new StarStudio.Experiment("minecraft:stone");
+        var measure = ApiRegistry.function("workshop.studio.measure");
+        assert measure.params().size() == 1 && measure.decode(measure.encode(trial)).equals(trial);
+        assert StarStudio.bench(null).ports().isEmpty() && StarStudio.measure(null, trial).isEmpty();
+        assert StarStudio.open(null).isEmpty() && StarStudio.skill(null, page).isEmpty() && StarStudio.shelf(null).isEmpty();
+        var activity = ApiRegistry.function("workshop.desktop.activity");
+        var ask = new DesktopScopeApi.Activity("world", "owner", "minecraft:overworld", "wish");
+        assert activity.params().size() == 4 && activity.decode(activity.encode(ask)).equals(ask);
+        assert DesktopScopeApi.activity(null, ask).isEmpty();
         var gap = ApiRegistry.function("workshop.bag.gap");
         var target = new OwnBagApi.GapRequest("minecraft:iron_ingot", 32);
         assert gap.decode(gap.encode(target)).equals(target) && gap.params().size() == 2;

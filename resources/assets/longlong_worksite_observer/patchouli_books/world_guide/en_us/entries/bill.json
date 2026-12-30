@@ -1,0 +1,28 @@
+{
+  "name": "One shared plan",
+  "icon": "minecraft:oak_fence",
+  "category": "longlong_worksite_observer:notes",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "One list, two goals",
+      "text": "Put 10 oak planks, 2 birch planks and 3 sticks in a single chest. Reserve all 3 sticks. Aim at it. In Materials choose Plan from chest. Add 3 oak signs and 3 oak fences to one plan, then calculate."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Count each plank",
+      "text": "In vanilla, the signs need 6 oak planks and the fences need 4. Use birch for 4 new sticks. Spend 3, keep 1. Remove a birch plank and read the shopping shortfall and proposed steps. Leave reserved sticks alone."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trace an ingredient",
+      "text": "Read available amounts on the left and batches on the right. Click a stick in the sign recipe to trace its step. Hover for item IDs. Green corners indicate alternatives. Recalculate after a change. Planned items do not appear in stock."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What counts?",
+      "text": "Shared stock uses the larger reserve from the stall and shop. A plan takes nothing and may not be the cheapest option. To actually make stock, see the $(l:orders)four supported products$(/l)."
+    }
+  ]
+}

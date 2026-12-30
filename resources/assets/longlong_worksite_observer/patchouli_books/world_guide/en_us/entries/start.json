@@ -1,0 +1,77 @@
+{
+  "name": "First night",
+  "icon": "minecraft:lantern",
+  "category": "longlong_worksite_observer:intro",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Nice to meet you",
+      "text": "In single player with LAN off, press J or open Journal in inventory. At the gear, save Companion in Basics → This world. Check In effect: Inventory, Learning, Machines and Co-op on. Grant access separately. Open Light the way."
+    },
+    {
+      "type": "patchouli:image",
+      "border": false,
+      "images": [
+        "longlong_worksite_observer:textures/guide/cover.png"
+      ],
+      "text": "Dafeiyu: I’ll leave a light on."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:stick",
+      "text": "Set a single chest and barrel apart by the path. Put 3 torches in the chest. Leave the barrel empty. Keep a plain stick in your bag as a sample."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Two containers",
+      "text": "Aim at the chest. Choose Set stock chest and select the stick from your bag. Example: at most 32 per emerald, keep 3. Lights need no sticks in the chest. Aim at the barrel and choose Set cash box within 12 blocks."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Seven steps",
+      "enable_visualize": false,
+      "multiblock": {
+        "pattern": [
+          [
+            "T  T  T"
+          ],
+          [
+            "SSS0SSS"
+          ]
+        ],
+        "mapping": {
+          "0": "minecraft:stone",
+          "S": "minecraft:stone",
+          "T": "minecraft:torch"
+        }
+      },
+      "text": "Lights on 1, 4 and 7."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mark before lighting",
+      "text": "Lay 7 stone blocks within 12 of stock. Clear two blocks above each. Face down the path, aim at the first floor block and choose Mark a lamp path. Check the white marks on 1, 4 and 7. Leave them empty for now."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wait for my light",
+      "text": "Answer any village offer first. At stock, Make a promise. On the receipt pick Leave · lights, not Open now. Check costs and the cap (1–16 sales, default 1). Go over 12 blocks away in this dimension. After a new shop light, use Light the way → Send word there."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Walk home",
+      "text": "All 3 lit? Keep all 7 steps clear with block light 8+. Within 9 blocks of center, Inspect the path. Stay there. Choose End chapter on the receipt or Journal (bottom right) → Light the way → End chapter. Try $(l:souvenir)Homecoming ticket$(/l). Close with Stop work now."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "longlong_worksite_observer:world_guide",
+      "text": "Book, torch and red dye, in any order."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Keep your place",
+      "text": "From a question mark, Esc takes you back. Find ourscraft in Key Binds to change J.$(br2)Use the $(l:marker)Fishtail Marker$(/l) or try $(l:nocustomer)another route$(/l) if no buyers arrive.$(br2)What’s next? Press J → $(l:stars)Starlight$(/l).$(br)$(l:contents)Contents$(/l)"
+    }
+  ]
+}

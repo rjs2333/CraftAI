@@ -1,0 +1,28 @@
+{
+  "name": "Read a recipe",
+  "icon": "minecraft:crafting_table",
+  "category": "longlong_worksite_observer:notes",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Pick an output",
+      "text": "Choose Materials → Recipe layout in the journal. Find a torch by name and icon. Read the slots, alternatives and batch size. You need not share your bag. The pack may change the vanilla recipe shown here."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "minecraft:torch",
+      "text": "Coal or charcoal over a stick: 4 torches in vanilla."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Make a sign",
+      "text": "Look up an oak sign for the shop. Fill two rows with oak planks and put one stick at bottom center. For fences as well, use $(l:bill)one shared plan$(/l). For leftovers, try $(l:ideas)three ideas$(/l)."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "minecraft:oak_sign",
+      "text": "Vanilla yields 3. Check alternatives in your world."
+    }
+  ]
+}

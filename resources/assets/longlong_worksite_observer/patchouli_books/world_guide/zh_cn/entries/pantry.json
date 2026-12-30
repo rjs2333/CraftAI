@@ -1,0 +1,28 @@
+{
+  "name": "照着本档配方摆",
+  "icon": "minecraft:crafting_table",
+  "category": "longlong_worksite_observer:notes",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "先选要做的东西",
+      "text": "手账选「材料和配方 → 看配方图」，搜索火把，核对成品图标和名称。看格子位置、替代材料和一批产量。$(br2)查摆法不用先开放背包。右页引用原版配方，整合包可能改过。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "minecraft:torch",
+      "text": "煤或木炭在上，木棍在下。原版一批 4 支。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "招牌该怎么摆",
+      "text": "想挂一块店名？查「橡木告示牌」。两排橡木板占满上两行，最下面中间一根木棍。$(br2)要同时做栅栏，就把它们放进$(l:bill)同一张备料单$(/l)。只想利用剩料，读$(l:ideas)三个点子$(/l)。"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "minecraft:oak_sign",
+      "text": "原版一批 3 块。有多种材料时看本档候选。"
+    }
+  ]
+}

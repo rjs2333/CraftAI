@@ -1,0 +1,18 @@
+{
+  "name": "把这一晚印成票",
+  "icon": "minecraft:map",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "选一张真回执",
+      "text": "「归家灯火」要已经验过路的 B 号回执。选的是最新可追溯的一次；换路后也要看编号。「开张那天」要 S1 首单。$(br2)没有顾客也能印灯路票。只有三盏灯，还得先验。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "盖哪一枚章",
+      "text": "打开「故事与纪念 → 设计纪念票」。选配色、印章和题词，读一遍票样。满意再确认保存 PNG，不想留就返回。$(br2)大肥鱼：我会选金色。夜里走很远，也认得出这盏灯。"
+    }
+  ]
+}

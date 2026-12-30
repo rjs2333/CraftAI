@@ -44,7 +44,7 @@ import java.util.*;
 @Mod(WorkshopConfig.MOD_ID)
 public final class Observer {
     private static final int MAX_POLICY_BYTES=8192, MAX_BFS=96;
-    private static final String POLICY="serverconfig/worksite-observer.json";
+    static final String POLICY="serverconfig/worksite-observer.json";
 
     record Settings(UUID owner, Set<UUID> companions, String dimension, Policy.Scope scope,
                     boolean review, boolean roles, boolean bag, boolean ledgerEnabled, boolean fixtureLift, boolean fixtureGuard,
@@ -65,9 +65,10 @@ public final class Observer {
                 settings.owner(), body.getUUID(), settings.dimension(), level.getGameTime()), settings);
     }
 
-    public Observer(ModContainer container) {
+    public Observer(ModContainer container, net.neoforged.bus.api.IEventBus modBus) {
         this();
         WorkshopConfig.register(container);
+        JournalItems.register(modBus);
     }
 
     // Package-private for the standalone SDK registration tests (no mod container).
@@ -102,6 +103,7 @@ public final class Observer {
             numen.api("mystical", "Read the current Mystical Agriculture Awakening recipe and one authorised altar.", MysticalAwakeningApi.class);
             numen.api("runic", "Read the approved local runic altar.", RunicAltarApi.class);
             numen.api("cooperation", "Read the local division of labour.", CooperationApi.class);
+            numen.api("studio", "Compose stories, explore machines and record your own methods.", StarStudio.class);
         });
     }
     public record Observation(@Doc("observed, partial, or scope_unavailable; never a claim about all worksite stock") String status,
@@ -163,12 +165,14 @@ public final class Observer {
 
     /** One approved, loaded, visible exact block; never enumerate other catalogued sites. */
     static boolean visibleStation(NumenPlayer body, Settings settings, Policy.Cell at, String block) {
-        var origin = cell(body.blockPosition());
-        if (origin.distance2(at) > (long) settings.scope().radius() * settings.scope().radius()
-                || !settings.scope().approved().contains(new Policy.Site(at, Policy.Kind.STATION, block))) {
-            return false;
-        }
-        var view = new View(body.serverLevel(), body, settings.scope().radius());
+        return settings.scope().approved().contains(new Policy.Site(at, Policy.Kind.STATION, block))
+                && stationInSight(body, at, block, settings.scope().radius());
+    }
+
+    /** Geometry and interaction checks only. The caller must already have authority for this site. */
+    static boolean stationInSight(NumenPlayer body, Policy.Cell at, String block, int radius) {
+        if (cell(body.blockPosition()).distance2(at) > (long) radius * radius) return false;
+        var view = new View(body.serverLevel(), body, radius);
         return view.loaded(at) && view.permitted(at) && view.visible(at) && block.equals(view.identity(at));
     }
 
@@ -262,7 +266,7 @@ public final class Observer {
      * is metadata. Do not serialize inventory or call canOpen (sound/message side effects).
      * If names, modules or field type differ, deny every otherwise eligible stock read.
      */
-    private static final class LockMetadata {
+    static final class LockMetadata {
         private static final Field FIELD=resolve();
         private static Field resolve(){
             try {
@@ -272,7 +276,7 @@ public final class Observer {
                 return null;
             }
         }
-        private static boolean unlocked(BaseContainerBlockEntity container){
+        static boolean unlocked(BaseContainerBlockEntity container){
             if(FIELD==null)return false;
             try {
                 return LockCode.NO_LOCK.equals(FIELD.get(container));

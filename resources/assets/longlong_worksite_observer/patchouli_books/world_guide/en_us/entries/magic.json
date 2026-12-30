@@ -1,0 +1,18 @@
+{
+  "name": "What is stored?",
+  "icon": "minecraft:amethyst_shard",
+  "category": "longlong_worksite_observer:industry",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Cost or contents?",
+      "text": "Example from Ars Nouveau: a recipe describes Source needed. A jar reading tells you what is stored in that jar. Do not add the two numbers. Check compatibility first. A plain furnace remains useful without this mod."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Unknown is not zero",
+      "text": "Only an authorized, supported station in range can yield a reading. One finite Source Jar is not a whole production line. Unknown is not zero. Check the target and sample time as in $(l:workshop)checkups$(/l) before relying on a value."
+    }
+  ]
+}

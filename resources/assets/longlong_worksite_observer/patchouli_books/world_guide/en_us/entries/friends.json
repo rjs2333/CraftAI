@@ -1,0 +1,28 @@
+{
+  "name": "Crew: chest or maid",
+  "icon": "minecraft:emerald",
+  "category": "longlong_worksite_observer:people",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Choose the receiver",
+      "text": "Choose Companions → Team relay. Aim at an awake, free adult villager. Select one trade for 1 emerald. Gather the goods. Reserve a single chest with room for payment before trading. No maid mod needed."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trade just once",
+      "text": "Use the same villager and trade row once. Collect payment and close. Open that chest yourself, put in 1 new emerald, close and aim at it to check. Example: your purse goes 2 to 3 to 2, chest 7 to 8. Old cash does not count."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Optional maid",
+      "text": "With a compatible maid mod, connect your companion. Instead of the chest, select that companion’s standing, idle maid with pickup enabled and space. Both of you need sight within 8 blocks. Otherwise use a chest."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Watch the pickup",
+      "text": "After one agreed trade, stand within 4 blocks of the maid. Drop just 1 emerald at her feet and wait for pickup evidence. Do not drop another. Track down a lost item; no replacements appear. Read $(l:tales)crew stories$(/l) afterward."
+    }
+  ]
+}

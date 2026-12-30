@@ -1,0 +1,18 @@
+{
+  "name": "A keepsake ticket",
+  "icon": "minecraft:map",
+  "category": "longlong_worksite_observer:memories",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Choose a receipt",
+      "text": "Homecoming uses the latest traceable path inspection (B). If the road changed, check the number. Opening day needs your first sale (S1).$(br2)No buyer? Inspect all three lights and print a path ticket."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Choose your stamp",
+      "text": "Pick Keepsake under Mementos. Choose colours, a stamp and a caption. Preview it, then save the PNG or go back.$(br2)Dafeiyu: I’d pick gold. I can spot that light a long way from home."
+    }
+  ]
+}

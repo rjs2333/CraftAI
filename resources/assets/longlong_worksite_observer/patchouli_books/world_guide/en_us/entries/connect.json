@@ -1,0 +1,38 @@
+{
+  "name": "Pick up the thread",
+  "icon": "minecraft:ender_pearl",
+  "category": "longlong_worksite_observer:worlds",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Meet in the world",
+      "text": "In a private world, aim at your MineAI companion. Pick Companions → Select companion. Check owner, dimension and partner. Wait for them to load. Reselecting clears follow and delivery. Switching also revokes QQ shop access and advice."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Same friend",
+      "text": "Use Ours Craft World for desktop chat or $(l:ink)Work together$(/l). Press F8 to check chat and game connections separately. Messages may use model credits.$(br2)See pairing ahead. Shops, path lights, inspections and local stories work offline."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Private messages",
+      "text": "Linked QQ? Register a managed stock chest. A stall alone won’t do. No need to open. Enable shop features and connect your companion in the bound dimension. Pick Permissions → QQ & tips → Allow QQ. Chat can check or stop, not open, change prices or grant access."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ask first",
+      "text": "Shops need no model. While open: Village → Shop ideas → Allow suggestions for 1–3 tips. These may use model credits but never act for you. New shifts add no tips. Muting ends permission. See $(l:watch)share a view$(/l) or $(l:voice)voice drafts$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "First pairing",
+      "text": "Enable MineAI’s external brain and Co-op. Select your companion. In Coopanion, open World extensions → Ours Craft World → Connect game.$(br2)Import from local MineAI. Confirm read-only pairing with the same companion. Already paired? Test game connection."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When she can act",
+      "text": "Return to her dimension and wait for her to load. To let her use items, confirm Starlight → Skills → Work together. Tell her your goal via F8 or desktop chat.$(br2)End session or leave the world to take back the tools. Items stay put."
+    }
+  ]
+}

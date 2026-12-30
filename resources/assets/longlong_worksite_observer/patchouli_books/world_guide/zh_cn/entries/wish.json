@@ -1,0 +1,18 @@
+{
+  "name": "愿望清单：第一颗绿宝石",
+  "icon": "minecraft:item_frame",
+  "category": "longlong_worksite_observer:life",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "今天想做什么",
+      "text": "「故事与纪念 → 听听愿望」里，做过第一单，可以选把绿宝石挂起来。还没开店，试试羊毛彩虹或蜜蜂。$(br2)到想摆展示框的地方再答应，记的是脚下的位置。也可以推迟或拒绝。$(br2)想给她选个家？去「星灯 → $(l:dreams)她的梦$(/l)」。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "门边留个位置",
+      "text": "亲手放展示框，放进一颗绿宝石。回约定处附近核对；只看现在有没有挂好，不认定它就是那天赚的那一颗。$(br2)搬家了？在新址改约，只能改已经答应、还没实现的愿望。"
+    }
+  ]
+}

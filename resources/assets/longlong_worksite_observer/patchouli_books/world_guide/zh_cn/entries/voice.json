@@ -1,0 +1,18 @@
+{
+  "name": "放下按键，继续说话",
+  "icon": "minecraft:goat_horn",
+  "category": "longlong_worksite_observer:worlds",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "先选自己的麦克风",
+      "text": "F8 打开陪看和语音，选择本人麦克风，核对设备，单独开启免按键，再确认回到游戏。设置页记住设备不等于已经录音。$(br2)用私人耳麦，避开旁人。系统不会靠声音认出是谁。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "想改字再发？",
+      "text": "免按键会把识别的文字自动发到私聊。想先检查，改按住 F9 录草稿，松开后改字，确认再发。$(br2)从游戏按 F9 会先停两项分享。End 全停；普通朗读、工位和营业另管。"
+    }
+  ]
+}

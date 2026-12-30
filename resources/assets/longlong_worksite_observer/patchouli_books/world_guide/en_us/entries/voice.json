@@ -1,0 +1,18 @@
+{
+  "name": "Hands-free voice",
+  "icon": "minecraft:goat_horn",
+  "category": "longlong_worksite_observer:worlds",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Your own mic",
+      "text": "In F8, choose your own microphone. Check the device, switch on hands-free separately and confirm. Saving a device preference does not start recording. Use a private headset away from others. A device cannot identify the speaker."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Edit first?",
+      "text": "Hands-free sends recognized text automatically to private chat. To edit first, hold F9 for a draft, release, edit and confirm. F9 from play stops both sharing modes first. End stops sharing; ordinary reading and shop work are separate."
+    }
+  ]
+}

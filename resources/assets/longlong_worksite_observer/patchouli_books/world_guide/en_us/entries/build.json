@@ -1,0 +1,56 @@
+{
+  "name": "Lantern porch",
+  "icon": "minecraft:sea_lantern",
+  "category": "longlong_worksite_observer:building",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "From the doorstep",
+      "text": "Aim at the threshold center from outside. Choose Build & learn → Shop porch. It faces south: 5 wide, 4 high, 2 deep. Leave a row to the north. Clear the site, inspect the layers and lock the plan."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Lantern porch",
+      "enable_visualize": false,
+      "multiblock": {
+        "pattern": [
+          [
+            "WWWWW",
+            "PPLPP"
+          ],
+          [
+            "     ",
+            "P   P"
+          ],
+          [
+            "     ",
+            "P   P"
+          ],
+          [
+            "     ",
+            "0   C"
+          ]
+        ],
+        "mapping": {
+          "0": "minecraft:cobblestone",
+          "C": "minecraft:cobblestone",
+          "P": "minecraft:oak_planks",
+          "W": "minecraft:white_wool",
+          "L": "minecraft:sea_lantern"
+        }
+      },
+      "text": "View from the south."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Posts, then light",
+      "text": "Two blocks east and west of center, place cobblestone feet. Stack 3 oak planks on each. Extend both tops inward 1 plank. Put a sea lantern in the center. Line the north side with 5 white wool. Total: 2 cobblestone, 8 planks, 1 light, 5 wool."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Check 16 blocks",
+      "text": "In survival, wait for the lock receipt. Blue means missing and red needs attention. Existing matching blocks are not new hand placements. Check all 16 to finish. The model here is a reference. Try a $(l:relay)relay$(/l) or $(l:annex)annex$(/l)."
+    }
+  ]
+}

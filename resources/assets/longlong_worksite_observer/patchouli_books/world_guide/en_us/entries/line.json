@@ -1,0 +1,28 @@
+{
+  "name": "Two furnaces",
+  "icon": "minecraft:smooth_stone",
+  "category": "longlong_worksite_observer:industry",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Fire it twice",
+      "text": "Made stone in $(l:lab)Workshop$(/l)? Fire it again for smooth stone.$(br2)Put 1 coal in each of two empty furnaces. Keep input and output clear. Disconnect hoppers. Put a single chest nearby with room to open. Hold 2 cobblestone."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mark the line",
+      "text": "Aim at the first furnace. Open J → Starlight → Workshop → First production line. Pick First kiln.$(br2)Close the journal, aim at the other furnace and return to mark Second kiln. Repeat with the chest and pick Output chest."
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:smooth_stone",
+      "text": "Check both recipes: cobblestone → stone → smooth stone. Confirm Run two batches. Each uses 1 cobblestone from your pack and fuel in both furnaces. Check the chest after the second delivery."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Make room",
+      "text": "Chest full? Free a slot and wait for the batch already in the furnace. Keep your spare input for the next batch.$(br2)Stop ends the run. Items already delivered stay put. Check both furnaces and the chest before starting over."
+    }
+  ]
+}

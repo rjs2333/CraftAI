@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    { "item": "minecraft:stick" },
+    { "item": "minecraft:feather" },
+    [
+      { "item": "minecraft:kelp" },
+      { "item": "minecraft:seagrass" }
+    ]
+  ],
+  "result": {
+    "id": "longlong_worksite_observer:fish_marker",
+    "count": 1
+  }
+}

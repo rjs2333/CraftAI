@@ -1,0 +1,18 @@
+{
+  "name": "Ask ME first",
+  "icon": "minecraft:redstone_torch",
+  "category": "longlong_worksite_observer:industry",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A quote only",
+      "text": "With supported AE2 and GuideME, aim at your online, full-block ME Pattern Provider. Request a quote for 4 stone. Keep aiming at the same face and wait. The quote covers that network, not only local patterns."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Read the result",
+      "text": "No pattern? Supply it. Missing items? Read the list. Busy CPUs? Wait. Too little storage? Check bytes. One quote at a time. Re-aim after a change or timeout. A quote neither submits a job nor reserves items."
+    }
+  ]
+}

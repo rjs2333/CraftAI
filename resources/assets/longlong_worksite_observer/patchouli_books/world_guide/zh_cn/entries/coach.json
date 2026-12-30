@@ -1,0 +1,28 @@
+{
+  "name": "挑一条能开始的路线",
+  "icon": "minecraft:compass",
+  "category": "longlong_worksite_observer:notes",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "先看任务的动词",
+      "text": "手账 → 工坊助手 → 下一步路线。挑一条能开始的，核对前置和目标。装有支持的 FTB 任务书时，还能回到任务页。$(br2)路线解锁了，接着查材料。刚换队、交完任务或改过配方？再看一次。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "还要准备几块",
+      "text": "例：交 4 块石头，队里已交 1，包中有 2，还缺 1。若要求同时持有 4 块，仍缺 2。若只认新合成，就不能拿旧货代算。$(br2)选「只算还缺的」或$(l:me)试算 ME$(/l)，不会交任务或领奖。"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "minecraft:birch_log",
+      "text": "在 ATM10 的入门任务里，图标画的是橡木，白桦原木也算。拿一块放进背包，到「$(l:stars)星灯$(/l) → 脚印」看队伍进度。$(br2)工作台任务出现后，拆出木板，亲手合一张工作台。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "第一炉钢从哪来",
+      "text": "走 Mekanism 这条线？在任务书里找粗锇、锇锭和冶金灌注机。等队伍看得见钢锭那一项，再核对它要的是哪种钢。其他章节按各自的前置走。$(br2)任务勾上了，想知道这台机器实际做了什么？带上原料去$(l:lab)试机$(/l)。"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
@@ -45,20 +46,28 @@ def mod_info(jar):
         config = tomllib.loads(archive.read("META-INF/neoforge.mods.toml").decode())
         mod, = config["mods"]
         if mod["modId"] != "longlong_worksite_observer":
-            raise ValueError("不是 CraftAI 模组")
+            raise ValueError("不是 ourscraft 模组")
         required = {d["modId"]: d["versionRange"] for d in config["dependencies"][mod["modId"]]
                     if d["type"] == "required"}
         return {"version": mod["version"], "dependencies": required}
 
 
 def pack_world(world, folder, tracked=None):
-    release = json.loads(run("npm", "pack", "--ignore-scripts", "--json",
+    npm = "npm.cmd" if os.name == "nt" else "npm"
+    release = json.loads(run(npm, "pack", "--ignore-scripts", "--json",
                              "--cache", str(folder.parent / "npm-cache"),
                              "--pack-destination", str(folder), cwd=world, capture=True))
     entry, = release
     archive = folder / Path(entry["filename"]).name
-    allowed = {"package/package.json", "package/README.md", "package/NOTICE.md",
-               "package/LICENSE", "package/LICENSE.md", "package/docs/first-use.md"}
+    allowed = {
+        "package/package.json", "package/README.md", "package/NOTICE.md",
+        "package/LICENSE", "package/LICENSE.md", "package/CHANGELOG.md",
+        "package/docs/first-use.md", "package/docs/game-chat.md", "package/docs/expedition.zh-CN.md",
+        "package/docs/windows-install.md", "package/docs/dafeiyu-launcher.md",
+        "package/scripts/Install-World.ps1", "package/scripts/windows-world-install.mjs",
+        "package/src/dafeiyu-launcher.py", "package/src/GAME_CHAT_PROMPT.md",
+        "package/voice/asr.js",
+    }
     with tarfile.open(fileobj=io.BytesIO(archive.read_bytes()), mode="r:gz") as tar:
         files = {}
         for file in tar:
@@ -77,14 +86,14 @@ def pack_world(world, folder, tracked=None):
         if (manifest.get("name") != "cortico-world-craftai" or
                 manifest.get("cortico", {}).get("api") != 6 or
                 "package/" + manifest["main"].removeprefix("./") not in files):
-            raise ValueError("不是可加载的 CraftAI World API 6 包")
+            raise ValueError("不是可加载的 Ours Craft World API 6 包")
     version = manifest["version"]
     if not re.fullmatch(r"[0-9A-Za-z.-]+", version):
         raise ValueError("World 版本不能用于生成下载文件名")
-    output = folder / f"CraftAI-World-{version}.zip"
+    output = folder / f"ourscraft-World-{version}.zip"
     with zipfile.ZipFile(output, "w") as preview:
         for name in sorted(files):
-            dest = "CraftAI-World/" + name.removeprefix("package/")
+            dest = "ourscraft-World/" + name.removeprefix("package/")
             preview.writestr(zipfile.ZipInfo(dest), files[name], compress_type=zipfile.ZIP_DEFLATED)
     archive.unlink()
     return output, {"version": version, "corticoApi": 6}
@@ -92,14 +101,14 @@ def pack_world(world, folder, tracked=None):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--world", type=Path, required=True, help="干净的 CraftAI-World 源码检出")
+    cli.add_argument("--world", type=Path, required=True, help="桌宠扩展仓库 CraftAI-World 的干净检出")
     cli.add_argument("--out", type=Path, required=True, help="尚不存在的候选包输出目录")
     args = cli.parse_args()
     world, out = args.world.resolve(), args.out.resolve()
     if out.exists() or not out.parent.is_dir():
         raise ValueError("请指定尚不存在的输出目录，且父目录已存在")
     mod_sha, world_sha = commit(ROOT), commit(world)
-    log = run("./check", cwd=ROOT, capture=True)
+    log = run(sys.executable, "check", cwd=ROOT, capture=True)
     print(log, end="")
     last = log.strip().splitlines()[-1].split()
     if last[:4] != ["PASS", "full", "offline", "build"] or len(last) != 6:
@@ -113,7 +122,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix=".craftai-preview-", dir=out.parent) as tmp:
         folder = Path(tmp) / "assets"
         folder.mkdir()
-        copied = folder / ("CraftAI-" + info["version"] + "-mc1.21.1.jar")
+        copied = folder / ("ourscraft-" + info["version"] + "-mc1.21.1.jar")
         shutil.copyfile(jar, copied)
         tracked = set(run("git", "ls-tree", "-r", "--name-only", "-z", world_sha,
                           cwd=world, capture=True).split("\0"))

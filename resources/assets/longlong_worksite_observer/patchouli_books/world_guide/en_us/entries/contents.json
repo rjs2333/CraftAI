@@ -1,0 +1,48 @@
+{
+  "name": "Find a page",
+  "icon": "minecraft:book",
+  "category": "longlong_worksite_observer:intro",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Tonight",
+      "text": "$(l:start)First night$(/l)$(br2)$(l:stars)Starlight plans$(/l)$(br2)$(l:marker)Mark a target$(/l)$(br2)$(l:shop)Open a shop$(/l)$(br2)$(l:orders)Stock orders$(/l)$(br2)$(l:receipts)Receipts$(/l)$(br2)$(l:village)Village jobs$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Explore",
+      "text": "$(l:pantry)Recipes$(/l)$(br2)$(l:workshop)Check a machine$(/l)$(br2)$(l:lesson)Teach a skill$(/l)$(br2)$(l:build)Build together$(/l)$(br2)$(l:journey)Plan a trip$(/l)$(br2)$(l:hunt)Treasure hunt$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Remember",
+      "text": "$(l:friends)Crew and maids$(/l)$(br2)$(l:wish)Wishes$(/l)$(br2)$(l:album)Album$(/l)$(br2)$(l:story)Three lights$(/l)$(br2)$(l:souvenir)Print a ticket$(/l)$(br2)$(l:connect)Pair and talk$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quick answers",
+      "text": "$(l:settings)Permissions$(/l)$(br2)$(l:factory)Factory race$(/l)$(br2)$(l:me)ME quotes$(/l)$(br2)$(l:help)Troubleshooting$(/l)$(br2)$(l:nocustomer)No buyer$(/l)$(br2)$(l:recovery)Try again$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Stock and plans",
+      "text": "$(l:visit)Invite a regular$(/l)$(br2)$(l:bill)Shared plan$(/l)$(br2)$(l:ideas)Leftovers$(/l)$(br2)$(l:coach)Progress coach$(/l)$(br2)$(l:line)Two furnaces$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Workshop skills",
+      "text": "$(l:transfer)Skill cards$(/l)$(br2)$(l:relay)Building relay$(/l)$(br2)$(l:annex)Shop annex$(/l)$(br2)$(l:magic)Source jars$(/l)$(br2)$(l:lab)Try a machine$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Our notes",
+      "text": "$(l:tales)Crew stories$(/l)$(br2)$(l:evidence)Trace a source$(/l)$(br2)$(l:place)Name a place$(/l)$(br2)$(l:dreams)Dream by the sea$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Companionship",
+      "text": "$(l:lookout)Alerts and quiet$(/l)$(br2)$(l:watch)Share a view$(/l)$(br2)$(l:voice)Voice and drafts$(/l)$(br2)$(l:ink)Her stories$(/l)"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "合伙开店：卖一叠纸",
+  "icon": "minecraft:paper",
+  "category": "longlong_worksite_observer:market",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "先看谁收纸",
+      "text": "看看附近成年制图师的交易表，找普通纸换绿宝石，记下本次价格，关窗。$(br2)下面是假设：最多 24 张换 1 颗，至少留 3 张，每班最多 2 单。村民不一定报这个价。"
+    },
+    {
+      "type": "patchouli:image",
+      "border": false,
+      "images": [
+        "longlong_worksite_observer:textures/guide/counter.png"
+      ],
+      "text": "例：27 张在箱里，另带 1 张作样品。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "先留三张",
+      "text": "货箱放 27 张，背包另带 1 张普通纸。对准单箱点「登记货箱」，从背包选纸，填最多 24、预留 3。再对准 12 格内的另一只箱子点「指定钱箱」。$(br2)样品留在背包，不用改名物品。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "开一班试试",
+      "text": "回柜台，选「守店安排 → 开工」。限 2 单，核对两箱与用料再确认。按例成交后，钱箱多 1 颗，货箱留 3 张。$(br2)限 2 单不代表能卖两次。对方要 25 张就不卖。$(l:nocustomer)没人来？$(/l)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "想自己卖一单",
+      "text": "手动摊选单箱、商品和预留。取足货物，右击原村民，在交易窗选约好的那行收款。关窗查摊位账本。再请他来，读$(l:visit)熟客到店$(/l)。$(br2)共箱时，同种货取较高预留。主动改摊位上同种货的预留可立即生效，仍要守托管下限。"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "什么时候停",
+      "text": "每 24000 游戏刻换班。停业、换柜台或重进不重置本班成交数。「立即停业」只停托管，取消未触发的预约，不关手动摊。$(br2)手动摊打烊，或换商品使共箱旧货预留降低，也会停托管、取消预约。再开摊不等于复业，得重新确认开工。"
+    }
+  ]
+}

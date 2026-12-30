@@ -2,11 +2,11 @@
 
 ATM10 的 Auto Forge 多条配方会消耗邪恶工艺的血，部分首星组件也直接用到装备中的血。此前仓库能确认星坛是否成型，不能查血液注入配方、Blood Infuser 或 Dark Tank。本改动只补 EvilCraft，不重写星坛。
 
-固定组合是 Minecraft 1.21.1 / NeoForge **21.1.268** / MineAI 0.1.4；可选模组使用 ATM10 8.7 manifest 的 [EvilCraft 1.2.103](https://www.curseforge.com/minecraft/mc-mods/evilcraft/files/9775993) 和 [Cyclops Core 1.30.2](https://github.com/CyclopsMC/CyclopsCore/releases/tag/1.21.1-1.30.2)。原包文件号分别为 9775993 和 9626282。未安装可选依赖时其余 CraftAI 工具仍可注册。
+固定组合是 Minecraft 1.21.1 / NeoForge **21.1.268** / MineAI 0.1.4；可选模组使用 ATM10 8.7 manifest 的 [EvilCraft 1.2.103](https://www.curseforge.com/minecraft/mc-mods/evilcraft/files/9775993) 和 [Cyclops Core 1.30.2](https://github.com/CyclopsMC/CyclopsCore/releases/tag/1.21.1-1.30.2)。原包文件号分别为 9775993 和 9626282。未安装可选依赖时其余 ourscraft 工具仍可注册。
 
 ## Lua 用法
 
-沿用当前 CraftAI 的隔离工坊授权，从同档已授权的 MineAI 调用；坐标请换成玩家批准的、同伴能看见的本地工位。
+沿用当前 ourscraft 的隔离工坊授权，从同档已授权的 MineAI 调用；坐标请换成玩家批准的、同伴能看见的本地工位。
 
 ```lua
 local r = workshop.evilcraft.blood_recipe('evilcraft:blood_infuser/base/dark_power_gem')
