@@ -122,7 +122,13 @@ final class ShoreScreen extends JournalFrame {
                     || !fresh.favorites().equals(scene.favorites()) || scene.day() != fresh.day();
             scene = fresh;
             if (changed) {
-                if (reset) { live = true; playing = false; select(null); }
+                if (reset) {
+                    live = true;
+                    playing = false;
+                    selected = null;
+                    photo = null;
+                    photograph.release();
+                }
                 day = live ? scene.day() : Math.min(day, scene.day());
                 rebuild();
             }
@@ -160,8 +166,19 @@ final class ShoreScreen extends JournalFrame {
     }
 
     private void rebuild() {
+        Memory match = selected == null ? null : find(selected.id());
+        if (!java.util.Objects.equals(match, selected)) select(match);
+        else {
+            layoutMemories();
+            controls();
+        }
+    }
+
+    private String focus() { return selected == null ? "" : selected.id(); }
+
+    private void layoutMemories() {
         frame = -1;
-        hits = ShoreArt.hits(scene, day);
+        hits = ShoreArt.hits(scene, day, focus());
         icons = hits.stream().filter(h -> !h.illustration()).map(h -> {
             String key = switch (h.id()) {
                 case "first:star" -> "allthetweaks:atm_star";
@@ -172,9 +189,6 @@ final class ShoreScreen extends JournalFrame {
             var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(key));
             return item == Items.AIR ? null : new Icon(item.getDefaultInstance(), h);
         }).filter(java.util.Objects::nonNull).toList();
-        Memory match = selected == null ? null : find(selected.id());
-        if (!java.util.Objects.equals(match, selected)) select(match);
-        else controls();
     }
 
     private Memory find(String id) {
@@ -193,11 +207,25 @@ final class ShoreScreen extends JournalFrame {
         select(list.get(selected == null ? 0 : (list.indexOf(selected) + 1) % list.size()));
     }
 
-    private int cardWidth() { return Math.min(232, width - 30); }
+    private int cardWidth() { return Math.clamp(panel * 43 / 100, 132, 232); }
+
+    // Keep the chosen painting (or the original if unpainted) in view while reading.
+    private boolean cardOnRight() {
+        if (photo != null) return false;
+        ShoreArt.Hit subject = null;
+        for (var hit : hits) {
+            if (hit.id().equals(selected.id())) {
+                subject = hit;
+                if (hit.illustration()) break;
+            }
+        }
+        return subject != null && subject.x() + subject.w() / 2 < W / 2;
+    }
     private int rows() { return Math.min(10, (bottom - y - 43) / 11); }
 
     private void select(Memory m) {
         selected = m;
+        layoutMemories();
         scroll = 0;
         photograph.release();
         photo = null;
@@ -218,7 +246,7 @@ final class ShoreScreen extends JournalFrame {
     private void toggle() {
         clean = !clean;
         layoutArt();
-        select(null);
+        controls();
         if (clean) say("轻点画面或按 F1 返回");
     }
 
@@ -250,10 +278,11 @@ final class ShoreScreen extends JournalFrame {
     }
 
     private void updateImage() {
-        long now = ticks / 3;
-        if (now == frame) return;
-        frame = now;
-        image = ShoreArt.render(scene, day, (int)frame);
+        if (frame == ticks) return;
+        frame = ticks;
+        var nextImage = ShoreArt.render(scene, day, ticks, focus());
+        if (image == nextImage) return;
+        image = nextImage;
         if (pixels == null) {
             pixels = new DynamicTexture(W, H, false);
             canvas = minecraft.getTextureManager().register("ourscraft_shore", pixels);
@@ -275,7 +304,11 @@ final class ShoreScreen extends JournalFrame {
     }
 
     private int marker(long d) { return 12 + (int)Math.round((width - 24) * (double)d / scene.day()); }
-    private void drag(double mx) { seek(Math.round((mx - 12) / (width - 24) * scene.day())); }
+    private long dateAt(double mx) {
+        return Math.clamp(Math.round((mx - 12) / (width - 24) * scene.day()), 0L, scene.day());
+    }
+
+    private void drag(double mx) { seek(dateAt(mx)); }
 
     private Memory hit(double mx, double my) {
         int i = (int)((mx - x) * W / panel), j = (int)((my - y) * H / (bottom - y));
@@ -328,7 +361,7 @@ final class ShoreScreen extends JournalFrame {
             case InputConstants.KEY_TAB -> { if (!clean) cycle(); }
             case InputConstants.KEY_F -> request("favorite");
             case InputConstants.KEY_E -> export();
-            case InputConstants.KEY_H -> request("hide");
+            case InputConstants.KEY_H -> { if (!clean && selected != null) request("hide"); }
             case InputConstants.KEY_U -> request("restore");
             case InputConstants.KEY_SPACE -> play();
             default -> { return super.keyPressed(k, scan, mods); }
@@ -378,7 +411,7 @@ final class ShoreScreen extends JournalFrame {
         int cursor = marker(day);
         g.fill(cursor-2, t-4, cursor+3, t+6, GOLD);
         if (selected != null) {
-            int l = x + 7, w = cardWidth();
+            int w = cardWidth(), l = cardOnRight() ? right - w - 7 : x + 7;
             int count = Math.min(rows(), lines.size() - scroll);
             g.fill(l, y+6, l+w, y+39+count*11, 0xF30E2939);
             g.fill(l, y+6, l+2, y+39+count*11, GOLD);
@@ -398,5 +431,10 @@ final class ShoreScreen extends JournalFrame {
             if (hover != null) g.renderTooltip(font, Component.literal(hover.title()), mx, my);
         }
         super.render(g, mx, my, partial);
+        if (my >= height - 40 && my < height - 22) {
+            long date = dateAt(mx);
+            var label = date == 0 ? "相遇之前" : "第 " + date + " 天" + (scene.favorites().contains(date) ? " · 已收藏" : "");
+            g.renderTooltip(font, Component.literal(label), mx, my);
+        }
     }
 }

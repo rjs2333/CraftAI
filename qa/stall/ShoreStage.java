@@ -93,7 +93,46 @@ final class ShoreStage extends StarActions {
             log("PASS " + scene + " clicks, replay, save/rejoin, restore and export");
             return true;
         });
-        if (!old && !atm) forgetEmerald();
+        if (!old && !atm) {
+            forgetEmerald();
+            shortAnimation();
+        }
+    }
+
+    private void shortAnimation() {
+        String recipe = """
+                {"version":1,"name":"Blink","width":1,"height":1,"frames":[
+                 {"name":"a"},{"name":"b"},{"name":"c","ops":[{"op":"pixel","color":"#FF0000"}]}]}
+                """;
+        server("third frame only, default duration", p -> {
+            var status = Shore.illustrate(p.serverLevel().getServer(), p.getUUID(), p.level().dimension(),
+                    identity, hidden, "Blink", "100 ms", recipe);
+            check(status.equals("ok"), "save animation: " + status);
+            return true;
+        });
+        verifyBlink("before restart");
+        doNext("close before blink reload", mc -> mc.setScreen(null));
+        server("restart after saving Blink", p -> {
+            departing = p.serverLevel().getServer();
+            reopen = true;
+            return true;
+        });
+        server("new logical server", p -> p.serverLevel().getServer() != departing);
+        client("back in world", mc -> mc.screen == null && mc.player != null);
+        journal();
+        open();
+        verifyBlink("after restart");
+    }
+
+    private void verifyBlink(String when) {
+        visible("Blink " + when, s -> {
+            var m = byId(s, hidden.id());
+            return m != null && m.art() != null && m.art().title().equals("Blink")
+                    && m.art().animation().frames().stream().map(ShoreData.Frame::duration).toList()
+                    .equals(List.of(100,100,100));
+        });
+        doNext("watch blink " + when, mc -> ShoreFrames.watchBlink(hidden.id()));
+        client("two full cycles " + when, mc -> ShoreFrames.blinkComplete());
     }
 
     private static final List<String> THEMES = List.of("海边留灯", "绯红熔河", "静紫浮岛", "末地云城",
@@ -308,12 +347,12 @@ final class ShoreStage extends StarActions {
                 int index = frame;
                 client("Pixelbolt lit window " + index, mc -> {
                     long t = (long)read(mc.screen, "frame");
-                    if (t < 0 || t * 150 % 2000 / 500 != index) return false;
+                    if (t < 0 || t * 50 % 2000 / 500 != index) return false;
                     var hit = ((List<?>)read(mc.screen, "hits")).stream().map(longlong.worksite.ShoreArt.Hit.class::cast)
                             .filter(h -> h.illustration() && h.id().equals(hidden.id())).findFirst().orElseThrow();
                     var image = ShorePictures.image(mc.screen);
                     var art = hidden.art();
-                    var rows = art.at(t * 150);
+                    var rows = art.at(t * 50);
                     for (int y = 0; y < rows.size(); y++) for (int x = 0; x < rows.get(y).length(); x++) {
                         int c = ShoreData.DIGITS.indexOf(rows.get(y).charAt(x));
                         if (c >= 0) check((image.getRGB(hit.x()+x, hit.y()+y) & 0xffffff)

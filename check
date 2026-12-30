@@ -89,6 +89,9 @@ def package(temp, classes):
     entries[META] = Path("resources", META).read_bytes()
     entries["META-INF/licenses/Pixelbolt.txt"] = Path("licenses/Pixelbolt.txt").read_bytes()
     entries["assets/longlong_worksite_observer/shore/tower.json"] = Path("docs/pixelbolt-tower.json").read_bytes()
+    atlas = f"assets/{mod['modId']}/shore/bay.rgb565"
+    entries[atlas] = (Path("resources") / atlas).read_bytes()
+    require(len(entries[atlas]) == 4 * 384 * 216 * 2, "invalid shore atlas")
     # Keep the archive restricted to the mod's own player-facing resource trees.
     for kind, folders in {
         "assets": ("lang", "models/item", "textures/item", "textures/guide", "patchouli_books"),

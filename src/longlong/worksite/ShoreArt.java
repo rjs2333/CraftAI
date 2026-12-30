@@ -13,7 +13,7 @@ import longlong.worksite.ShoreData.Scene;
 
 import static java.lang.Math.*;
 
-/** The two shores, in logical pixels. All motion is sampled at six frames per second. */
+/** Scenery moves every three game ticks. Independent illustration clocks run at game tick resolution. */
 public final class ShoreArt {
     public record Hit(String id, int x, int y, int w, int h, boolean illustration) {
         public Hit(String id, int x, int y, int w, int h) { this(id, x, y, w, h, false); }
@@ -23,82 +23,77 @@ public final class ShoreArt {
     private static final int INK = 0x151d35, WOOD = 0x482b38, GOLD = 0xffb853, CREAM = 0xffefb3;
     private static volatile ShoreArt cached;
 
-    public static BufferedImage render(Scene scene, long day, int frame) {
-        return coast(scene, day).paint(frame);
+    public static BufferedImage render(Scene scene, long day, int tick) {
+        return render(scene, day, tick, "");
+    }
+
+    public static BufferedImage render(Scene scene, long day, int tick, String focus) {
+        return coast(scene, day, focus).paint(tick);
     }
 
     public static List<Hit> hits(Scene scene, long day) {
-        return coast(scene, day).hits;
+        return hits(scene, day, "");
+    }
+
+    public static List<Hit> hits(Scene scene, long day, String focus) {
+        return coast(scene, day, focus).hits;
     }
 
     // Keep one pair of static layers, not a frame history. A tick update needn't redraw the hills.
-    private static ShoreArt coast(Scene scene, long day) {
+    private static ShoreArt coast(Scene scene, long day, String focus) {
         ShoreArt a = cached;
-        if (a != null && a.day == day && a.scene.day() == scene.day() && a.scene.time() / 120 == scene.time() / 120
+        if (a != null && a.focus.equals(focus) && a.day == day && a.scene.day() == scene.day() && a.scene.time() / 120 == scene.time() / 120
                 && a.scene.theme().equals(scene.theme()) && a.scene.moon() == scene.moon() && a.scene.weather().equals(scene.weather())
                 && a.scene.season().equals(scene.season()) && a.scene.identity().equals(scene.identity())
                 && a.scene.memories().equals(scene.memories())) return a;
-        a = new ShoreArt(scene, day);
+        a = new ShoreArt(scene, day, focus);
         cached = a;
         return a;
     }
 
     private final Scene scene;
+    private final String focus;
+    private int backdropFrame = -1;
+    private int paintedTick = -1;
+    private BufferedImage backdrop, composite;
     private final ShoreWorlds world;
+    private final BayScene bay;
     private final List<String> machines = new ArrayList<>();
     private String idea = "";
     private final long day;
     private final Set<String> kinds = new HashSet<>();
     private final List<Hit> hits;
     private final List<Detail> details = new ArrayList<>();
-    private final Canvas sky = new Canvas(), land = new Canvas();
-    private final int[] shore = new int[W];
-    private final boolean night, winter, clear;
-    private final double daylight, dusk;
-    private final int sunX, sunY, leaf, grass, rim, water, sparkle;
+    private final Canvas sky = new Canvas(), land;
+    private final boolean winter, clear;
+    private final double daylight;
 
-    private ShoreArt(Scene scene, long day) {
+    private ShoreArt(Scene scene, long day, String focus) {
         this.scene = scene;
+        this.focus = focus;
         this.day = day;
         int time = scene.time() / 120 * 120;
         double elevation = sin(time * PI / 12000);
-        night = time >= 12000;
         daylight = clamp(.32 + 1.62 * elevation, 0, 1);
-        dusk = max(0, 1 - abs(elevation) * 2.8);
-        double transit = time % 12000 / 12000.;
-        sunX = 211 + (int) (28 * (transit - .5));
-        sunY = 86 - (int) (46 * abs(elevation));
+        double dusk = max(0, 1 - abs(elevation) * 2.8);
         clear = scene.weather().equals("clear");
         winter = scene.season().equals("winter");
-        leaf = switch (scene.season()) {
-            case "autumn" -> light(0x833e38, 0xd7582a);
-            case "winter" -> light(0x7799b0, 0xd1e6e9);
-            case "spring" -> light(0xce717a, 0xff9f98);
-            default -> light(0x26745c, 0x77ae40);
-        };
-        grass = winter ? light(0x819cb8, 0xd5edf1) : scene.season().equals("autumn")
-                ? light(0x966238, 0xd79139) : light(0x347151, 0x83aa45);
-        rim = winter ? 0xf6ffff : mix(grass, 0xffdf82, .56);
-        water = weather(light(0x4a9695, 0x71d8c4), 0x658694);
-        sparkle = clear ? (night && scene.moon() == 4 ? 0x83cdd0 : CREAM) : 0x95b8c3;
         world = scene.theme().equals("shore") ? null :
                 new ShoreWorlds(scene.theme(), daylight, dusk, scene.identity().hashCode());
         hits = layout();
         if (world == null) {
-            horizon();
-            landscape();
+            land = null;
+            bay = new BayScene(sky, scene, kinds, machines, idea, time);
         } else {
+            bay = null;
+            land = new Canvas();
             world.backdrop(sky, land);
+            landmarks();
         }
-        landmarks();
     }
 
     private int light(int dark, int bright) {
         return mix(dark, bright, daylight);
-    }
-
-    private int weather(int normal, int storm) {
-        return clear ? normal : mix(normal, storm, scene.weather().equals("thunder") ? .82 : .57);
     }
 
     private boolean has(String kind) {
@@ -107,7 +102,7 @@ public final class ShoreArt {
 
     // Named landmarks have stable targets even when their occupants move. Further memories
     // of a kind share eight accents, with paintings taking precedence over extra lights.
-    private record Detail(Hit hit, Art art, int[] palette, int scale) {}
+    private record Detail(Hit hit, Art art, int[] palette, int scale, int stride) {}
 
     private List<Hit> layout() {
         List<Hit> boxes = new ArrayList<>();
@@ -128,12 +123,14 @@ public final class ShoreArt {
                 if (m.art() != null) floating.add(m);
             } else extras.add(m);
         }
+        if (world == null) BayMemories.reserve(occupied, kinds);
         List<Memory> lanterns = new ArrayList<>();
-        extras.sort(java.util.Comparator.comparing(m -> m.art() == null));
+        extras.sort(java.util.Comparator.comparingInt(m -> m.id().equals(focus) ? 0 : m.art() != null ? 1 : 2));
         for (Memory m : extras.subList(0, min(8, extras.size()))) {
             if (m.art() == null) lanterns.add(m);
             else floating.add(m);
         }
+        if (world == null) floating.sort(java.util.Comparator.comparing(m -> !m.id().equals(focus)));
         for (Memory m : floating) {
             Art a = m.art();
             int w = a.at(0).getFirst().length();
@@ -141,9 +138,21 @@ public final class ShoreArt {
             int scale = clamp(18 / max(w, h), 1, 3);
             Hit anchor = landmark(m.id(), m.kind());
             Hit position = place(occupied, m.id(), anchor, max(9, w * scale), max(9, h * scale));
+            // Fit only overflow on pages with many full-size projects. Never fall
+            // back to covering the original, the two faces or the centre star.
+            int stride = 1;
+            if (position == null && scale > 1) {
+                scale = 1;
+                position = place(occupied, m.id(), anchor, max(9, w), max(9, h));
+            }
+            while (position == null && max(w, h) > 9 * stride) {
+                stride *= 2;
+                position = place(occupied, m.id(), anchor, max(9, ceilDiv(w, stride)), max(9, ceilDiv(h, stride)));
+            }
+            if (position == null) continue;
             Hit box = new Hit(m.id(), position.x, position.y, position.w, position.h, true);
             int[] palette = a.palette().stream().mapToInt(Integer::decode).toArray();
-            details.add(new Detail(box, a, palette, scale));
+            details.add(new Detail(box, a, palette, scale, stride));
             boxes.add(box);
             occupied.add(box);
         }
@@ -152,7 +161,8 @@ public final class ShoreArt {
         int slot = 0;
         for (Memory m : lanterns) {
             Hit box = null;
-            while (slot < 31 * 10) {
+            if (world == null) box = BayMemories.lantern(occupied, m.id());
+            while (world != null && slot < 31 * 10) {
                 int index = slot++ * 113 % 310;
                 int x = 7 + index % 31 * 12;
                 int row = index / 31;
@@ -164,17 +174,19 @@ public final class ShoreArt {
                 break;
             }
             if (box == null) box = place(occupied, m.id(), null, 9, 9);
+            if (box == null) continue;
             occupied.add(box);
-            details.add(new Detail(box, null, null, 1));
+            details.add(new Detail(box, null, null, 1, 1));
             boxes.add(box);
         }
-        // The two travellers sit inside the sailboat's silhouette. The client hit-tests
+        // Some worlds seat the two travellers inside the sailboat's silhouette. The client hit-tests
         // back to front, so keep their smaller target above the hull.
         boxes.sort(java.util.Comparator.comparingInt((Hit h) -> h.w * h.h).reversed());
         return List.copyOf(boxes);
     }
 
     private Hit landmark(String id, String kind) {
+        if (world == null) return BayMemories.landmark(id, kind);
         return switch (kind) {
             case "meet" -> has("travel") ? new Hit(id, 146, 149, 23, 19) : new Hit(id, 247, 127, 22, 19);
             case "emerald" -> new Hit(id, 87, 90, 15, 16);
@@ -211,7 +223,8 @@ public final class ShoreArt {
                 int dx = x + w / 2 - cx, dy = y + h / 2 - cy;
                 int score = dx * dx + dy * dy;
                 // Time and weather refresh independently of the screen's hit list.
-                if (x < 243 && x + w > 181 && y < 104 && y + h > 21) score += 50000;
+                if (world == null) score += BayMemories.penalty(x, y, w, h);
+                else if (x < 243 && x + w > 181 && y < 104 && y + h > 21) score += 50000;
                 if (score >= best) continue;
                 for (Hit b : boxes) {
                     if (x < b.x + b.w + 2 && x + w + 2 > b.x && y < b.y + b.h + 2 && y + h + 2 > b.y)
@@ -221,93 +234,8 @@ public final class ShoreArt {
                 result = new Hit(id, x, y, w, h);
             }
         }
+        if (world == null) return result;
         return result != null ? result : new Hit(id, clamp(cx - w / 2, 0, W - w), clamp(cy - h / 2, 0, H - h), w, h);
-    }
-
-    private void horizon() {
-        int zenith = weather(mix(light(0x0e1938, 0x2379b7), 0x4a497f, dusk), 0x26354c);
-        int middle = weather(mix(light(0x245671, 0x7bd5ee), 0xc06a91, dusk), 0x59748a);
-        int gold = weather(mix(light(0xffb370, 0xffedbd), 0xffb552, dusk), 0xbac5c9);
-        for (int y = 0; y < SEA; y++) {
-            int c = y < 76 ? mix(zenith, middle, y / 76.) : y < 100
-                    ? mix(middle, light(0x41838c, 0xb2e6ec), (y - 76) / 24. * (1 - dusk))
-                    : mix(mix(light(0x41838c, 0xb2e6ec), middle, dusk), gold, (y - 100) / 24.);
-            sky.box(0, y, W, 1, c);
-        }
-        for (int y = SEA; y < H; y++) {
-            double t = (y - SEA) / (double) (H - SEA);
-            sky.box(0, y, W, 1, mix(water, weather(light(0x0d1c37, 0x174472), 0x192a42), sqrt(t)));
-        }
-        sky.glow(sunX, SEA, 112, 37, gold, clear ? .27 : .12);
-        sky.glow(sunX, sunY, 61, 61, 0xffdf87, !clear ? .12 : night && scene.moon() == 4 ? .06 : .44);
-        Random r = new Random(713 ^ scene.identity().hashCode());
-        for (int i = 0; i < 340; i++) {
-            int x = r.nextInt(W), y = i < 180 ? r.nextInt(88) : 105 - x / 3 + (int) (r.nextGaussian() * 10);
-            if (hypot(x - sunX, y - sunY) < 17) continue;
-            sky.tint(x, y, i % 4 == 0 ? CREAM : 0xb2ecff,
-                    (1 - daylight) * (clear ? 1 : .23) * (.2 + r.nextDouble() * .8));
-        }
-        for (int i = 0; i < 36; i++)
-            sky.stripe(r.nextInt(W), 93 + r.nextInt(30), 5 + r.nextInt(23), gold, .32);
-        int phase = night ? scene.moon() : 0;
-        for (int y = -13; y <= 13; y++) {
-            int span = (int) sqrt(184 - y * y);
-            for (int x = -span; x <= span; x++) {
-                boolean lit = phase <= 4 ? x <= span * cos(phase * PI / 4) : x >= -span * cos(phase * PI / 4);
-                int c = lit && phase != 4 ? y > 8 || (night && (hypot(x + 6, y + 4) < 2.5
-                        || hypot(x - 4, y - 5) < 3 || hypot(x - 7, y + 1) < 2))
-                        ? 0xffdc89 : 0xfff6c3 : 0x203451;
-                sky.tint(sunX + x, sunY + y, c, clear ? 1 : .42);
-            }
-        }
-    }
-
-    private void landscape() {
-        Random r = new Random(206);
-        for (int i = 0; i < 3; i++) {
-            int color = switch (i) {
-                case 0 -> light(0x375973, 0x739aba);
-                case 1 -> light(0x214460, 0x467c9a);
-                default -> light(0x123348, 0x276071);
-            };
-            color = mix(color, 0xbc7392, dusk * .44);
-            for (int x = 0; x < W; x++) {
-                double p = x * .039 + i * 3.2;
-                double ridge = 26 + 10 * sin(p) + 6 * sin(p * 2.4) + 2 * sin(p * 5) + r.nextDouble() * 2;
-                int h = (int) (ridge * (1 - .24 * i) * min(1, .08 + abs(x - 216) / 67.));
-                land.box(x, SEA - h, 1, h, color);
-                if (i == 0 && h > 31) land.box(x, SEA - h, 1, (h - 30) / 2 + r.nextInt(3),
-                        mix(color, 0xffeadb, winter ? .72 : .33));
-                if (i == 2 && h > 5 && r.nextInt(3) == 0)
-                    pine(x, SEA - h + 3, 5 + r.nextInt(9), color, color);
-            }
-        }
-        land.box(0, SEA, W, 1, mix(water, CREAM, .48));
-        for (int x = 0; x < W; x++) {
-            int d = min(x, W - x);
-            shore[x] = SEA + 1;
-            if (d > (x < W / 2 ? 118 : 112)) continue;
-            boolean left = x < W / 2;
-            int base = (left ? 157 : 160) - d / 24 + (int) (sin(x * .18) * 2) - max(0, d - 106) / 2;
-            int top = left ? 137 : 122 + max(0, d - 84) / 2;
-            int stone = (x / 6 * 13) % 5;
-            land.box(x, top, 1, base - top, mix(light(0x112738, 0x284456), 0x658379, stone * .08));
-            land.box(x, base - 3, 1, 3, 0x12293b);
-            land.box(x, top, 1, 5 + stone, mix(grass, 0x103437, .59));
-            land.box(x, top, 1, 4, grass);
-            land.box(x, top, 1, 1, rim);
-            shore[x] = base;
-            if (x % 4 == 1) land.box(x - 1, base - 2, 4, 2, 0x234658);
-        }
-        for (int i = 0; i < 19; i++) {
-            int x = i < 8 ? r.nextInt(100) : 280 + r.nextInt(105);
-            pine(x, x < 100 ? 137 : 123, 27 + r.nextInt(45), light(0x143447, 0x206257), light(0x255659, 0x549050));
-        }
-        pine(374, 124, 89, light(0x0b2436, 0x153f48), light(0x154143, 0x237467));
-        pine(6, 137, 74, 0x0c2838, light(0x174149, 0x307059));
-        tree(359, 124, r);
-        tree(285, 129, r);
-        tree(94, 137, r);
     }
 
     private void landmarks() {
@@ -316,7 +244,7 @@ public final class ShoreArt {
         if (has("steel") || has("machine") || has("line")) factory();
         if (has("skill")) desk();
         if (has("home")) cottage();
-        if (world == null || has("meet") || has("photo") || has("lights") || has("home")) pier();
+        if (has("meet") || has("photo") || has("lights") || has("home")) pier();
         if (has("emerald")) {
             land.box(92, 95, 4, 43, WOOD);
             land.box(92, 96, 1, 41, 0xce8141);
@@ -326,28 +254,8 @@ public final class ShoreArt {
         }
         if (has("shop")) shop();
         if (has("garden")) garden(r);
-        if (has("travel") && world == null) lighthouse();
         if (has("nether")) portal();
         if (has("end")) island();
-    }
-
-    private void pine(int x, int y, int h, int shade, int side) {
-        land.box(x, y - h, 2, h, shade);
-        for (int i = 1; i < h * .89; i++) {
-            int w = 1 + (int) (i * .17) - i % max(4, h / 6) / 3;
-            land.box(x - w, y - h + i, w, 1, winter && i % 7 < 2 ? grass : side);
-            land.box(x, y - h + i, w + (i & 1), 1, shade);
-        }
-    }
-
-    private void tree(int x, int y, Random r) {
-        land.box(x - 2, y - 29, 4, 29, WOOD);
-        for (int i = 0; i < 23; i++) {
-            int dx = r.nextInt(19) - 9, dy = r.nextInt(16) - 8;
-            int c = mix(leaf, 0x192338, .27 + dy * .033);
-            land.oval(x + dx, y - 28 + dy, 6, 5, c);
-            land.box(x + dx - 3, y - 32 + dy, 4, 1, mix(c, CREAM, .38));
-        }
     }
 
     private void factory() {
@@ -476,7 +384,6 @@ public final class ShoreArt {
             land.box(x, 143, 4, 1, 0xf49455);
             land.box(x, 144, 1, 9, 0x8a4b36);
         }
-        for (int x = 236; x < 272; x++) shore[x] = 159;
         if (has("photo")) {
             land.line(272, 145, 278, 128, WOOD);
             land.line(284, 145, 278, 128, WOOD);
@@ -511,17 +418,6 @@ public final class ShoreArt {
         land.box(355, 127, 30, 2, 0xf5c177);
     }
 
-    private void lighthouse() {
-        land.oval(183, 122, 12, 3, INK);
-        land.box(179, 99, 8, 23, 0xe4c99f);
-        land.box(184, 99, 3, 23, 0x907572);
-        land.box(179, 105, 8, 6, 0xca4431);
-        land.box(177, 92, 12, 10, WOOD);
-        land.box(179, 94, 8, 5, CREAM);
-        land.box(180, 90, 6, 2, 0xcf5135);
-        land.box(182, 86, 1, 4, WOOD);
-    }
-
     private void portal() {
         land.oval(132, 118, 15, 6, 0x2e223b);
         land.box(125, 91, 15, 25, 0x1a1230);
@@ -538,18 +434,47 @@ public final class ShoreArt {
         }
     }
 
-    private BufferedImage paint(int frame) {
+    private BufferedImage paint(int tick) {
+        int frame = tick / 3;
+        if (backdrop == null || backdropFrame != frame) {
+            backdrop = background(frame);
+            backdropFrame = frame;
+        } else if (composite != null && !changedInk(tick)) {
+            return composite;
+        }
+        paintedTick = tick;
+        if (details.isEmpty()) return composite = backdrop;
+        // Export may still own the last image. Do not mutate a published frame.
+        composite = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
+        Canvas c = new Canvas(((DataBufferInt) composite.getRaster().getDataBuffer()).getData());
+        System.arraycopy(((DataBufferInt) backdrop.getRaster().getDataBuffer()).getData(), 0, c.pixels, 0, W * H);
+        ink(c, frame, tick * 50L);
+        return composite;
+    }
+
+    private boolean changedInk(int tick) {
+        for (Detail d : details) {
+            if (d.art != null && d.art.animation() != null
+                    && d.art.at(tick * 50L) != d.art.at(paintedTick * 50L)) return true;
+        }
+        return false;
+    }
+
+    private BufferedImage background(int frame) {
         BufferedImage image = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
         Canvas c = new Canvas(((DataBufferInt) image.getRaster().getDataBuffer()).getData());
         System.arraycopy(sky.pixels, 0, c.pixels, 0, W * H);
-        if (world == null) air(c, frame);
-        else world.animate(c, frame);
+        if (bay != null) {
+            bay.animate(c, frame);
+            if (has("star")) mainStar(c);
+            return image;
+        }
+        world.animate(c, frame);
         chimneys(c, frame);
         for (int i = 0; i < c.pixels.length; i++) {
             if (land.pixels[i] != 0) c.pixels[i] = land.pixels[i];
         }
         life(c, frame);
-        if (world == null) sea(c, frame);
         if (has("travel")) boat(c, frame);
         if (has("story")) {
             int y = 181 + wave(frame, 2);
@@ -559,7 +484,11 @@ public final class ShoreArt {
             c.box(217, y + 6, 4, 6, CREAM);
             c.box(215, y + 5, 1, 6, 0x92ffda);
         }
-        if (world == null || !clear) foreground(c, frame);
+        if (!clear) foreground(c, frame);
+        return image;
+    }
+
+    private void ink(Canvas c, int frame, long millis) {
         for (Detail d : details) {
             Hit b = d.hit;
             if (d.art == null) {
@@ -574,66 +503,37 @@ public final class ShoreArt {
                 }
                 continue;
             }
-            List<String> rows = d.art.at(frame * 150L);
-            int x = b.x + (b.w - rows.getFirst().length() * d.scale) / 2;
-            int y = b.y + (b.h - rows.size() * d.scale) / 2;
-            for (String row : rows) {
-                for (int i = 0; i < row.length(); i++) {
-                    char index = row.charAt(i);
-                    if (index != '.') c.box(x + i * d.scale, y, d.scale, d.scale, d.palette[ShoreData.DIGITS.indexOf(index)]);
+            List<String> rows = d.art.at(millis);
+            int x = b.x + (b.w - ceilDiv(rows.getFirst().length(), d.stride) * d.scale) / 2;
+            int y = b.y + (b.h - ceilDiv(rows.size(), d.stride) * d.scale) / 2;
+            for (int j = 0; j < rows.size(); j += d.stride) {
+                String row = rows.get(j);
+                for (int i = 0; i < row.length(); i += d.stride) {
+                    char index = d.stride == 1 ? row.charAt(i) : sample(rows, i, j, d.stride);
+                    if (index != '.') c.box(x + i / d.stride * d.scale, y, d.scale, d.scale, d.palette[ShoreData.DIGITS.indexOf(index)]);
                 }
                 y += d.scale;
             }
         }
-        return image;
     }
 
-    private static int wave(int frame, int amplitude) {
+    // A single lit pixel may be the entire animation. Sample the first ink
+    // in each block, as the recipe poster does, instead of skipping thin lines.
+    private static char sample(List<String> rows, int x, int y, int stride) {
+        int right = min(x + stride, rows.getFirst().length());
+        int bottom = min(y + stride, rows.size());
+        for (int j = y; j < bottom; j++) {
+            String row = rows.get(j);
+            for (int i = x; i < right; i++) {
+                char value = row.charAt(i);
+                if (value != '.') return value;
+            }
+        }
+        return '.';
+    }
+
+    static int wave(int frame, int amplitude) {
         return (int) round(amplitude * sin(frame * .28));
-    }
-
-    private void air(Canvas c, int f) {
-        Random r = new Random(817 ^ scene.identity().hashCode());
-        if (clear && daylight < .64) {
-            for (int i = 0; i < 22; i++) {
-                int x = r.nextInt(W), y = 5 + r.nextInt(74);
-                if (hypot(x - sunX, y - sunY) > 23) c.star(x, y, 1 + wave(f + i * 7, 1), CREAM);
-            }
-            int t = floorMod(f, 101);
-            if (t < 15) {
-                for (int i = 0; i < 33; i++) c.tint(142 - t * 4 + i, 10 + 2 * t - i / 2, 0xffebb1, (33 - i) / 42.);
-                c.star(142 - t * 4, 10 + 2 * t, 2, CREAM);
-            }
-        }
-        for (int i = 0; i < (clear ? 8 : 17); i++) {
-            int x = floorMod(i * 189 + floorDiv(f, i % 3 + 2), 490) - 82;
-            int y = 14 + i * 43 % 81;
-            int color = weather(light(0xa7a0b2, 0xfff7db), 0x617282);
-            int size = clear ? 8 : 17;
-            for (int j = 0; j < 14; j++) {
-                int left = r.nextInt(48);
-                int high = r.nextInt(1, size) * (35 - abs(left - 24)) / 35;
-                for (int k = 0; k <= high; k++) c.stripe(x + left, y - k, 16, color, clear ? .11 : .2);
-            }
-            c.stripe(x - 4, y + 1, 61, 0xffd7ae, .38);
-        }
-        if (scene.weather().equals("thunder") && floorMod(f, 57) < 2) {
-            int x = 277;
-            for (int y = 0; y < SEA; y++) {
-                int nx = x - 2 + r.nextInt(4) + (y % 19 == 0 ? 9 : 0);
-                c.line(x, y, nx, y + 1, 0xedffff);
-                x = nx;
-            }
-            c.glow(270, 45, 130, 90, 0xc9ecff, .43);
-        }
-        if (clear) {
-            for (int i = 0; i < 4; i++) {
-                int x = floorMod(f + 140 + 11 * i, W + 45) - 20, y = 74 + i * 3 % 7 + wave(f / 3 + i, 2);
-                int wing = wave(f * 2 + i, 2);
-                c.line(x - 3, y - wing, x, y, INK);
-                c.line(x, y, x + 3, y - wing, INK);
-            }
-        }
     }
 
     private void chimneys(Canvas c, int f) {
@@ -723,14 +623,6 @@ public final class ShoreArt {
                 lamp(c, x, y - 18, f + x);
             }
         }
-        if (has("travel") && world == null) {
-            int direction = wave(f / 2, 48);
-            for (int i = 1; i < 48; i++) {
-                int x = 183 + direction * i / 48;
-                for (int j = -i / 10; j <= i / 10; j++) c.tint(x, 96 + j, CREAM, (48 - i) * .008);
-            }
-            c.glow(183, 96, 14, 11, GOLD, .55);
-        }
         if (has("nether")) {
             c.glow(132, 104, 14, 19, 0xbc50ff, .4);
             for (int i = 0; i < 18; i++) c.dot(126 + i * 5 % 13, 113 - floorMod(f + i * 9, 23), 0xffa2f9);
@@ -760,27 +652,7 @@ public final class ShoreArt {
             }
             c.star(291, y + 5, 1, CREAM);
         }
-        if (has("star")) {
-            c.glow(188, 16, 18, 18, GOLD, .52);
-            // Five-point enamel medallion for the portable artwork, also the backing for the live item.
-            for (int j = 0; j < 15; j++) {
-                int w = switch (j) {
-                    case 0, 1 -> 0;
-                    case 2, 3 -> 1;
-                    case 4 -> 2;
-                    case 5 -> 7;
-                    case 6 -> 6;
-                    case 7 -> 5;
-                    case 8, 11, 12 -> 4;
-                    case 9, 10 -> 3;
-                    default -> 5;
-                };
-                for (int i = -w; i <= w; i++) {
-                    if (j >= 11 && abs(i) < j - 10) continue;
-                    c.dot(188 + i, 9 + j, i == -w || j == 5 ? CREAM : i < 0 ? 0xffdf69 : 0xffa32a);
-                }
-            }
-        }
+        if (has("star")) mainStar(c);
         if (has("perfect")) {
             int y = 10;
             for (int i = 0; i < 5; i++) {
@@ -788,6 +660,28 @@ public final class ShoreArt {
                 if (i < 4) c.line(x, y, x + 6, next, 0x88c6c9);
                 c.star(x, y, 2 + wave(f + i, 1), CREAM);
                 y = next;
+            }
+        }
+    }
+
+    private static void mainStar(Canvas c) {
+        c.glow(188, 16, 18, 18, GOLD, .52);
+        // Five-point enamel medallion for the portable artwork, also the backing for the live item.
+        for (int j = 0; j < 15; j++) {
+            int w = switch (j) {
+                case 0, 1 -> 0;
+                case 2, 3 -> 1;
+                case 4 -> 2;
+                case 5 -> 7;
+                case 6 -> 6;
+                case 7 -> 5;
+                case 8, 11, 12 -> 4;
+                case 9, 10 -> 3;
+                default -> 5;
+            };
+            for (int i = -w; i <= w; i++) {
+                if (j >= 11 && abs(i) < j - 10) continue;
+                c.dot(188 + i, 9 + j, i == -w || j == 5 ? CREAM : i < 0 ? 0xffdf69 : 0xffa32a);
             }
         }
     }
@@ -895,7 +789,7 @@ public final class ShoreArt {
         }
         c.line(x + 20, y - 4, x + 31 + wave(f, 3), y + 9, WOOD);
         c.box(x + 29 + wave(f, 3), y + 8, 6, 2, WOOD);
-        if (world != null && world.clouds()) {
+        if (world.clouds()) {
             c.glow(x + 8, y + 10, 24, 6, 0xffbb79, .43);
             return;
         }
@@ -913,52 +807,6 @@ public final class ShoreArt {
         glowPath(c, x + 30, y + 10, 20, f);
     }
 
-    private void sea(Canvas c, int f) {
-        Random r = new Random(257);
-        for (int y = SEA + 1; y < H; y++) {
-            int shimmer = (int) round(sin(.32 * f + y * .67) * 2);
-            for (int x = 0; x < W; x++) {
-                if (land.pixels[y * W + x] != 0) continue;
-                int depth = y - SEA;
-                int sx = clamp(x + shimmer + r.nextInt(3) - 1, 0, W - 1);
-                // One continuous horizon. A second, shorter reflection of the banks
-                // fades into it; never change the mirror plane at a pier or cliff.
-                int sy = SEA - 1 - depth;
-                double ripple = y % 3 == 0 ? .63 : 1;
-                c.tint(x, y, c.pixels[sy * W + sx], ripple * .37 * exp(-depth / 34.));
-                if (y >= 147) {
-                    int distance = y - 155;
-                    int sample = min(153, 154 - (int)(distance * 1.36));
-                    int lateral = clamp(sx + wave(f + y * 5, 2 + max(0, distance) / 6), 0, W - 1);
-                    double weight = clamp(max(143. - lateral, lateral - 214.) / 49., 0., 1.);
-                    double fade = clamp((y - 147) / 10., 0., 1.) * exp(-max(0, distance) / 47.);
-                    if (land.pixels[sample * W + lateral] != 0)
-                        c.tint(x, y, c.pixels[sample * W + lateral], .47 * weight * ripple * fade);
-                }
-            }
-            if (y % 2 == 1) {
-                int spread = 3 + (y - SEA) / 7;
-                for (int i = 0; i < 3; i++) {
-                    int offset = wave(f + y * 9 + i * 17, spread);
-                    c.stripe(sunX + offset - spread / 3, y, r.nextInt(2, spread + 3), i == 1 ? water : sparkle,
-                            clear ? .79 : .39);
-                }
-            }
-        }
-        for (int j = 0; j < 300; j++) {
-            int x = r.nextInt(W), y = SEA + r.nextInt(2, H - SEA);
-            if (land.pixels[y * W + x] != 0) continue;
-            c.stripe(x + wave(f + j, 3), y, r.nextInt(2, 14), j % 3 == 0 ? INK : water, .27 + .14 * sin(f * .27 + j));
-        }
-        if (has("lights")) for (int x : new int[]{240, 269, 294}) glowPath(c, x, 161, 24, f);
-        if (has("home")) {
-            glowPath(c, 309, 161, 29, f);
-            glowPath(c, 337, 160, 33, f);
-        }
-        if (has("steel")) glowPath(c, 27, 161, 35, f);
-        if (has("travel")) glowPath(c, 183, 126, 19, f);
-    }
-
     private static void glowPath(Canvas c, int x, int y, int length, int f) {
         for (int i = 0; i < length; i += 2) {
             int dx = wave(f + i * 7 + x, 2 + i / 6);
@@ -974,23 +822,8 @@ public final class ShoreArt {
                 int y = 190 + d / 2 + r.nextInt(8);
                 c.oval(x, y + 6, 12, 11, 0x0a2030);
                 c.line(x, y, x + wave(f + d, 2), y - 9, 0x133d41);
-                if (i % 3 == 0) c.box(x + wave(f + d, 2), y - 10, 2, 3, winter ? grass : 0xb47247);
+                if (i % 3 == 0) c.box(x + wave(f + d, 2), y - 10, 2, 3, winter ? light(0x819cb8, 0xd5edf1) : 0xb47247);
             }
-        }
-        if (clear) {
-            for (int i = 0; i < 26; i++) {
-                int x = (i % 2 == 0 ? 260 : 0) + r.nextInt(118);
-                int y = 83 + r.nextInt(96);
-                if (night) {
-                    int dx = x + wave(f / 2 + i, 4);
-                    int dy = y + wave(f + i, 3);
-                    c.glow(dx, dy, 4, 4, GOLD, .39);
-                    c.dot(dx, dy, CREAM);
-                } else if (scene.season().equals("spring") || scene.season().equals("autumn")) {
-                    c.box(x + wave(f + i, 6), 81 + floorMod(y + f, 79), 2, 1, leaf);
-                }
-            }
-            return;
         }
         boolean snow = scene.weather().equals("snow");
         for (int i = 0; i < (snow ? 157 : 246); i++) {
@@ -1002,7 +835,7 @@ public final class ShoreArt {
                 if (i % 6 == 0) c.stripe(x, y + 1, 2, 0xffffff, .69);
             } else {
                 for (int j = 0; j < speed; j++) c.tint(x - j / 4, y + j, 0xbcdff4, .12 + j * .028);
-                if (y > shore[x] && i % 3 == 0) c.stripe(x - 3, y, 5, 0xddffff, .5);
+                if (y > 0 && i % 3 == 0) c.stripe(x - 3, y, 5, 0xddffff, .5);
             }
         }
     }
@@ -1014,7 +847,7 @@ public final class ShoreArt {
     }
 
     static final class Canvas {
-        private final int[] pixels;
+        final int[] pixels;
 
         Canvas() { this(new int[W * H]); }
         Canvas(int[] pixels) { this.pixels = pixels; }

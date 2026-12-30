@@ -9,8 +9,31 @@ import longlong.worksite.ShoreData.Frame;
 public final class PixelboltTest {
     public static void main(String[] args) {
         raster();
+        playbackAndSelection();
         limits();
         invalidRecipes();
+    }
+
+    private static void playbackAndSelection() {
+        var art = ShoreRecipe.compile("Blink", "Two empty frames", """
+                {"version":1,"name":"Blink","width":1,"height":1,"frames":[
+                {"name":"one"},{"name":"two"},
+                {"name":"three","ops":[{"op":"pixel","color":"#FF0000"}]}]}
+                """);
+        var memories = new java.util.ArrayList<ShoreData.Memory>();
+        for (int i = 0; i < 10; i++)
+            memories.add(new ShoreData.Memory("page" + i, "story", 1, "Test", "Story", art));
+        var scene = new ShoreData.Scene(1, "test", 1, 0, 0, "spring", "clear", memories, List.of());
+        String focus = "page9";
+        assert ShoreArt.hits(scene, 1).stream().noneMatch(h -> h.id().equals(focus));
+        var hit = ShoreArt.hits(scene, 1, focus).stream()
+                .filter(h -> h.id().equals(focus) && h.illustration()).findFirst().orElseThrow();
+        for (int tick = 0; tick < 12; tick++) {
+            var image = ShoreArt.render(scene, 1, tick, focus);
+            boolean lit = (image.getRGB(hit.x()+4, hit.y()+4) & 0xffffff) == 0xff0000;
+            assert lit == (tick % 6 >= 4) : tick;
+        }
+        assert ShoreArt.hits(scene, 0, focus).isEmpty();
     }
 
     private static JsonObject parse(String source) {

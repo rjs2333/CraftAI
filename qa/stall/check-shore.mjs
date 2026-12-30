@@ -173,6 +173,16 @@ try {
   const poster = project.memories.find(m=>m.id===a.id).art;
   check(poster.title === '潮星' && poster.animation?.frames.length === 2 && !poster.recipe && poster.rows.length === 3, 'World animation and v1 still');
   console.log('PASS Pixelbolt Lua round-trip, World animation and v1 poster');
+  const blink = {version:1,name:'Blink',width:1,height:1,frames:[
+    {name:'a'},{name:'b'},{name:'c',ops:[{op:'pixel',color:'#FF0000'}]}
+  ]};
+  check(receipt(await invokeRecipe({...a,title:'晚灯',story:'只亮一瞬。',recipe:blink})) === 'ok','100 ms recipe');
+  const scene = (await panel()).scene;
+  const art = scene.memories.find(m=>m.id===a.id).art;
+  check(art.rows[0]==='0' && art.colors[0]==='#FF0000','nonempty poster');
+  check(isDeepStrictEqual(art.animation.frames.map(f=>[f.duration,f.rows[0]]),
+    [[100,'.'],[100,'.'],[100,'0']]),'transparent timing');
+  writeFileSync('starsworld.blink.json', JSON.stringify(scene), {flag:'wx'});
   await paint('flag', {...a, ...first}, 'ok');
   await snapshot('flag', first);
   await revise(a, 'star', star);

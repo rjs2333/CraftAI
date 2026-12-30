@@ -7,10 +7,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import longlong.worksite.Album;
+import longlong.worksite.Shore;
+import longlong.worksite.ShoreArt.Hit;
+import longlong.worksite.ShoreData.Memory;
+import longlong.worksite.ShoreData.Scene;
 import longlong.worksite.StarJournal;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -39,13 +44,15 @@ import net.neoforged.neoforge.common.IOUtilities;
 import static longlong.worksite.StarJournal.text;
 import static ourscraft.trial.Trial.*;
 
-/** One private survival save. Only the terrain, empty frame and raw supplies are fixtures. */
+/** One private survival save. Terrain, empty frame, raw supplies and the clock are fixtures. */
 final class StarDreamStage extends StarActions {
     private static final String NAME = "听潮小屋";
     private BlockPos home;
     private MinecraftServer departing;
     private boolean reopen;
     private JsonObject promise;
+    private String cover;
+    private Memory cottage;
     private String invitation;
     private int keepsake;
 
@@ -130,6 +137,7 @@ final class StarDreamStage extends StarActions {
         shot("starsdream-needs-bed");
         closeBook();
         buildHome();
+        beforeNaming();
         nameAndKeep();
         privacy();
         decline();
@@ -327,6 +335,60 @@ final class StarDreamStage extends StarActions {
         sea("step.1", "check");
     }
 
+    private long invitationDay() {
+        return promise.get("introduced").getAsLong();
+    }
+
+    private void scrollKey(int key, String label) {
+        doNext(label, mc -> {
+            DeskDriver.expect(mc.screen, "ShoreScreen");
+            check(mc.screen.keyPressed(key, 0, 0), "unhandled " + label);
+        });
+    }
+
+    private static List<Hit> landmarks(Screen screen) {
+        return ((List<?>)read(screen, "hits")).stream().map(Hit.class::cast)
+                .filter(h -> !h.illustration()).toList();
+    }
+
+    private void openScroll(boolean done) {
+        press("shore");
+        client("painted sea dream, completed=" + done, mc -> {
+            var screen = mc.screen;
+            if (screen == null || !screen.getClass().getSimpleName().equals("ShoreScreen")
+                    || read(screen, "image") == null) return false;
+            ShorePictures.image(screen);
+            var scene = (Scene)read(screen, "scene");
+            if (!done) cover = scene.identity();
+            check(!cover.isBlank() && cover.equals(scene.identity()) && scene.theme().equals("shore")
+                    && scene.day() == invitationDay() + (done ? 1 : 0) && (boolean)read(screen, "live"),
+                    "wrong cover or day");
+            var dreams = scene.memories().stream().filter(m -> m.kind().equals("dream")).toList();
+            var homes = scene.memories().stream().filter(m -> m.kind().equals("home")).toList();
+            check(dreams.size() == 1 && dreams.getFirst().id().equals("dream:sea:" + invitationDay())
+                    && dreams.getFirst().day() == invitationDay(), "missing original sea dream");
+            check(homes.equals(done ? List.of(cottage) : List.of()), "unexpected homes " + homes);
+            var hits = landmarks(screen);
+            check(hits.stream().anyMatch(h -> h.id().equals(dreams.getFirst().id()))
+                    && hits.stream().anyMatch(h -> h.id().startsWith("home:")) == done,
+                    "wrong dream or cottage landmark");
+            log("starsdream scroll day=" + scene.day() + " time=" + scene.time() + " homes=" + homes);
+            return true;
+        });
+    }
+
+    private void beforeNaming() {
+        // The house passed inspection, but neither a furnished shell nor a site is a fulfilled dream.
+        openScroll(false);
+        shot("starsdream-scroll-before");
+        scrollKey(InputConstants.KEY_ESCAPE, "return to inspected house");
+        sea("step.2", "name");
+        server("QA clock: next noon before naming; leave both event dates to the journal", p -> {
+            p.serverLevel().setDayTime(invitationDay() * 24000L + 6000);
+            return true;
+        });
+    }
+
     private void nameAndKeep() {
         press("do.name");
         client("type the name into the journal", mc -> {
@@ -341,6 +403,20 @@ final class StarDreamStage extends StarActions {
         shot("starsdream-name");
         press("do.name");
         named("keep");
+        server("named home exists before the first album page", p -> {
+            var d = journalData(p, true).getAsJsonObject("dream");
+            check(state(d, "done", 3) && atHome(d) && d.get("page").getAsInt() == 0
+                    && d.get("fulfilled").getAsLong() == invitationDay() + 1, "wrong completion date or source");
+            var scene = Shore.request(p.serverLevel().getServer(), p.getUUID(), p.level().dimension(), "", "", 0, "");
+            var homes = scene.memories().stream().filter(m -> m.kind().equals("home")).toList();
+            check(homes.size() == 1 && cover.equals(scene.identity()), "expected one home before keep");
+            cottage = homes.getFirst();
+            check(cottage.id().startsWith("home:") && cottage.day() == d.get("fulfilled").getAsLong()
+                    && cottage.title().equals(NAME) && cottage.story().equals(text("dream.home.sea").getString()),
+                    "wrong home fact " + cottage);
+            log("starsdream before keep: " + cottage);
+            return true;
+        });
         press("do.keep");
         named("album");
         server("one named page at the original site, not today's standing position", p -> {
@@ -413,10 +489,115 @@ final class StarDreamStage extends StarActions {
             verifyAlbum(p);
             return true;
         });
+        inspectScroll();
         confirm("forget");
         retired("gone");
         server("the separately saved album keeps its own page", p -> { verifyAlbum(p); return true; });
         shot("starsdream-forgotten");
+    }
+
+    private void inspectScroll() {
+        // Last chance before Forget removes both facts. Compare dates under identical daylight.
+        openScroll(true);
+        scrollKey(InputConstants.KEY_LEFT, "rewind to invitation");
+        client("dream still visible, no future home", mc -> {
+            var s = mc.screen;
+            var hits = landmarks(s);
+            return (long)read(s, "day") == invitationDay() && !(boolean)read(s, "live")
+                    && hits.stream().anyMatch(h -> h.id().equals("dream:sea:" + invitationDay()))
+                    && hits.stream().noneMatch(h -> h.id().equals(cottage.id()));
+        });
+        shot("starsdream-timeline-before");
+        scrollKey(InputConstants.KEY_RIGHT, "advance to naming");
+        client("home appears on completion day", mc -> (long)read(mc.screen, "day") == cottage.day()
+                && (boolean)read(mc.screen, "live") && landmarks(mc.screen).stream().anyMatch(h -> h.id().equals(cottage.id())));
+        shot("starsdream-timeline-home");
+        scrollKey(InputConstants.KEY_F1, "full canvas");
+        fullCanvas(false);
+        server("QA clock: sunset on the day the home was named", p -> {
+            p.serverLevel().setDayTime((cottage.day() - 1) * 24000L + 11900);
+            return true;
+        });
+        client("sunset on the same home", mc -> {
+            var scene = (Scene)read(mc.screen, "scene");
+            return scene.time() >= 11900 && scene.memories().contains(cottage);
+        });
+        shot("starsdream-scroll-sunset");
+        server("QA clock: same evening, no new journal event", p -> {
+            p.serverLevel().setDayTime((cottage.day() - 1) * 24000L + 18000);
+            return true;
+        });
+        fullCanvas(true);
+        server("QA summon MineAI on the dry platform and select by line of sight", p -> {
+            try {
+                var actor = CompanionSetup.prepare(p, p.blockPosition(), false);
+                CompanionSetup.connect(p, actor);
+                return true;
+            } catch (Exception e) { throw new AssertionError("select local companion", e); }
+        });
+        client("two companions can sit at the real home", mc -> {
+            var scene = (Scene)read(mc.screen, "scene");
+            if (scene.identity().equals(cover)) return false;
+            check(scene.memories().contains(cottage) && scene.memories().stream().anyMatch(m -> m.kind().equals("meet"))
+                    && scene.memories().stream().noneMatch(m -> m.kind().equals("travel")), "home + new companion, no trip");
+            return landmarks(mc.screen).stream().anyMatch(h -> h.id().equals("meet"));
+        });
+        shot("starsdream-scroll-together");
+        var print = new ShorePictures();
+        doNext("export our new home", mc -> {
+            check(mc.screen.keyPressed(InputConstants.KEY_E, 0, 0), "save the wall print");
+            print.snapshot(mc.screen);
+        });
+        client("finish the home print", mc -> read(mc.screen, "writing") == null);
+        server("the two of us on the jetty at 4K", p -> { print.verify(); return true; });
+        client("print saved", mc -> (int)read(mc.screen, "ticks") >= (int)read(mc.screen, "until"));
+        doNext("record the companion and home scene for a desktop render check", mc -> {
+            try {
+                java.nio.file.Files.writeString(java.nio.file.Path.of("home-scene.json"),
+                        new com.google.gson.Gson().toJson(read(mc.screen, "scene")),
+                        java.nio.file.StandardOpenOption.CREATE_NEW);
+            } catch (IOException error) { throw new AssertionError(error); }
+        });
+        scrollKey(InputConstants.KEY_F1, "restore controls");
+        doNext("click the cottage itself", mc -> {
+            ShorePictures.clickMemory(mc.screen, cottage.id(), false);
+            check(cottage.equals(read(mc.screen, "selected")), "wrong cottage story");
+        });
+        shot("starsdream-scroll-home");
+        scrollKey(InputConstants.KEY_ESCAPE, "close cottage story");
+        scrollKey(InputConstants.KEY_ESCAPE, "back to the unfolded dream");
+        named("album");
+    }
+
+    private void fullCanvas(boolean night) {
+        client(night ? "warm windows at night" : "daylight canvas", mc -> {
+            var s = mc.screen;
+            var scene = (Scene)read(s, "scene");
+            if ((int)read(s, "ticks") < (int)read(s, "until") || scene.time() < (night ? 18000 : 6000)) return false;
+            check((boolean)read(s, "clean") && s.children().isEmpty() && scene.weather().equals("clear")
+                    && scene.time() < (night ? 22000 : 11000) && scene.day() == cottage.day()
+                    && scene.memories().contains(cottage), "wrong light or home on clean canvas");
+            var image = ShorePictures.image(s);
+            // A clock refresh can reach the screen before the next painted frame. Sample the
+            // open sky across the canvas so a single twinkling star cannot pass as daylight.
+            int skyBlue = 0;
+            // Right half is forest canopy or roof; measure only the open western sky.
+            for (int x = 0; x < 130; x++) skyBlue += image.getRGB(x, 2) & 255;
+            skyBlue /= 130;
+            if (night ? skyBlue > 100 : skyBlue < 140) return false;
+            var house = landmarks(s).stream().filter(h -> h.id().equals(cottage.id())).findFirst().orElseThrow();
+            int warm = 0;
+            for (int y = house.y() + house.h() / 2; y < house.y() + house.h(); y++)
+                for (int x = house.x(); x < house.x() + house.w(); x++) {
+                    int rgb = image.getRGB(x, y);
+                    if ((rgb >> 16 & 255) >= 240 && (rgb >> 8 & 255) >= 160 && (rgb & 255) < 200) warm++;
+                }
+            log("starsdream clean day=" + scene.day() + " time=" + scene.time()
+                    + " sky blue=" + skyBlue + " warm pixels=" + warm);
+            check(!night || warm >= 12, "no warm light in the cottage");
+            return true;
+        });
+        shot(night ? "starsdream-scroll-night" : "starsdream-scroll-day");
     }
 
     private void confirm(String action) {

@@ -18,7 +18,7 @@
 | relay | BuildRelayBook、StarCrafts | 保留的完工作品、轮数和照图搭建量。作品号会前移，不以架上位置认作品。 |
 | travel | JourneyBook、AlbumSources、StarVoyages | 当前维度最近一篇已返程游记、已确认地标手记的存在、寻宝与旅程落幕。手记只证明写过，不转述正文、信件或坐标。 |
 | dream / home / garden | StarDreams、WishBook、StarTown、StarCrafts | 梦的提出、验屋取名、花园选址分开。愿望清单区分提议、约定和实现。种花、栽树等落幕可独立留下花园。 |
-| star | StarEvents、StarLab、StarIndustry | `star` 入包、`star_altar` 见证出料、`star_craft` 亲手合成；星辰落幕与首获各存各的。 |
+| star | StarEvents.sample → StarBook.firsts | 五角主星只绑定 `first:star`，即实际入包。`star_altar` 见证出料、`star_craft` 亲手合成和星辰剧情落幕分别作为故事保存。 |
 | perfect | StarTrail.event → StarBook.history | 只认 `cross.home` 落幕：离开起点至少 32 格、带星归来、另收一页相册，若选了结尾还要完成结尾。拿到星或队伍任务完成不能替代。 |
 | photo | AlbumBook、AlbumSources、JournalMemory | 当前维度已确认且未过期的页，非地点页还须匹配当前原件版本。现场照、地名页和回执插页分开描述；不传照片像素或题名。 |
 | skill | SkillNotebookData、SkillCardEvidence、StarBook.skills | 示范、导入、实做、换向和复验按证据区分。只读当前同伴写下的技能标题；文字笔记不能抵作机器出料。 |
