@@ -20,7 +20,7 @@ import static ourscraft.trial.Trial.*;
 
 /** Actual inventory -> journal clicks on the integrated client. No command or direct submission of a journal action. */
 abstract class StarActions implements Stage {
-    private record Step(String name, Predicate<Minecraft> action, Predicate<ServerPlayer> server) {}
+    private record Step(String name, Predicate<Minecraft> action, Predicate<ServerPlayer> server, int budget) {}
     private final Deque<Step> moves = new ArrayDeque<>();
     private CompletableFuture<Boolean> pending;
     private int since, next, tick;
@@ -34,7 +34,7 @@ abstract class StarActions implements Stage {
         }
         if (moves.isEmpty()) return true;
         var move = moves.getFirst();
-        check(tick - since < 600, "stalled: " + move.name);
+        check(tick - since < move.budget, "stalled: " + move.name);
         if (pending != null) {
             if (!pending.isDone()) return false;
             boolean done = pending.join();
@@ -58,8 +58,9 @@ abstract class StarActions implements Stage {
         next = tick + 5;
     }
 
-    void client(String key, Predicate<Minecraft> task) { moves.add(new Step(key, task, null)); }
-    void server(String key, Predicate<ServerPlayer> task) { moves.add(new Step(key, null, task)); }
+    void client(String key, Predicate<Minecraft> task) { client(key, 600, task); }
+    void client(String key, int budget, Predicate<Minecraft> task) { moves.add(new Step(key, task, null, budget)); }
+    void server(String key, Predicate<ServerPlayer> task) { moves.add(new Step(key, null, task, 600)); }
     void doNext(String key, Consumer<Minecraft> run) {
         client(key, mc -> { run.accept(mc); return true; });
     }

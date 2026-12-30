@@ -304,7 +304,8 @@ final class ShoreStage extends StarActions {
                     && byId(s, hidden.id()) == null, "cover state lost");
             return true;
         });
-        client("returned to world", mc -> mc.screen == null && mc.player != null);
+        // JEI rebuilds the entire ingredient index on the render thread after the server is live.
+        client("returned to world", atm ? 2400 : 600, mc -> mc.screen == null && mc.player != null);
         journal();
         open();
         visible("rejoined", s -> byId(s, hidden.id()) == null && s.favorites().equals(List.of(favorite)));
