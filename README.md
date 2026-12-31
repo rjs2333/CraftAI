@@ -4,7 +4,7 @@
 
 这里是 **游戏模组 `1.0.0-rc.1` 的候选源码**。模组列表里显示为 `ourscraft`，模组 ID 沿用 `longlong_worksite_observer`。桌宠扩展是另一个项目 Ours Craft World，单独安装。
 
-[第一次安装](docs/first-install.zh-CN.md) · [星灯手账](docs/starlight.zh-CN.md) · [我们的时光画卷](docs/time-shore.zh-CN.md) · [学一台机器](docs/starlab.zh-CN.md) · [共玩主题](docs/roadmap.zh-CN.md)
+[第一次安装](docs/first-install.zh-CN.md) · [星灯手账](docs/starlight.zh-CN.md) · [我们的时光画卷](docs/time-shore.zh-CN.md) · [学一台机器](docs/starlab.zh-CN.md) · [22 个玩法场景](docs/roadmap.zh-CN.md#22-个场景从眼前这件事开始) · [七个共玩主题](docs/roadmap.zh-CN.md#原来的七个共玩主题)
 
 ## 进游戏，试试第一张配方
 
@@ -62,6 +62,10 @@ python -X utf8 check all
 以本次 `PASS full offline build` 给出的 `build/` 路径为准。完整构建检查依赖、编译、打包并运行纯 Java 与 SDK 测试；[原版运行库测试](test/real-mc/README.md)、可选模组测试和 [Windows 隔离游戏场景](qa/stall/README.md) 分开运行。不要把测试模组装进玩家实例。
 
 [双仓打包](release/README.md)需要干净的游戏仓和 World 仓；它只生成候选文件，不执行发布或新装验收。发布前请在 `versions.json` 核对游戏模组和桌宠扩展的版本均为 `1.0.0-rc.1`。
+
+### 改了手账里的操作？
+
+先从[玩法手册](docs/roadmap.zh-CN.md)选一个受影响的场景，对照[手账操作](src/longlong/worksite/JournalAction.java)和[隔离场景](qa/stall/README.md)。入口、消耗、许可或失败结果变化时，同一 PR 改场景和对应指南；首次操作还要核对[游戏内引导](docs/in-game-first-use.zh-CN.md)。审查时写明用哪个档、操作前后看见了什么，区分源码测试与实际游玩。出包时再对照同批版本，未实现的玩法留在[设想](docs/future-play.zh-CN.md)里。
 
 ## 来源与许可
 
