@@ -353,6 +353,7 @@ final class StarDreamStage extends StarActions {
 
     private void openScroll(boolean done) {
         press("shore");
+        button(net.minecraft.network.chat.Component.literal("看画境"), false);
         client("painted sea dream, completed=" + done, mc -> {
             var screen = mc.screen;
             if (screen == null || !screen.getClass().getSimpleName().equals("ShoreScreen")

@@ -96,6 +96,7 @@ final class StarShoreWorldStage extends StarWorldStage {
         waitFor("away");
         journal();
         press("shore");
+        button(net.minecraft.network.chat.Component.literal("看画境"), false);
         client("the other dimension cannot read either paired cover", mc -> {
             if (mc.screen == null || !mc.screen.getClass().getSimpleName().equals("ShoreScreen")) return false;
             var scene = (Scene)read(mc.screen, "scene");
@@ -160,6 +161,17 @@ final class StarShoreWorldStage extends StarWorldStage {
         press("do.open");
         page("NOTES", v -> v.rows().getFirst().actions().getFirst().code().equals("close"));
         press("shore");
+        if (label.equals("open-a")) {
+            button(net.minecraft.network.chat.Component.literal("翻开相册"), false);
+            client("dated first meeting in the album", mc -> {
+                var scene = (Scene)read(mc.screen, "scene");
+                return scene != null && scene.memories().stream()
+                        .anyMatch(m -> m.kind().equals("meet") && m.day() > 0);
+            });
+            shot("album-together");
+            button(net.minecraft.network.chat.Component.literal("封面"), false);
+        }
+        button(net.minecraft.network.chat.Component.literal("看画境"), false);
         if (label.equals("open-b")) {
             button(net.minecraft.network.chat.Component.literal("换景 · 海边留灯"), false);
             button(net.minecraft.network.chat.Component.literal("珊瑚浅海"), false);

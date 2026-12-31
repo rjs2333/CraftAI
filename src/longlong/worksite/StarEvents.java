@@ -61,6 +61,7 @@ public final class StarEvents {
         if (b == null || b.data.firsts.containsKey(key) || b.data.retired.contains(key)) return;
         b.data.firsts.put(key, new StarBook.Footprint(key, item, StarBook.day(player)));
         b.changed();
+        TimeAlbum.arrive(player, b, key);
         if (StarTrail.canSpeak(player, b) && StarJournal.mayMentionFirst(player, key))
             player.displayClientMessage(StarJournal.text("first.notice", StarJournal.text("first." + key)), true);
     }

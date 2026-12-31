@@ -87,6 +87,7 @@ final class StarBook extends SavedData {
         String callMe = "";
         StarDeck.Mood mood = StarDeck.Mood.ANY;
         List<String> hand = List.of();
+        boolean cameraOff;
         Map<String, Footprint> firsts = new LinkedHashMap<>();
         // Only a category stays retired. A second pickup must not recreate a deleted first.
         Set<String> retired = new LinkedHashSet<>();
@@ -104,6 +105,7 @@ final class StarBook extends SavedData {
         boolean silent;
     }
 
+    CompoundTag negatives = new CompoundTag();
     Data data = new Data();
     boolean readable = true;
 
@@ -132,6 +134,7 @@ final class StarBook extends SavedData {
     @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         if (!readable) throw new IllegalStateException("Cannot rewrite an unknown star journal");
         tag.putInt("format", 1);
+        tag.put("negatives", negatives.copy());
         // Long bilingual Skill pages can exceed the NBT string size.
         tag.putByteArray("journal", JSON.toJson(data).getBytes(StandardCharsets.UTF_8));
         return tag;
@@ -149,6 +152,7 @@ final class StarBook extends SavedData {
                     || data.lessons == null || data.shelves == null || data.number < 0) return book;
             if (data.trip != null && (data.trip.start == null || data.trip.ticket == null
                     || data.trip.step < 0 || data.trip.count < 0)) return book;
+            book.negatives = tag.getCompound("negatives");
             book.data = data;
             book.readable = true;
         } catch (JsonParseException invalid) {

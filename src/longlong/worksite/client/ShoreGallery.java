@@ -16,14 +16,18 @@ final class ShoreGallery extends JournalFrame {
     static final List<String> NAMES = List.of("海边留灯", "绯红熔河", "静紫浮岛", "末地云城",
             "珊瑚浅海", "麦田村庄", "晶洞星河", "极光雪原");
     private static final int W = 384, H = 216;
-    private final ShoreScreen shore;
+    private final java.util.function.Consumer<String> choose;
     private final Scene scene;
     private ResourceLocation atlas;
     private int tile, rise, left, top;
 
     ShoreGallery(ShoreScreen shore, Scene scene) {
-        super(shore, Component.literal("为这一天换一幅风景"), Items.PAINTING);
-        this.shore = shore;
+        this(shore, scene, shore::choose);
+    }
+
+    ShoreGallery(JournalFrame shore, Scene scene, java.util.function.Consumer<String> choose) {
+        super(shore, Component.literal("为时光画卷选一幅封面"), Items.PAINTING);
+        this.choose = choose;
         this.scene = scene;
     }
 
@@ -41,7 +45,7 @@ final class ShoreGallery extends JournalFrame {
         if (atlas == null) {
             var texture = new DynamicTexture(W * 4, H * 2, false);
             var pixels = texture.getPixels();
-            var empty = new Scene(1, scene.identity(), 1, scene.time(), scene.moon(), scene.season(),
+            var empty = new Scene(1, scene.identity(), 1, 12000, 0, "spring",
                     "clear", List.of(), List.of());
             for (int i = 0; i < NAMES.size(); i++) {
                 var art = ShoreArt.render(empty.withTheme(ShoreData.THEMES.get(i)), 1, 0);
@@ -56,7 +60,7 @@ final class ShoreGallery extends JournalFrame {
 
     private void choose(String theme) {
         onClose();
-        if (minecraft.screen == shore) shore.choose(theme);
+        if (minecraft.screen == parent) choose.accept(theme);
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {

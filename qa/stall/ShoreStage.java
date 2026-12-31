@@ -50,7 +50,24 @@ final class ShoreStage extends StarActions {
         journal();
         shot("shore-entry");
         sample("StarScreen");
-        open();
+        if (old) {
+            press("shore");
+            albumButton("翻开相册");
+            albumButton("下一页");
+            client("legacy pages have no invented photographs", mc -> album(mc.screen).prints().isEmpty()
+                    && has(album(mc.screen).scene(), "lights"));
+            shot("album-legacy");
+            albumButton("封面");
+            albumButton("换封面");
+            albumButton("麦田村庄");
+            client("village cover does not imply a visit", mc -> album(mc.screen).scene().theme().equals("village")
+                    && !has(album(mc.screen).scene(), "village"));
+            shot("album-wheat");
+            albumButton("换封面");
+            albumButton("海边留灯");
+            client("original cover", mc -> album(mc.screen).scene().theme().equals("shore"));
+            albumButton("看画境");
+        } else open();
         visible("first view", s -> {
             identity = s.identity();
             check(!identity.isBlank() && s.favorites().isEmpty(), "new cover expected");
@@ -250,6 +267,7 @@ final class ShoreStage extends StarActions {
 
     private void open() {
         press("shore");
+        button(net.minecraft.network.chat.Component.literal("看画境"), false);
         client("live shore loaded", mc -> mc.screen != null
                 && mc.screen.getClass().getSimpleName().equals("ShoreScreen") && read(mc.screen, "image") != null);
     }
@@ -309,8 +327,61 @@ final class ShoreStage extends StarActions {
         throw new AssertionError("no walkable village piece at " + pos);
     }
 
+    private byte[] villagePhoto;
+
+    private void albumButton(String name) {
+        button(net.minecraft.network.chat.Component.literal(name), false);
+    }
+
+    private static longlong.worksite.TimeAlbum.Book album(Screen screen) {
+        return (longlong.worksite.TimeAlbum.Book)read(screen, "book");
+    }
+
     private void firstSteps(BlockPos start) {
+        key(GLFW_KEY_ESCAPE, "back to stars before arrival");
+        press("shore");
+        client("blank album", mc -> album(mc.screen) != null && album(mc.screen).scene().memories().isEmpty());
+        shot("album-cover");
+        albumButton("翻开相册");
+        shot("album-title");
+        albumButton("自动摄影 · 开");
+        client("camera disabled", mc -> !album(mc.screen).automatic());
+        albumButton("自动摄影 · 关");
+        client("camera enabled", mc -> album(mc.screen).automatic());
+        doNext("return to first person", mc -> mc.setScreen(null));
         server("enter generated snow village", ShoreStage::arrive);
+        server("village photo developed", p -> {
+            var book = longlong.worksite.TimeAlbum.open(p.serverLevel().getServer(), p.getUUID(),
+                    p.level().dimension(), "", "", 0, "");
+            var print = book.prints().get("first:village");
+            if (print == null || print.png().length == 0) return false;
+            try {
+                var image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(print.png()));
+                check(image.getWidth() == 960 && image.getHeight() == 540, "print size");
+                var palette = new HashSet<Integer>();
+                for (int x = 0; x < 960; x+=8)
+                    for (int y = 0; y < 540; y+=8) palette.add(image.getRGB(x,y));
+                check(palette.size() > 150, "empty landscape");
+            } catch (java.io.IOException failed) { throw new AssertionError(failed); }
+            villagePhoto = print.png().clone();
+            log("village " + print.place() + " PNG bytes " + villagePhoto.length);
+            return true;
+        });
+        client("camera untouched", mc -> mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson());
+        shot("album-player");
+        journal();
+        press("shore");
+        albumButton("翻开相册");
+        albumButton("下一页");
+        client("on photo page", mc -> read(mc.screen, "picture") != null && (int)read(mc.screen,"page") == 0);
+        shot("album-first");
+        doNext("zoom", mc -> check(mc.screen.mouseClicked(mc.screen.width*.3,mc.screen.height*.5,0),"photo"));
+        shot("album-zoom");
+        doNext("close zoom", mc -> mc.screen.keyPressed(GLFW_KEY_ESCAPE,0,0));
+        albumButton("夹书签");
+        albumButton("取下书签");
+        albumButton("封面");
+        albumButton("看画境");
         visible("first village, no log", s -> byId(s, "first:village") != null && !has(s, "log"));
         shot("step-village");
         doNext("read the sign", mc -> ShorePictures.clickMemory(mc.screen, "first:village", false));
@@ -326,6 +397,26 @@ final class ShoreStage extends StarActions {
         server("birch in bag", p -> p.getInventory().countItem(Items.BIRCH_LOG) == 1);
         visible("log and village", s -> byId(s, "first:log") != null && byId(s,"first:log").day() == 2
                 && byId(s, "first:village").day() == 1 && !has(s, "steel") && !has(s, "machine") && !has(s, "star"));
+        server("log photo developed separately", p -> {
+            var book = longlong.worksite.TimeAlbum.open(p.serverLevel().getServer(), p.getUUID(),
+                    p.level().dimension(), "", "", 0, "");
+            var print = book.prints().get("first:log");
+            if (print == null || print.png().length == 0) return false;
+            check(!java.util.Arrays.equals(print.png(), villagePhoto), "duplicate plates");
+            return true;
+        });
+        key(GLFW_KEY_ESCAPE, "leave landscape for log print");
+        press("shore");
+        albumButton("最新一页");
+        client("latest page is the birch log", mc -> {
+            var b = album(mc.screen);
+            return b.scene().memories().get((int)read(mc.screen,"page")).id().equals("first:log")
+                    && read(mc.screen,"picture") != null;
+        });
+        shot("album-log");
+        albumButton("封面");
+        albumButton("看画境");
+        visible("landscape after log print", s -> has(s, "log"));
         shot("step-log");
         doNext("read the log", mc -> ShorePictures.clickMemory(mc.screen, "first:log", false));
         key(GLFW_KEY_ESCAPE, "close log");
@@ -447,6 +538,26 @@ final class ShoreStage extends StarActions {
         journal();
         open();
         visible("rejoined", s -> byId(s, hidden.id()) == null && s.favorites().equals(List.of(favorite)));
+        if (!old && !atm) {
+            key(GLFW_KEY_ESCAPE, "stars after rejoin");
+            press("shore");
+            albumButton("翻开相册");
+            albumButton("下一页");
+            client("saved village and hidden log", mc -> {
+                var b = album(mc.screen);
+                return read(mc.screen,"picture") != null && b.scene().theme().equals("aurora")
+                        && !b.prints().containsKey("first:log")
+                        && java.util.Arrays.equals(villagePhoto, b.prints().get("first:village").png());
+            });
+            shot("album-return");
+            albumButton("找书签");
+            client("bookmarked day", mc -> album(mc.screen).scene().memories()
+                    .get((int)read(mc.screen,"page")).day() == favorite);
+            shot("album-bookmark");
+            albumButton("封面");
+            albumButton("看画境");
+            visible("back after album", s -> s.favorites().equals(List.of(favorite)));
+        }
         shot("shore-rejoined");
         key(GLFW_KEY_U, "restore hidden");
         visible("original restored", s -> hidden.equals(byId(s, hidden.id())));

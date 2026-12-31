@@ -77,7 +77,7 @@ final class ShoreFacts {
                 default -> "story";
             };
             String detail = switch (key) {
-                case "village" -> "我们走进了村庄。回头看，来时的路就在木牌那头。";
+                case "village" -> "我悄悄回头看了一眼。等我们有了自己的家，还会不会认得来时的路？";
                 case "log" -> "背包里有了第一根原木。以后盖家的时候，会不会用上它？";
                 case "emerald" -> "背包里多了一颗绿宝石。那抹绿，刚好够记一页。";
                 case "table" -> "亲手拼好了工作台。往后有好些东西，可以从这里做起了。";
@@ -92,7 +92,7 @@ final class ShoreFacts {
                 case "infuser_placed" -> "你给冶金灌注机挑了位置，把它放了下来。";
                 case "steel" -> "背包里添了钢锭。这一页记下的是拿到它的那一刻。";
                 case "steel_made" -> "这回，我们见证了钢锭做出来的那一刻。";
-                case "star" -> "背包里多了一颗 ATM 之星。";
+                case "star" -> "你终于拿到 ATM 之星啦。要不要回最初的村庄，一起拍张毕业照？";
                 case "star_altar" -> "守到这一炉走完，出料时见到了 ATM 之星。";
                 case "star_craft" -> "你亲手合出了 ATM 之星。";
                 default -> "";

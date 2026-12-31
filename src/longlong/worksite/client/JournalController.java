@@ -48,6 +48,7 @@ public final class JournalController {
         NeoForge.EVENT_BUS.addListener(JournalController::tick);
         NeoForge.EVENT_BUS.addListener(JournalController::inventory);
         JournalMarker.register();
+        MemoryCamera.register();
     }
 
     private static void tick(ClientTickEvent.Post event) {

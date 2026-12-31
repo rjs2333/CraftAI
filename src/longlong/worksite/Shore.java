@@ -72,6 +72,10 @@ public final class Shore {
 
     static void forget(StarBook book, String id) {
         if (book == null) return;
+        if (book.negatives.contains(id)) {
+            book.negatives.remove(id);
+            book.setDirty();
+        }
         for (var page : book.data.shores.values()) {
             boolean painted = page.paintings.remove(id) != null;
             if (page.hidden.remove(id) || painted) book.setDirty();
