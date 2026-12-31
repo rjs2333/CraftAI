@@ -1,6 +1,11 @@
 package ourscraft.trial;
 
 import com.dwinovo.numen.entity.NumenPlayer;
+import com.dwinovo.numen.entity.Companions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import longlong.worksite.TimeAlbum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -233,14 +238,186 @@ final class StarLensStage extends StarWorldStage {
         server("movement cancellation",p->portraits(p)==1);
         signal("moved");
         waitFor("pending");
-        journal();
-        press("tab.notes");
-        press("do.close");
-        page("NOTES",v->v.rows().getFirst().actions().getFirst().code().equals("open"));
-        server("revoke discards invitation",p->book(p).invitation().isEmpty() && book(p).prints().size()==3);
+        server("remember every existing photo id",p->{
+            beforeKeys=java.util.Set.copyOf(book(p).prints().keySet());
+            check(beforeKeys.size()==3,"initial photo ids");
+            return true;
+        });
+        pose();
+        server("revoke via journal during countdown", p->{
+            var tab=longlong.worksite.StarJournal.Tab.NOTES;
+            var readPage=new longlong.worksite.StarJournal.Request(tab,"shop","","",0,"");
+            var view=longlong.worksite.StarJournal.request(original,p.getUUID(),p.level().dimension(),readPage);
+            var row=view.rows().getFirst();
+            check(row.actions().getFirst().code().equals("close"),"studio was not open");
+            var close=new longlong.worksite.StarJournal.Request(tab,view.theme(),row.id(),"close",view.revision(),"");
+            var changed=longlong.worksite.StarJournal.request(original,p.getUUID(),p.level().dimension(),close);
+            check(changed.rows().getFirst().actions().getFirst().code().equals("open"),"revocation failed");
+            return true;
+        });
+        noNewNegative("studio revoked during preview");
         signal("closed");
         waitFor("done");
-        doNext("close local MCP",mc->check(com.dwinovo.numen.mcp.server.McpMode.instance().setEnabled(false),"close MCP"));
+        doNext("close local MCP",mc->{
+            check(com.dwinovo.numen.mcp.server.McpMode.instance().setEnabled(false),"close MCP");
+            mc.setScreen(null);
+        });
+        interruptionChecks(her);
+    }
+
+    private String signedId;
+    private Vec3 formerLens;
+    private Villager blocker;
+
+    private void pose() {
+        album();
+        click("一起拍张照");
+        preview();
+    }
+
+    private void noNewNegative(String scenario) {
+        client("countdown cancelled: "+scenario,mc->mc.screen==null);
+        server("no hidden film or location: "+scenario,p-> {
+            try {
+                var get=Class.forName("longlong.worksite.StarBook").getDeclaredMethod("get",ServerPlayer.class,boolean.class);
+                get.setAccessible(true);
+                var film=(net.minecraft.nbt.CompoundTag)read(get.invoke(null,p,false),"negatives");
+                check(film.getAllKeys().equals(beforeKeys),"negative keys changed: "+scenario);
+                log("PASS "+scenario+" same "+beforeKeys.size()+" negatives, including hidden");
+                return true;
+            } catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        });
+    }
+
+    private java.util.Set<String> beforeKeys;
+
+    private static void select(ServerPlayer p, NumenPlayer body) {
+        try { CompanionSetup.connect(p,body); }
+        catch (Exception e) { throw new AssertionError(e); }
+    }
+
+    private void signedPage(ServerPlayer p) {
+        var b=book(p);
+        var m=b.scene().memories().stream().filter(v->v.id().equals(signedId)).findFirst().orElseThrow();
+        check("第一次合影，记得留着这一张。".equals(m.note()),"inscription lost");
+        check(java.util.Arrays.equals(first,b.prints().get(signedId).png()),"original image changed");
+    }
+
+    private void interruptionChecks(NumenPlayer her) {
+        server("signed photo before retake",p->{
+            var b=book(p);
+            signedId=b.scene().memories().stream().filter(m->m.id().startsWith("duo:") && m.note()!=null)
+                    .findFirst().orElseThrow().id();
+            first=b.prints().get(signedId).png().clone();
+            beforeKeys=java.util.Set.copyOf(b.prints().keySet());
+            check(beforeKeys.size()==3,"initial count");
+            signedPage(p);
+            return true;
+        });
+        pose();
+        server("step out of range during countdown", p->{
+            her.teleportTo(p.getX()+9,p.getY(),p.getZ());
+            return true;
+        });
+        noNewNegative("partner left");
+        server("return partner",p->{
+            her.teleportTo(p.getX()+1.55,p.getY(),p.getZ());
+            return true;
+        });
+        pose();
+        server("switch companion during countdown",p->{
+            var where=p.position().add(-2,0,0);
+            var second=Companions.summon(original,p.getUUID(),"Reed",p.serverLevel(),where);
+            check(second!=null && second!=her,"second companion");
+            second.teleportTo(where.x,where.y,where.z);
+            Companions.syncRosterToOwner(original,p);
+            select(p,second);
+            return true;
+        });
+        noNewNegative("changed companion");
+        server("reselect original owner of signed page",p->{
+            check(book(p).prints().isEmpty(),"prints leaked to second companion");
+            select(p,her);
+            signedPage(p);
+            p.teleportTo(p.serverLevel(),p.getX(),p.getY(),p.getZ(),0,0);
+            return true;
+        });
+        pose();
+        doNext("take actual preview ray",mc->formerLens=(Vec3)read(lens("chosen"),"lens"));
+        server("place a villager between camera and player during countdown",p->{
+            blocker=EntityType.VILLAGER.create(p.serverLevel());
+            check(blocker!=null,"villager");
+            blocker.setNoAi(true);
+            var mid=p.getEyePosition().lerp(formerLens,.5);
+            blocker.moveTo(mid.x,p.getY(),mid.z,180,0);
+            check(p.serverLevel().addFreshEntity(blocker),"villager spawn");
+            check(blocker.getBoundingBox().clip(formerLens,p.getEyePosition()).isPresent(),"villager not on original ray");
+            log("PASS villager crosses original eye ray "+formerLens);
+            return true;
+        });
+        client("villager entered the client view",mc->{
+            var v=mc.level.getEntity(blocker.getId());
+            return v!=null && v.getBoundingBox().clip(formerLens,mc.player.getEyePosition()).isPresent();
+        });
+        noNewNegative("villager crossed lens");
+        pose();
+        doNext("check winning view avoids real villager",mc->{
+            var lens=(Vec3)read(lens("chosen"),"lens");
+            var box=mc.level.getEntity(blocker.getId()).getBoundingBox();
+            check(box.clip(formerLens,mc.player.getEyePosition()).isPresent(),"old ray no longer blocked");
+            check(!lens.equals(formerLens) && box.clip(lens,mc.player.getEyePosition()).isEmpty()
+                    && box.clip(lens,mc.level.getPlayerByUUID(partner).getEyePosition()).isEmpty(),"faces hidden");
+            log("PASS changed lens around villager: "+lens);
+        });
+        shot("villager-detour");
+        client("retake finished",mc->mc.screen==null);
+        server("retake preserves original note",p->{
+            check(portraits(p)==2,"no second portrait");
+            signedPage(p);
+            beforeKeys=java.util.Set.copyOf(book(p).prints().keySet());
+            blocker.teleportTo(p.getX(),p.getY(),p.getZ()+7);
+            return true;
+        });
+        // 4 x 3 interior, two blocks high; no valid lens should see through the walls.
+        server("enclose both people in a small cabin",p->{
+            var base=p.blockPosition();
+            for(int x=-2;x<=3;x++) for(int z=-2;z<=2;z++) for(int y=0;y<=2;y++) {
+                if (x>-2 && x<3 && z>-2 && z<2 && y<2) continue;
+                var block=y==2 && z==0 ? Blocks.GLOWSTONE : Blocks.OAK_PLANKS;
+                p.serverLevel().setBlockAndUpdate(base.offset(x,y,z),block.defaultBlockState());
+            }
+            return true;
+        });
+        shot("cabin");
+        album();
+        click("一起拍张照");
+        client("entered portrait mode inside cabin",mc->mc.screen!=null &&
+                mc.screen.getClass().getSimpleName().equals("PortraitPreview"));
+        client("no through-wall preview",mc->{
+            if(mc.screen==null)return true;
+            check((long)read(mc.screen,"start")==0,"camera saw through walls");
+            return false;
+        });
+        noNewNegative("confined cabin");
+        server("reload signed pair",p->{reload=true;return true;});
+        server("verify both portraits after reload",p->{
+            if(p.serverLevel().getServer()==original || portraits(p)!=2)return false;
+            signedPage(p);
+            check(book(p).prints().keySet().equals(beforeKeys),"lost or extra print on reload");
+            log("PASS first signed portrait identical after second exposure and reload");
+            return true;
+        });
+        client("rejoined",mc->mc.screen==null&&mc.player!=null);
+        album();
+        click("翻开相册");
+        client("turn to original signed print",mc->{
+            var b=(TimeAlbum.Book)read(mc.screen,"book");
+            int page=(int)read(mc.screen,"page");
+            if(page>=0 && b.scene().memories().get(page).id().equals(signedId)) return true;
+            mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT,0,0);
+            return false;
+        });
+        shot("signed-after-reload");
     }
 
     private void running(NumenPlayer her) {

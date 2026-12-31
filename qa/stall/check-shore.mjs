@@ -176,6 +176,14 @@ async function cameraTrial() {
   check((await photos()).length===1,'duplicate invitations');
   console.log('PASS refused, ten requests, one approved portrait');
   next();
+  const original = (await panel()).scene;
+  const first = original.memories.find(m=>m.kind==='photo');
+  const note = '第一次合影，记得留着这一张。';
+  const wrote = await run('craftai_inscribe',{identity:original.identity,id:first.id,note});
+  check(receipt(wrote.output)==='ok','inscription receipt');
+  check((await photos()).find(m=>m.id===first.id)?.note===note,'missing note before retake');
+  console.log('PASS original portrait signed before retake');
+  next();
   await ask('candid','auto','off');
   mark('auto-off');
   for (const framing of ['side','wide']) {
