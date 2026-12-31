@@ -172,6 +172,7 @@ final class StarLabStage implements Stage {
             p.teleportTo(feet.getX() + .5, feet.getY(), feet.getZ() + .5);
             aim(p, pos);
             untouched(p);
+            if (which == Batch.REUSE) verifyGuide(p, false);
         });
         if (which == Batch.INSERT) menu(pos, front, false, null);
         open(pos, front);
@@ -295,6 +296,30 @@ final class StarLabStage implements Stage {
                 "replacement accepts the old input and one fixture coal");
     }
 
+    // Exercise the same read-only projection as studio.guide with the fixture player as the inventory source.
+    static com.google.gson.JsonObject guide(ServerPlayer p, BlockPos pos, String output) {
+        try {
+            var method = Class.forName("longlong.worksite.StarGuide").getDeclaredMethod("read", ServerPlayer.class,
+                    net.minecraft.world.entity.player.Player.class, BlockPos.class, String.class);
+            method.setAccessible(true);
+            String json = (String) method.invoke(null, p, p, pos, output);
+            log("guide " + output + " " + json);
+            return com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+        } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
+    }
+
+    private void verifyGuide(ServerPlayer p, boolean changed) {
+        var guide = guide(p, smoker.getBlockPos(), "minecraft:cooked_beef");
+        var recipeNow = guide.getAsJsonArray("recipes").get(0).getAsJsonObject();
+        check(recipeNow.get("id").getAsString().equals(recipe)
+                && recipeNow.get("ticks").getAsInt() == duration + (changed ? 7 : 0), "guide needs live timing");
+        var batches = guide.getAsJsonArray("observed");
+        var stale = guide.getAsJsonArray("stale");
+        if (changed) check(batches.size() == 0 && stale.get(0).getAsString().equals(recipe), "guide reused stale result");
+        else check(stale.size() == 0 && batches.get(0).getAsJsonObject().get("batches").getAsInt() == 2,
+                "guide lost two verified batches");
+    }
+
     private void changeRecipe(ServerPlayer p) {
         var manager = p.serverLevel().getRecipeManager();
         var before = beef(p);
@@ -321,7 +346,7 @@ final class StarLabStage implements Stage {
     }
 
     private void checkLiveRevision() {
-        server("revise the recipe with the earned lesson still open", this::changeRecipe);
+        server("revise the recipe with the earned lesson still open", p -> { changeRecipe(p); verifyGuide(p, true); });
         client("passive refresh retires the previous result", mc -> {
             var row = selected(mc);
             if (row == null || line(row, "new_recipe") == null) return false;
@@ -329,7 +354,7 @@ final class StarLabStage implements Stage {
             photo("starslab-new-recipe");
             return true;
         });
-        server("restore the exact recipe while the same page remains open", this::restoreRecipe);
+        server("restore the exact recipe while the same page remains open", p -> { restoreRecipe(p); verifyGuide(p, false); });
         client("passive refresh restores the two-batch result", mc -> {
             var row = selected(mc);
             if (row == null || line(row, "rotated") == null) return false;

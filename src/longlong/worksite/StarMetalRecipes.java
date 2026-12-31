@@ -48,7 +48,7 @@ final class StarMetalRecipes {
         return best;
     }
 
-    static List<StarMachine.Plan> options(ServerPlayer owner, Station machine, Player actor) throws ReflectiveOperationException {
+    static List<Choice> options(ServerPlayer owner, Station machine, Player actor) throws ReflectiveOperationException {
         var selected = machine.input().isEmpty() ? null : selected(machine);
         var held = inventory(actor);
         var reagents = reagents(owner, machine, held);
@@ -58,7 +58,7 @@ final class StarMetalRecipes {
             if (option != null) options.add(option);
         }
         options.sort(ORDER);
-        return options.stream().map(Choice::plan).toList();
+        return options;
     }
 
     private static List<ItemStack> inventory(Player actor) {

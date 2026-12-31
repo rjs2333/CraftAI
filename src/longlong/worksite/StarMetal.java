@@ -65,6 +65,10 @@ final class StarMetal {
     }
 
     static List<StarMachine.Plan> recipes(ServerPlayer owner, BlockPos pos, Player actor) {
+        return choices(owner, pos, actor).stream().map(StarMetalRecipes.Choice::plan).toList();
+    }
+
+    static List<StarMetalRecipes.Choice> choices(ServerPlayer owner, BlockPos pos, Player actor) {
         try {
             var machine = station(owner, pos, actor);
             return machine == null ? List.of() : StarMetalRecipes.options(owner, machine, actor);

@@ -23,7 +23,7 @@ public final class RegistryTest {
                 "workshop.occultism.ritual_recipe",
                 "workshop.play.snapshot", "workshop.pneumatic.pressure_recipe", "workshop.powah.orb", "workshop.production.diagnose", "workshop.production.observe", "workshop.runic.altar",
                 "workshop.studio.batch", "workshop.studio.bench", "workshop.studio.camera", "workshop.studio.check",
-                "workshop.studio.context", "workshop.studio.inscribe", "workshop.studio.look", "workshop.studio.materials", "workshop.studio.measure",
+                "workshop.studio.context", "workshop.studio.guide", "workshop.studio.inscribe", "workshop.studio.look", "workshop.studio.materials", "workshop.studio.measure",
                 "workshop.studio.notes", "workshop.studio.open", "workshop.studio.paint",
                 "workshop.studio.pixelbolt", "workshop.studio.quests",
                 "workshop.studio.scroll", "workshop.studio.shelf",
@@ -48,6 +48,12 @@ public final class RegistryTest {
         var quests = ApiRegistry.function("workshop.studio.quests");
         assert quests.params().size() == 2 && quests.decode(quests.encode(secondPage)).equals(secondPage);
         assert StarStudio.quests(null, secondPage).isEmpty() && StarStudio.materials(null).isEmpty();
+        var guide = ApiRegistry.function("workshop.studio.guide");
+        for (String output : List.of("", "mekanism:enriched_iron")) {
+            var target = new StarStudio.GuideTarget(output);
+            assert guide.params().size() == 1 && guide.decode(guide.encode(target)).equals(target);
+            assert StarStudio.guide(null, target).isEmpty();
+        }
         var trial = new StarStudio.Experiment("minecraft:stone");
         var measure = ApiRegistry.function("workshop.studio.measure");
         assert measure.params().size() == 1 && measure.decode(measure.encode(trial)).equals(trial);
