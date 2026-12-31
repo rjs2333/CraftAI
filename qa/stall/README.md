@@ -48,7 +48,7 @@ python -B qa/stall/run.py journalvillage @common
 python -B qa/stall/run.py survival @common
 ```
 
-- **一次跑一项。** 除 `native` 外会打开游戏并自动退出。让游戏保持前台，不要代按键、切菜单或手动退出；`together` 会直接检查焦点。
+- **一次跑一项。** 除 `native` 外需 Python 的 `pywin32`。客户端在单独的非输入 Windows 桌面静音运行，不会切换桌面。看本场 `desktop.log` 确认窗口归属，`game/screenshots/` 看游戏直接保存的画面，`game/results.txt` 看操作结果。无法隔离时停止，不回退到当前桌面。
 - **每次新建。** 看终端的 `Isolated run:`。例中写到 `../mc-qa/runs/<时间>-<场景>/`；省略 `--out` 默认写到 `build/trial/` 下。离线角色 `OursTrial` 使用独立的 `game/` 和模组目录，不读启动器的存档或模组列表。`journaltitle` 不开档；两项升级只开旧隔离档的副本。场景内的「重进」是重开同一存档，不是重新执行命令。
 - **区分布景与实测。** [Trial.java](Trial.java) 和各 Stage 会给物资、调时间、移动角色、调用服务器操作或点击界面。新建的 `journal*`、`booknight`、`stars*` 单人档使用和平、无作弊生存，不预做旧版固定首单；打开原版聊天输入框即失败。这种检查能发现误开聊天框，不能证明全程只用了玩家输入。仅下文五个雪村场景开启自然结构。
 
@@ -260,7 +260,7 @@ python -B qa/stall/run.py starspages @common --optional-mods $mods
 
 - **开发联调**：只传 `@common` 和本场必需的可选模组参数，默认检查源码。下例首行用于对照。
 - **测成品**：把 `ourscraft-World-1.0.0-rc.1.zip` 解压到 `$qa` 下的空目录 `world-rc1`。`--world-package` 指向直接含 `package.json` 的内层 `ourscraft-World`，只更换被测扩展。检查脚本仍来自 World 源码的 `scripts/`。
-- **`starsfield`** 还需 `$mods` 目录中的 `ironfurnaces-neoforge-1.21.1-4.3.0.jar`。**`together`** 还需 Coopanion 的 `resources/app/build/cortico/src/core/blobs.ts` 及依赖，非默认位置先设 `$env:COOPANION_APP_ROOT` 指向 `resources/app`。全程保持游戏前台。
+- **`starsfield`** 还需 `$mods` 目录中的 `ironfurnaces-neoforge-1.21.1-4.3.0.jar`。**`together`** 还需 Coopanion 的 `resources/app/build/cortico/src/core/blobs.ts` 及依赖，非默认位置先设 `$env:COOPANION_APP_ROOT` 指向 `resources/app`。该场检查真实焦点；后台不满足条件时暂停，不能用模拟焦点代替。
 
 ```powershell
 python -B qa/stall/run.py bridge @common

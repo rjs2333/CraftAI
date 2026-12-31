@@ -11,6 +11,7 @@ import socket
 import stat
 import subprocess
 import sys
+import time
 import uuid
 import zipfile
 
@@ -162,6 +163,85 @@ def arguments(game, opts, libs, runtime, loader):
             "--width", width, "--height", height, *loader["arguments"]["game"]]
 
 
+def background_client(game, argfile, env):
+    """Launch GLFW on a private Windows desktop, never on the interactive desktop."""
+    import msvcrt
+    import pywintypes
+    import win32con
+    import win32event
+    import win32gui
+    import win32process
+    import win32service as desktops
+
+    def input_name():
+        current = desktops.OpenInputDesktop(0, False, win32con.DESKTOP_READOBJECTS)
+        try:
+            return desktops.GetUserObjectInformation(current, desktops.UOI_NAME)
+        finally:
+            current.CloseDesktop()
+
+    def has_game_window(pid):
+        try:
+            windows = desktop.EnumDesktopWindows()
+        except pywintypes.error as error:
+            if error.winerror != 0:
+                raise
+            return False
+        return any(win32process.GetWindowThreadProcessId(hwnd)[1] == pid
+                   and win32gui.IsWindowVisible(hwnd) and win32gui.GetClassName(hwnd) in ("GLFW", "GLFW30")
+                   for hwnd in windows)
+
+    def inherit(stream):
+        handle = msvcrt.get_osfhandle(stream.fileno())
+        os.set_handle_inheritable(handle, True)
+        return handle
+
+    name = "OursCraftTrial" + uuid.uuid4().hex
+    desktop = desktops.CreateDesktop(name, 0, win32con.GENERIC_ALL, None)
+    try:
+        if desktops.GetUserObjectInformation(desktop, desktops.UOI_NAME) != name or name == input_name():
+            raise RuntimeError("Could not isolate the trial desktop")
+        startup = win32process.STARTUPINFO()
+        startup.lpDesktop = name
+        startup.dwFlags = win32con.STARTF_USESTDHANDLES
+        java = shutil.which("java")
+        if not java:
+            raise FileNotFoundError("java")
+        command = subprocess.list2cmdline([java, "@" + str(argfile)])
+        with (game.parent / "desktop.log").open("x", encoding="utf-8") as proof, \
+                (game.parent / "console.log").open("xb") as log, open(os.devnull, "rb") as null:
+            startup.hStdOutput = startup.hStdError = inherit(log)
+            startup.hStdInput = inherit(null)
+            process, thread, pid, _ = win32process.CreateProcess(
+                java, command, None, None, True, subprocess.CREATE_NO_WINDOW, env, str(game), startup)
+            thread.Close()
+            try:
+                print("Isolated QA PID", pid, file=proof, flush=True)
+                observed = False
+                deadline = time.monotonic() + 540
+                while win32event.WaitForSingleObject(process, 1000) == win32event.WAIT_TIMEOUT:
+                    if not observed and has_game_window(pid):
+                        if name == input_name():
+                            raise RuntimeError("Unexpected input desktop")
+                        observed = True
+                        print("PASS game GLFW window on separate non-input desktop", file=proof, flush=True)
+                    if time.monotonic() >= deadline:
+                        raise subprocess.TimeoutExpired(command, 540)
+                code = win32process.GetExitCodeProcess(process)
+                print("exit=", code, file=proof)
+                if not observed:
+                    raise RuntimeError("No isolated GLFW window observed; check console.log")
+                return code
+            finally:
+                if win32event.WaitForSingleObject(process, 0) == win32event.WAIT_TIMEOUT:
+                    (game / "quit.flag").touch()
+                    if win32event.WaitForSingleObject(process, 120000) == win32event.WAIT_TIMEOUT:
+                        win32process.TerminateProcess(process, 1)
+                process.Close()
+    finally:
+        desktop.CloseDesktop()
+
+
 def play(game, opts, args):
     target = game.parent
     argfile = target / "client.args"
@@ -184,14 +264,7 @@ def play(game, opts, args):
         bridge = subprocess.Popen(["node", script, package], cwd=game, env=env, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
     try:
-        with (target / "console.log").open("wb") as log:
-            client = subprocess.Popen(["java", "@" + str(argfile)], cwd=game, env=env, stdout=log, stderr=log,
-                                      creationflags=subprocess.CREATE_NO_WINDOW)
-            try:
-                client.wait(timeout=540)
-            except subprocess.TimeoutExpired:
-                (game / "quit.flag").touch()
-                client.wait(timeout=120)
+        code = background_client(game, argfile, env)
     finally:
         if bridge:
             (game / ("starsworld.end" if studio else "bridge.end")).touch()
@@ -203,8 +276,8 @@ def play(game, opts, args):
     for line in results.splitlines():
         if line.startswith(("PASS ", "FAIL ", "starting ")):
             print(line)
-    if client.returncode or "PASS trial complete" not in results or (bridge and bridge.returncode):
-        reason = f"client exit {client.returncode}"
+    if code or "PASS trial complete" not in results or (bridge and bridge.returncode):
+        reason = f"client exit {code}"
         if bridge:
             reason += f", World exit {bridge.returncode}"
         if not record.exists():
