@@ -60,12 +60,14 @@ final class ShoreStage extends StarActions {
                 check(s.memories().stream().filter(m -> m.kind().equals("star")).map(Memory::id).toList()
                         .equals(List.of("first:star")) && has(s, "perfect") && has(s, "photo")
                         && byId(s, "first:star") != null && byId(s, "first:star_altar") != null
+                        && byId(s, "first:steel") != null && byId(s, "first:infuser") != null
                         && byId(s, "first:star_craft") == null, "altar, pickup and homecoming are different facts");
-            } else check(!has(s, "emerald") && !has(s, "star") && !has(s, "perfect"), "fresh journal");
+            } else check(s.memories().isEmpty(), "fresh journal");
             return true;
         });
         shot("shore-" + (old ? "legacy" : atm ? "graduation" : "new"));
         if (!old && !atm) {
+            firstSteps(site);
             firstEmerald();
             gallery();
         }
@@ -180,6 +182,10 @@ final class ShoreStage extends StarActions {
     private void forgetEmerald() {
         press("tab.history");
         page("HISTORY", v -> v.rows().stream().anyMatch(r -> r.id().equals("first:emerald")));
+        page("HISTORY", v -> v.rows().stream().map(longlong.worksite.StarJournal.Row::id)
+                .filter(id -> id.startsWith("first:")).toList()
+                .equals(List.of("first:emerald", "first:log", "first:village")));
+        shot("step-journal");
         press("first.emerald");
         press("do.delete");
         button(longlong.worksite.StarJournal.text("do.delete"), false);
@@ -284,10 +290,60 @@ final class ShoreStage extends StarActions {
         key(GLFW_KEY_ESCAPE, "close detail");
     }
 
+    static boolean arrive(ServerPlayer p) {
+        var level = p.serverLevel();
+        var tags = net.minecraft.tags.StructureTags.VILLAGE;
+        var pos = level.findNearestMapStructure(tags, new BlockPos(7, 79, -6), 60, false);
+        check(pos != null, "expected village");
+        for (var ground : BlockPos.spiralAround(pos, 32, net.minecraft.core.Direction.EAST,
+                net.minecraft.core.Direction.SOUTH)) {
+            level.getChunkAt(ground);
+            var step = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ground);
+            if ((!level.structureManager().getStructureWithPieceAt(step, tags).isValid()
+                    && !level.structureManager().getStructureWithPieceAt(step.below(), tags).isValid())
+                    || !level.getBlockState(step).getCollisionShape(level, step).isEmpty()) continue;
+            log("survival village arrival " + step.toShortString());
+            p.teleportTo(step.getX() + .5, step.getY(), step.getZ() + .5);
+            return true;
+        }
+        throw new AssertionError("no walkable village piece at " + pos);
+    }
+
+    private void firstSteps(BlockPos start) {
+        server("enter generated snow village", ShoreStage::arrive);
+        visible("first village, no log", s -> byId(s, "first:village") != null && !has(s, "log"));
+        shot("step-village");
+        doNext("read the sign", mc -> ShorePictures.clickMemory(mc.screen, "first:village", false));
+        key(GLFW_KEY_ESCAPE, "close village");
+        server("day two: return and drop birch log", p -> {
+            p.teleportTo(start.getX() + .5, start.getY(), start.getZ() + .5);
+            p.serverLevel().setDayTime(30000);
+            var drop = new ItemEntity(p.serverLevel(), p.getX(), p.getY(), p.getZ(),
+                    new ItemStack(Items.BIRCH_LOG), 0, 0, 0);
+            drop.setNoPickUpDelay();
+            return p.serverLevel().addFreshEntity(drop);
+        });
+        server("birch in bag", p -> p.getInventory().countItem(Items.BIRCH_LOG) == 1);
+        visible("log and village", s -> byId(s, "first:log") != null && byId(s,"first:log").day() == 2
+                && byId(s, "first:village").day() == 1 && !has(s, "steel") && !has(s, "machine") && !has(s, "star"));
+        shot("step-log");
+        doNext("read the log", mc -> ShorePictures.clickMemory(mc.screen, "first:log", false));
+        key(GLFW_KEY_ESCAPE, "close log");
+        key(GLFW_KEY_HOME, "before arrival");
+        client("no day zero hotspots", mc -> ((List<?>)read(mc.screen, "hits")).isEmpty());
+        key(GLFW_KEY_RIGHT, "arrival");
+        client("before birch", mc -> {
+            var hits = ((List<?>)read(mc.screen, "hits")).stream().map(longlong.worksite.ShoreArt.Hit.class::cast)
+                    .map(longlong.worksite.ShoreArt.Hit::id).toList();
+            return hits.contains("first:village") && !hits.contains("first:log");
+        });
+        key(GLFW_KEY_END, "return");
+    }
+
     private void firstEmerald() {
-        server("fixture day two, drop one emerald", p -> {
+        server("fixture day three, drop one emerald", p -> {
             check(p.getInventory().countItem(Items.EMERALD) == 0, "new bag");
-            p.serverLevel().setDayTime(24000 + 11900);
+            p.serverLevel().setDayTime(48000 + 11900);
             var drop = new ItemEntity(p.serverLevel(), p.getX(), p.getY() + .1, p.getZ(),
                     new ItemStack(Items.EMERALD), 0, 0, 0);
             drop.setNoPickUpDelay();
@@ -297,7 +353,7 @@ final class ShoreStage extends StarActions {
         server("pickup, not a sale", p -> p.getInventory().countItem(Items.EMERALD) == 1);
         visible("live pickup and spontaneous dream", s -> {
             var m = byId(s, "first:emerald");
-            return m != null && m.day() == 2 && s.day() == 2 && has(s, "dream") && !has(s, "sale");
+            return m != null && m.day() == 3 && s.day() == 3 && has(s, "dream") && !has(s, "sale");
         });
         shot("shore-sunset");
     }
@@ -309,7 +365,9 @@ final class ShoreStage extends StarActions {
         key(GLFW_KEY_HOME, "jump away");
         button(net.minecraft.network.chat.Component.literal("看收藏"), false);
         client("favorite jump", mc -> (long)read(mc.screen, "day") == favorite);
-        key(GLFW_KEY_TAB, "read latest");
+        if (!old && !atm)
+            doNext("select log for decoration and persistence", mc -> ShorePictures.clickMemory(mc.screen, "first:log", false));
+        else key(GLFW_KEY_TAB, "read latest");
         doNext("record selected memory", mc -> {
             hidden = (Memory)read(mc.screen, "selected");
             check(hidden != null, "no selected memory");

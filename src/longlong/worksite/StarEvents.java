@@ -6,6 +6,9 @@ import longlong.worksite.WorkshopFeatures.Feature;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.StructureTags;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
@@ -25,11 +28,21 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class StarEvents {
     private static final Map<ServerPlayer, Inventory> sampled = new IdentityHashMap<>();
 
-    private record Inventory(int stars, int emeralds, int steel, int infusers) {
+    private record Inventory(int stars, int emeralds, int steel, int infusers, int logs) {
         static Inventory read(ServerPlayer p) {
             return new Inventory(StarProgress.amount(p, StarProgress.STAR_ITEM), StarProgress.amount(p, "minecraft:emerald"),
-                    StarProgress.amount(p, StarProgress.STEEL_ITEM), StarProgress.amount(p, StarProgress.INJECTOR));
+                    StarProgress.amount(p, StarProgress.STEEL_ITEM), StarProgress.amount(p, StarProgress.INJECTOR),
+                    StarProgress.amount(p, "#minecraft:logs"));
         }
+    }
+
+    // A player can pick up a log and craft it into planks between two inventory samples.
+    @SubscribeEvent
+    public static void pickedUp(ItemEntityPickupEvent.Post event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !WorkshopConfig.enabled(Feature.INVENTORY)) return;
+        var stack = event.getOriginalStack();
+        if (stack.is(ItemTags.LOGS) && stack.getCount() > event.getCurrentStack().getCount())
+            first(player, "log", item(stack));
     }
 
     static boolean local(ServerPlayer player) {
@@ -131,18 +144,37 @@ public final class StarEvents {
             emit(p, "fish", "", 1);
     }
 
+    // Joining inside a village is a baseline, not a new journey. Observe the player, not nearby villagers.
+    private static final Map<ServerPlayer, Boolean> insideVillage = new IdentityHashMap<>();
+
+    private static void visit(ServerPlayer player, StarBook book) {
+        if (book != null && (book.data.firsts.containsKey("village") || book.data.retired.contains("village"))) return;
+        var manager = player.serverLevel().structureManager();
+        var pos = player.blockPosition();
+        boolean inside = manager.getStructureWithPieceAt(pos, StructureTags.VILLAGE).isValid()
+                || manager.getStructureWithPieceAt(pos.below(), StructureTags.VILLAGE).isValid();
+        Boolean previous = insideVillage.put(player, inside);
+        if (inside && Boolean.FALSE.equals(previous)) first(player, "village", "minecraft:village");
+    }
+
+    private static void forgetPlayer(ServerPlayer player) {
+        sampled.remove(player);
+        insideVillage.remove(player);
+    }
+
     @SubscribeEvent
     public static void clonePlayer(PlayerEvent.Clone event) {
-        if (event.getOriginal() instanceof ServerPlayer old) sampled.remove(old);
+        if (event.getOriginal() instanceof ServerPlayer old) forgetPlayer(old);
     }
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) sampled.remove(p);
+        if (event.getEntity() instanceof ServerPlayer p) forgetPlayer(p);
     }
 
     @SubscribeEvent
     public static void stop(ServerStoppedEvent event) {
+        insideVillage.keySet().removeIf(p -> p.getServer() == event.getServer());
         sampled.keySet().removeIf(p -> p.getServer() == event.getServer());
     }
 
@@ -155,6 +187,7 @@ public final class StarEvents {
             if (WorkshopConfig.enabled(Feature.INVENTORY)) sample(player);
             else sampled.remove(player);
             var b = StarBook.get(player, false);
+            visit(player, b);
             if (b == null) return;
             if (b.data.trip != null && !b.data.trip.paused) StarTrail.observe(player, b);
             if (server.getTickCount() % 60 == 0) StarDreams.consider(player, b);
@@ -167,6 +200,7 @@ public final class StarEvents {
         var old = sampled.put(player, now);
         // Rejoining with an old bag, including an upgraded 0.5 save, is not a new acquisition.
         if (old == null || old.equals(now)) return;
+        if (now.logs > old.logs) first(player, "log", "#minecraft:logs");
         if (now.stars > old.stars) first(player, "star", StarProgress.STAR_ITEM);
         if (now.emeralds > old.emeralds) first(player, "emerald", "minecraft:emerald");
         if (now.steel > old.steel) first(player, "steel", StarProgress.STEEL_ITEM);

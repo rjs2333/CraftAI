@@ -92,6 +92,9 @@ def package(temp, classes):
     atlas = f"assets/{mod['modId']}/shore/bay.rgb565"
     entries[atlas] = (Path("resources") / atlas).read_bytes()
     require(len(entries[atlas]) == 4 * 384 * 216 * 2, "invalid shore atlas")
+    worlds = f"assets/{mod['modId']}/shore/worlds.rgb565"
+    entries[worlds] = (Path("resources") / worlds).read_bytes()
+    require(len(entries[worlds]) == 7 * 384 * 216 * 2, "invalid world atlas")
     # Keep the archive restricted to the mod's own player-facing resource trees.
     for kind, folders in {
         "assets": ("lang", "models/item", "textures/item", "textures/guide", "patchouli_books"),

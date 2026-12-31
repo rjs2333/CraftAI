@@ -87,7 +87,7 @@ public final class ShoreArt {
         } else {
             bay = null;
             land = new Canvas();
-            world.backdrop(sky, land);
+            world.backdrop(sky);
             landmarks();
         }
     }
@@ -186,10 +186,12 @@ public final class ShoreArt {
     }
 
     private Hit landmark(String id, String kind) {
+        if (kind.equals("village")) return new Hit(id, 25, 144, 25, 28);
+        if (kind.equals("log")) return campLogs() ? new Hit(id, 258, 81, 34, 21) : new Hit(id, 338, 174, 32, 19);
         if (world == null) return BayMemories.landmark(id, kind);
         return switch (kind) {
             case "meet" -> has("travel") ? new Hit(id, 146, 149, 23, 19) : new Hit(id, 247, 127, 22, 19);
-            case "emerald" -> new Hit(id, 87, 90, 15, 16);
+            case "emerald" -> new Hit(id, 53, 157, 15, 16);
             case "shop" -> new Hit(id, 78, 106, 30, 33);
             case "sale" -> new Hit(id, 108, 98, 15, 42);
             case "lights" -> new Hit(id, 235, 119, 12, 35);
@@ -238,6 +240,50 @@ public final class ShoreArt {
         return result != null ? result : new Hit(id, clamp(cx - w / 2, 0, W - w), clamp(cy - h / 2, 0, H - h), w, h);
     }
 
+    // Two small keepsakes in the near foreground, never baked into a landscape.
+    private boolean campLogs() {
+        return world == null && !has("home");
+    }
+
+    private void trail(Canvas c, int frame) {
+        if (has("village")) {
+            // Set the post in a small cairn rather than leaving it suspended over open water.
+            c.oval(37, 175, 12, 4, 0x292338);
+            c.oval(34, 173, 7, 4, 0x59455a);
+            c.oval(41, 174, 6, 3, 0x826254);
+            c.stripe(29, 171, 8, 0xffce87, .72);
+            c.stripe(39, 172, 6, 0xffce87, .72);
+            c.box(35, 144, 5, 27, INK);
+            c.box(36, 145, 2, 24, 0xaf6134);
+            c.box(26, 149, 20, 10, WOOD);
+            c.box(27, 150, 18, 7, 0xc16b36);
+            c.box(27, 150, 18, 1, GOLD);
+            for (int j = 0; j < 5; j++) c.box(45 + j, 149 + j, 1, 10 - 2 * j, 0x8d422b);
+            c.box(33, 153, 5, 3, CREAM);
+            c.box(35, 154, 1, 2, WOOD);
+            c.line(32, 153, 35, 151, WOOD);
+            c.line(35, 151, 39, 153, WOOD);
+            c.box(30, 159, 1, 3, INK);
+            lamp(c, 30, 164, frame);
+        }
+        if (has("log") && !campLogs()) {
+            c.oval(354, 191, 16, 2, WOOD);
+            c.box(342, 180, 20, 12, INK);
+            for (int j = 0; j < 5; j++) {
+                int x = 342 + j * 4, y = 180 - j;
+                c.box(x, y, 6, 12, WOOD);
+                c.box(x, y, 6, 2, 0xeca250);
+                c.box(x, y + 2, 6, 3, 0x9e4d29);
+                c.box(x + 1, y + 6, 5, 2, 0x763830);
+            }
+            c.box(357, 175, 12, 13, INK);
+            c.box(358, 176, 10, 11, 0xffdc8a);
+            c.box(359, 178, 8, 8, 0xbe6731);
+            c.box(360, 179, 6, 6, GOLD);
+            c.box(362, 181, 2, 2, 0x98442b);
+        }
+    }
+
     private void landmarks() {
         Random r = new Random(407);
         if (has("relay")) relay();
@@ -245,13 +291,6 @@ public final class ShoreArt {
         if (has("skill")) desk();
         if (has("home")) cottage();
         if (has("meet") || has("photo") || has("lights") || has("home")) pier();
-        if (has("emerald")) {
-            land.box(92, 95, 4, 43, WOOD);
-            land.box(92, 96, 1, 41, 0xce8141);
-            land.box(86, 92, 16, 14, 0x67363a);
-            land.box(85, 91, 18, 2, 0xde8e46);
-            land.box(86, 106, 16, 1, 0xeeb161);
-        }
         if (has("shop")) shop();
         if (has("garden")) garden(r);
         if (has("nether")) portal();
@@ -466,6 +505,7 @@ public final class ShoreArt {
         System.arraycopy(sky.pixels, 0, c.pixels, 0, W * H);
         if (bay != null) {
             bay.animate(c, frame);
+            trail(c, frame);
             if (has("star")) mainStar(c);
             return image;
         }
@@ -475,6 +515,7 @@ public final class ShoreArt {
             if (land.pixels[i] != 0) c.pixels[i] = land.pixels[i];
         }
         life(c, frame);
+        trail(c, frame);
         if (has("travel")) boat(c, frame);
         if (has("story")) {
             int y = 181 + wave(frame, 2);
@@ -589,14 +630,17 @@ public final class ShoreArt {
             }
         }
         if (has("emerald")) {
-            c.glow(94, 99, 12, 12, 0x44ff99, .46);
+            c.oval(60, 174, 10, 3, INK);
+            c.box(52, 171, 17, 3, WOOD);
+            c.box(53, 171, 15, 1, GOLD);
+            c.glow(60, 165, 12, 12, 0x44ff99, .46);
             for (int i = -5; i <= 5; i++) {
                 int w = 5 - abs(i) * 2 / 3;
-                c.box(94 - w, 99 + i, 2 * w, 1, 0x0c4e46);
-                c.box(95 - w, 99 + i, w, 1, 0x41ed87);
-                c.box(95, 99 + i, w - 2, 1, 0x17a774);
+                c.box(60 - w, 165 + i, 2 * w, 1, 0x0c4e46);
+                c.box(61 - w, 165 + i, w, 1, 0x41ed87);
+                c.box(61, 165 + i, w - 2, 1, 0x17a774);
             }
-            c.star(92, 96, 1 + wave(f, 1), 0xdbffad);
+            c.star(58, 162, 1 + wave(f, 1), 0xdbffad);
         }
         if (has("meet") && !has("travel")) {
             person(c, 252, 146, false, f, 1);
@@ -816,15 +860,6 @@ public final class ShoreArt {
 
     private void foreground(Canvas c, int f) {
         Random r = new Random(427);
-        for (int side : new int[]{0, 1}) {
-            for (int i = 0; i < 35; i++) {
-                int d = r.nextInt(58), x = side == 0 ? d : W - d;
-                int y = 190 + d / 2 + r.nextInt(8);
-                c.oval(x, y + 6, 12, 11, 0x0a2030);
-                c.line(x, y, x + wave(f + d, 2), y - 9, 0x133d41);
-                if (i % 3 == 0) c.box(x + wave(f + d, 2), y - 10, 2, 3, winter ? light(0x819cb8, 0xd5edf1) : 0xb47247);
-            }
-        }
         boolean snow = scene.weather().equals("snow");
         for (int i = 0; i < (snow ? 157 : 246); i++) {
             int speed = snow ? 1 + i % 2 : 5 + i % 4;

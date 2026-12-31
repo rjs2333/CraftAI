@@ -70,13 +70,15 @@ final class ShoreFacts {
             if (data.retired.contains(key)) continue;
             var row = data.firsts.get(key);
             String kind = switch (key) {
-                case "emerald", "nether", "end", "dragon", "machine", "line", "steel", "star" -> key;
+                case "village", "log", "emerald", "nether", "end", "dragon", "machine", "line", "steel", "star" -> key;
                 case "steel_made" -> "steel";
                 case "star_altar", "star_craft" -> "story";
                 case "infuser", "infuser_craft", "infuser_placed", "factory" -> "machine";
                 default -> "story";
             };
             String detail = switch (key) {
+                case "village" -> "我们走进了村庄。回头看，来时的路就在木牌那头。";
+                case "log" -> "背包里有了第一根原木。以后盖家的时候，会不会用上它？";
                 case "emerald" -> "背包里多了一颗绿宝石。那抹绿，刚好够记一页。";
                 case "table" -> "亲手拼好了工作台。往后有好些东西，可以从这里做起了。";
                 case "nether" -> "走过传送门，脚下已经是下界。";

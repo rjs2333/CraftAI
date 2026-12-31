@@ -7,6 +7,8 @@
 | 画面种类 | 真实来源 | 只证明什么 |
 | --- | --- | --- |
 | meet | DesktopConnectionPreferences.Selection、StarBook.firstPairing | 本档主人在此维度登记的搭档。日期是开始记录后第一次新选中这位搭档的游戏日，旧配对无日期；不代表角色首次生成或当前在线。 |
+| village | StarEvents.visit → first:village | 每 10 刻检查玩家脚下或下一格是否在 #minecraft:village 结构片内。首次采样只建基线，之后从外入内记一次。按旅行隐私过滤。 |
+| log | StarEvents.pickedUp / sample → first:log | #minecraft:logs 实体拾取后实际减少，或主背包该标签总数增加；不推断砍树或合成。沿用库存授权和工坊隐私。 |
 | emerald | StarEvents.sample → StarBook.firsts | 背包增加过绿宝石。不等于开张。重进时的旧背包只作采样基线。 |
 | shop | ShopBook、BaseBook、AlbumSources | 手动摊位的样品、对应销量与熟客来访，已登记的守店柜台，补货、备货和扩建凭据。已关店的旧柜台仍可留有记录。 |
 | sale | ShopBook.opening、BaseBook 的 trade、店铺成交幕 | 首单与托管回执是两种凭据。老账只有销量时只写成交过，不猜首单、价格或日期。 |
@@ -45,3 +47,11 @@
 - 与同伴工具共用的事实只用 `JournalMemory.rules().mentioned()`，不借临时展开绕过隐藏。坏偏好按私密处理。安静记录不分享星灯首获、历史、梦与进度；其他原账各依原有开关。相册的自动候选设置不等于删除。
 - 删除首获后，`retired` 同时阻止再次拾取和旧进度回填；删除幕次、技能或实绩后不从画稿或其他缓存重建。独立原件仍按自己的权限显示。藏起、搁置、拒绝或忘记梦均不显梦与家；另存的地点页按相册规则独立保留。
 - 原页号可能复用的记录使用原件版本区分。相册页以维度和不复用的页号区分。手记删除、游记替换、愿望变更、成绩刷新后，旧引用不再命中。读取本身不清理相册、不写入第二份事实表。
+
+## Journey 版本与复验
+
+沿用 scene v1 与原 firsts / retired，无需迁移。新 kind 为 village、log，旧端不能识别新图形，推荐成对更新。回退时关闭实例，换回成对的 shore4 包与更新前的存档备份。不会把 QA 存档、演示手记或合成素材装进模组。
+
+七境底片由四张原创生成画稿选出（见交付包「构图」）。用 qa/stall/art/PackWorlds.java 导入为 worlds.rgb565；运行时 ShoreWorlds 只负责景物与光效。ShoreArt 根据当日可见记录叠加地标并分配点击区域。营地的原木由 BayScene 单独显隐。打包由 check 逐项检查底片尺寸。
+
+qa/stall 的 shore 使用生成结构的新生存档、真实村庄与白桦原木，按日回放并核对隐藏、退档、删除与恢复。starsworldshore 对比两个同伴的手记、工具与面板。shoreatm 在已有隔离祭坛场景中加入钢锭与灌注机掉落，核对首获不提前点亮主星。shoreold 核对旧档副本。

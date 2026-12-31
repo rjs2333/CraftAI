@@ -99,6 +99,9 @@ async function snapshot(label, expected) {
   check(shown.scene, 'World panel ' + reason(shown.reason));
   check(isDeepStrictEqual(scene, shown.scene), 'panel and scroll disagree');
   check(scene.theme === (['blank-b', 'boat'].includes(label) ? 'reef' : 'shore'), 'theme leaked across companions');
+  for (const kind of ['village', 'log']) {
+    check(scene.memories.some(m => m.id === 'first:' + kind && m.kind === kind), 'missing personal footprint ' + kind);
+  }
   const memory = scene.memories.find(m => m.kind === 'meet');
   check(memory && isDeepStrictEqual(memory.art ?? null, expected), 'wrong painting in scroll');
   writeFileSync('starsworld.' + label + '.json', JSON.stringify(scene), {flag:'wx'});

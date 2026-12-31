@@ -3522,6 +3522,8 @@
   "ourscraft.star.materials_ready": "这一条配方的星材齐了。",
   "ourscraft.star.materials_need": "还缺 %s 种，先找 %s。",
   "ourscraft.star.first.notice": "记下来啦 · %s",
+  "ourscraft.star.first.village": "第一次走进村庄",
+  "ourscraft.star.first.log": "第一根原木",
   "ourscraft.star.first.emerald": "掌心里的绿宝石",
   "ourscraft.star.first.table": "亲手做的工作台",
   "ourscraft.star.first.nether": "初到下界",

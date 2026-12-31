@@ -3522,6 +3522,8 @@
   "ourscraft.star.materials_ready": "All materials for one live route are in your pack.",
   "ourscraft.star.materials_need": "%s ingredients short. Start with %s.",
   "ourscraft.star.first.notice": "A first together · %s",
+  "ourscraft.star.first.village": "The first village we entered",
+  "ourscraft.star.first.log": "Our first log",
   "ourscraft.star.first.emerald": "An emerald in hand",
   "ourscraft.star.first.table": "A table we crafted",
   "ourscraft.star.first.nether": "First steps in the Nether",

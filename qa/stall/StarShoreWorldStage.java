@@ -37,6 +37,17 @@ final class StarShoreWorldStage extends StarWorldStage {
                 .map(NumenPlayer.class::cast).findFirst().orElseThrow();
         check(first.resolveOwnerPlayer() == owner, "primary companion");
         doNext("guarded MineAI on loopback", mc -> CompanionSetup.enableLoopback());
+        server("paired village", ShoreStage::arrive);
+        server("return after village", p -> {
+            var view = longlong.worksite.Shore.request(level.getServer(), p.getUUID(), level.dimension(), "", "", 0, "");
+            if (view.memories().stream().noneMatch(m -> m.id().equals("first:village"))) return false;
+            p.teleportTo(site.getX() + .5, site.getY(), site.getZ() + .5);
+            var drop = new net.minecraft.world.entity.item.ItemEntity(level, p.getX(), p.getY(), p.getZ(),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG), 0, 0, 0);
+            drop.setNoPickUpDelay();
+            return level.addFreshEntity(drop);
+        });
+        server("oak actually picked up", p -> p.getInventory().countItem(net.minecraft.world.item.Items.OAK_LOG) == 1);
         signal("ready");
         waitFor("paired");
         journal();

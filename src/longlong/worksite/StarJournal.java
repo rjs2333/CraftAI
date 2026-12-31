@@ -91,7 +91,7 @@ public final class StarJournal {
     static boolean mayMentionFirst(ServerPlayer p, String key) {
         return mentioned(p, switch (key) {
             case "emerald" -> "shop";
-            case "nether", "end", "dragon" -> "trip";
+            case "village", "nether", "end", "dragon" -> "trip";
             default -> "factory";
         });
     }

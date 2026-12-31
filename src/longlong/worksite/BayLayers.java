@@ -6,18 +6,18 @@ import java.io.IOException;
 /** Four 384 × 216 RGB565 plates. The sky, tide, celebrations and active memories are animated separately. */
 final class BayLayers {
     static final int CAMP_NIGHT = 0, CAMP_DAY = 1, HOME_NIGHT = 2, HOME_DAY = 3;
-    private static final int[][] LAYERS = read();
+    private static final int[][] LAYERS = read("bay", 4);
 
     private BayLayers() {}
 
     /** Shared read-only, packed 0xRRGGBB. */
     static int[] pixels(int layer) { return LAYERS[layer]; }
 
-    private static int[][] read() {
-        var resource = BayLayers.class.getResourceAsStream("/assets/longlong_worksite_observer/shore/bay.rgb565");
+    static int[][] read(String name, int count) {
+        var resource = BayLayers.class.getResourceAsStream("/assets/longlong_worksite_observer/shore/" + name + ".rgb565");
         if (resource == null) throw new IllegalStateException("Missing shore atlas");
         try (var input = new DataInputStream(resource)) {
-            int[][] plates = new int[4][384 * 216];
+            int[][] plates = new int[count][384 * 216];
             for (int[] plate : plates) {
                 for (int i = 0; i < plate.length; i++) {
                     int c = input.readUnsignedShort();

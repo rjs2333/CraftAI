@@ -17,7 +17,7 @@ final class BayScene {
     private static final int GOLD = 0xffb64e, LIGHT = 0xfff6c4;
     private static final int[] BULBS = {157,93, 168,96, 180,95, 189,93, 196,90, 205,85, 213,79, 220,73};
     private static final int[] BOOTS = {159,165,175,181};
-    private final boolean home, meet, travel, winter, spring, autumn, snow, rain, thunder;
+    private final boolean home, meet, travel, logs, winter, spring, autumn, snow, rain, thunder;
     private final double day, twilight, cloud, moonlight;
     private final int seed;
     private final Canvas still;
@@ -28,6 +28,7 @@ final class BayScene {
         this.still = still;
         seed = s.identity().hashCode();
         home = kinds.contains("home");
+        logs = kinds.contains("log");
         meet = kinds.contains("meet");
         travel = kinds.contains("travel");
         spring = s.season().equals("spring");
@@ -80,6 +81,13 @@ final class BayScene {
                 double a = reveal(x, y);
                 int dark = a == 0 ? night[i] : mix(night[i], lit[i], a);
                 int bright = a == 0 ? noon[i] : mix(noon[i], sun[i], a);
+                // The axe and woodpile belong to the first log, not to every new camp.
+                if (!home && !logs && x >= 257 && x <= 292 && y >= 80 && y <= 102) {
+                    int grass = y * W + 292 + floorMod(292 - x, 16);
+                    double mask = smooth(257, 260, x) * smooth(292, 289, x) * smooth(80, 82, y) * smooth(102, 100, y);
+                    dark = mix(dark, night[grass], mask);
+                    bright = mix(bright, noon[grass], mask);
+                }
                 if (y < 63 && x > 35 && x < 120) {
                     dark = sky(dark, x, y, false);
                     bright = sky(bright, x, y, true);

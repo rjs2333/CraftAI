@@ -200,7 +200,7 @@ public final class Trial {
                         || scenario.equals("outpost") || scenario.equals("shift") || scenario.equals("night");
                 var settings = new LevelSettings("OursTrial", survival ? GameType.SURVIVAL : GameType.CREATIVE, false,
                         Difficulty.PEACEFUL, !survival, new GameRules(), WorldDataConfiguration.DEFAULT);
-                mc.createWorldOpenFlows().createFreshLevel(slot, settings, new WorldOptions(42814L, village, false),
+                mc.createWorldOpenFlows().createFreshLevel(slot, settings, new WorldOptions(42814L, village || scenario.equals("shore") || scenario.equals("starsworldshore"), false),
                         WorldPresets::createNormalWorldDimensions, mc.screen);
             }
         }

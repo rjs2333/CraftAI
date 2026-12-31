@@ -133,6 +133,11 @@ public final class StarGraduateStage extends StarGraduateUi {
             return true;
         });
 
+        if (java.nio.file.Files.readString(java.nio.file.Path.of("scenario.txt")).strip().equals("shoreatm")) {
+            tracePickup("alltheores:steel_ingot", "steel");
+            tracePickup("mekanism:metallurgic_infuser", "infuser");
+            server("restore empty QA inventory", player -> { bag(player, List.of()); return true; });
+        }
         accept(MATERIALS, MATERIAL_SHOT);
         probe("supply only live MI ingredients", player -> {
             proof.pending(MATERIALS);
@@ -172,6 +177,30 @@ public final class StarGraduateStage extends StarGraduateUi {
             reportShots();
             log("starsgraduate PASS cross.materials → cross.ignite → cross.home → " + NEXT
                     + " active; one witnessed star, overworld return, permanent H1, no reward claims");
+            return true;
+        });
+    }
+
+    private void tracePickup(String itemId, String key) {
+        probe("drop " + itemId, player -> {
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.parse(itemId));
+            var stack = new ItemStack(item);
+            check(!stack.isEmpty(), "missing live item " + itemId);
+            ftb.fixture("drop-" + key, List.of(stack));
+            var drop = new net.minecraft.world.entity.item.ItemEntity(player.serverLevel(), player.getX(),
+                    player.getY(), player.getZ(), stack, 0, 0, 0);
+            drop.setNoPickUpDelay();
+            return player.serverLevel().addFreshEntity(drop);
+        });
+        server("observe " + key, player -> {
+            var scene = longlong.worksite.Shore.request(player.serverLevel().getServer(), player.getUUID(),
+                    player.level().dimension(), "", "", 0, "");
+            var ids = scene.memories().stream().map(longlong.worksite.ShoreData.Memory::id).toList();
+            if (!ids.contains("first:" + key)) return false;
+            check(!ids.contains("first:star") && ids.contains("first:steel")
+                    && ids.contains("first:infuser") == key.equals("infuser"), "future memory " + ids);
+            log("PASS ATM pickup " + itemId + " memories " + ids);
             return true;
         });
     }
