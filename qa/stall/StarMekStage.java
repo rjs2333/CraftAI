@@ -5,6 +5,8 @@ import java.util.List;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -206,6 +208,8 @@ final class StarMekStage implements Stage {
                 check(chamber.input().isEmpty() && chamber.output().getCount() == 2
                         && chamber.output().is(TagKey.create(Registries.ITEM, ResourceLocation.parse("c:dusts/iron"))),
                         "real chamber results");
+                var chemicals = (Registry<?>) Class.forName("mekanism.api.MekanismAPI").getField("CHEMICAL_REGISTRY").get(null);
+                checkCarbonTag(p, a, chemicals);
                 log("PASS starsmek: " + version + ", two rotated infusers, actual carbon, outage/recovery,"
                         + " foreign output rejected, two steel ingots and a live enrichment batch");
                 return true;
@@ -215,6 +219,32 @@ final class StarMekStage implements Stage {
         phase++;
         since = tick;
         return false;
+    }
+
+    private <T> void checkCarbonTag(ServerPlayer p, BlockPos pos, Registry<T> chemicals) throws Exception {
+        var tags = new java.util.HashMap<TagKey<T>, List<Holder<T>>>();
+        chemicals.getTags().forEach(pair -> tags.put(pair.getFirst(), pair.getSecond().stream().toList()));
+        var key = TagKey.create(chemicals.key(), ResourceLocation.parse("mekanism:carbon"));
+        var original = tags.get(key);
+        var carbon = chemicals.getHolder(ResourceLocation.parse("mekanism:carbon")).orElseThrow();
+        var redstone = chemicals.getHolder(ResourceLocation.parse("mekanism:redstone")).orElseThrow();
+        check(original != null && original.contains(carbon), "carbon tag missing");
+        try {
+            for (boolean keep : List.of(true, false)) {
+                tags.put(key, keep ? List.of(redstone, carbon) : List.of(redstone));
+                chemicals.bindTags(tags);
+                check(carbon.is(key) == keep && redstone.is(key), "chemical tag did not change");
+                var page = StarLabStage.guide(p, pos, ENRICHED);
+                check(mastered(p, ironRecipe) == keep
+                        && page.getAsJsonArray("observed").size() == (keep ? 1 : 0)
+                        && page.getAsJsonArray("stale").size() == (keep ? 0 : 1), "wrong infusion reuse, carbon=" + keep);
+                log("PASS starsmek same chemical tag, redstone accepted, carbon still allowed=" + keep);
+            }
+        } finally {
+            tags.put(key, original);
+            chemicals.bindTags(tags);
+        }
+        check(mastered(p, ironRecipe), "carbon tag restoration");
     }
 
     private boolean finished(ServerPlayer p) throws Exception {

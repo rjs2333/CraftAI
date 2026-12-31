@@ -66,6 +66,7 @@ final class StarProof {
 
         if (recipe != null) {
             if (now.plan() != null && (now.plan().recipe() != recipe.recipe()
+                    || !now.plan().chemical().equals(recipe.chemical())
                     || !ItemStack.matches(now.plan().output(), recipe.output()) || !ItemStack.matches(now.plan().input(), recipe.input())))
                 return state = "changed";
             int afterUses = uses(p, now);
@@ -117,7 +118,8 @@ final class StarProof {
 
     /** A changed recipe under the same ID deserves a new lesson, even when the station did not move. */
     static String signature(ServerPlayer p, Plan recipe, String version) {
-        return revision(p, recipe.recipe(), version) + "\n" + recipe.ticks() + ":" + recipe.input().save(p.registryAccess())
+        return revision(p, recipe.recipe(), version) + "\n" + recipe.ticks() + ":" + recipe.chemical()
+                + recipe.input().save(p.registryAccess())
                 + ">" + recipe.output().save(p.registryAccess());
     }
 
@@ -127,8 +129,12 @@ final class StarProof {
         String revision = revision(p, active, row.version());
         String prefix = revision + "\n" + row.ticks() + ":";
         if (revision.isEmpty() || !row.signature().startsWith(prefix)) return false;
+        // Chemical registry IDs cannot contain '{'. Non-infusing plans retain their old format.
+        int start = row.signature().indexOf('{', prefix.length());
+        if (start < 0) return false;
+        String chemical = row.signature().substring(prefix.length(), start);
         var reader = new StringReader(row.signature());
-        reader.setCursor(prefix.length());
+        reader.setCursor(start);
         try {
             // Read one SNBT compound: a component string can itself contain the '>' separator.
             var tag = new TagParser(reader).readStruct();
@@ -138,7 +144,7 @@ final class StarProof {
                     || !input.isItemEnabled(p.serverLevel().enabledFeatures())) return false;
             if (active.value() instanceof AbstractCookingRecipe cook)
                 return cook.matches(new SingleRecipeInput(input), p.serverLevel());
-            return StarMetalRecipes.acceptsInput(active, input);
+            return StarMetalRecipes.acceptsInput(active, input, chemical);
         } catch (CommandSyntaxException badStack) {
             return false;
         }

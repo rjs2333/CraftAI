@@ -3,6 +3,8 @@ package longlong.worksite;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -99,13 +101,24 @@ final class StarMetalRecipes {
         return options;
     }
 
-    static boolean acceptsInput(RecipeHolder<?> holder, ItemStack stack) {
+    static boolean acceptsInput(RecipeHolder<?> holder, ItemStack stack, String chemical) {
         var recipe = holder.value();
         for (var device : Device.values()) {
             if (!device.recipe.equals(recipe.getClass().getName())) continue;
             try {
-                var ingredient = itemInput(recipe, device == Device.INFUSER);
-                return (boolean) ingredient.getClass().getMethod("test", ItemStack.class).invoke(ingredient, stack);
+                boolean infusing = device == Device.INFUSER;
+                var ingredient = itemInput(recipe, infusing);
+                if (!(boolean) ingredient.getClass().getMethod("test", ItemStack.class).invoke(ingredient, stack)) return false;
+                if (!infusing) return chemical.isEmpty();
+
+                // Earlier infuser lessons did not identify the chemical. Do not guess from today's tag.
+                if (chemical.isEmpty()) return false;
+                var key = ResourceLocation.tryParse(chemical);
+                if (key == null) return false;
+                var registry = (Registry<?>) api("api.MekanismAPI").getField("CHEMICAL_REGISTRY").get(null);
+                var saved = registry.getHolder(key).orElse(null);
+                var gas = recipe.getClass().getMethod("getChemicalInput").invoke(recipe);
+                return saved != null && (boolean) gas.getClass().getMethod("testType", Holder.class).invoke(gas, saved);
             } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
                 Checkup.propagate(failure);
                 return false;
@@ -189,7 +202,8 @@ final class StarMetalRecipes {
         }
         if (result.isEmpty() || !result.isItemEnabled(owner.serverLevel().enabledFeatures())
                 || owner.serverLevel().getRecipeManager().byKey(holder.id()).orElse(null) != holder) return null;
-        var plan = new StarMachine.Plan(holder, consumed, result.copy(), machine.meters().required());
+        var plan = new StarMachine.Plan(holder, consumed, result.copy(), machine.meters().required(),
+                infusing ? chemicalId(gas) : "");
         return new Choice(plan, selected, selected ? -1 : rank, requirement);
     }
 
