@@ -25,6 +25,7 @@ public final class Shore {
     static final class Page {
         String identity = UUID.randomUUID().toString();
         String theme = "shore";
+        Map<String, String> notes = new LinkedHashMap<>();
         Map<String, Art> paintings = new LinkedHashMap<>();
         Set<String> hidden = new LinkedHashSet<>();
         Set<Long> favorites = new LinkedHashSet<>();
@@ -78,7 +79,8 @@ public final class Shore {
         }
         for (var page : book.data.shores.values()) {
             boolean painted = page.paintings.remove(id) != null;
-            if (page.hidden.remove(id) || painted) book.setDirty();
+            boolean inscribed = page.notes.remove(id) != null;
+            if (page.hidden.remove(id) || painted || inscribed) book.setDirty();
         }
     }
 
@@ -129,7 +131,7 @@ public final class Shore {
         var visible = new ArrayList<Memory>();
         for (var m : facts) {
             if (page.hidden.contains(m.id())) continue;
-            visible.add(new Memory(m.id(), m.kind(), m.day(), m.title(), m.story(), page.paintings.get(m.id())));
+            visible.add(new Memory(m.id(), m.kind(), m.day(), m.title(), m.story(), page.paintings.get(m.id()), page.notes.get(m.id())));
         }
         visible.sort(Comparator.comparingLong(Memory::day));
         var level = p.serverLevel();
@@ -142,6 +144,30 @@ public final class Shore {
         return new Scene(1, page.identity, today, Math.floorMod(level.getDayTime(), 24000),
                 level.getMoonPhase(), season(level, today), weather, List.copyOf(visible),
                 page.favorites.stream().sorted().toList(), page.theme);
+    }
+
+    private record Inscription(String identity, String id, String note) {}
+
+    static String inscribe(ServerPlayer p, UUID companion, String payload) {
+        if (payload == null || payload.length() > 8192) return "check_json";
+        Inscription draft;
+        try {
+            var json = JSON.fromJson(payload, com.google.gson.JsonObject.class);
+            if (json == null || !json.keySet().equals(Set.of("identity", "id", "note"))
+                    || json.entrySet().stream().anyMatch(e -> !e.getValue().isJsonPrimitive()
+                        || !e.getValue().getAsJsonPrimitive().isString())) return "check_json";
+            draft = JSON.fromJson(json, Inscription.class);
+        } catch (JsonParseException invalid) {
+            return "check_json";
+        }
+        if (!validText(draft.note(), 400)) return "invalid_note";
+        var scene = read(p, companion);
+        if (scene == null || !scene.identity().equals(draft.identity())
+                || scene.memories().stream().noneMatch(m -> m.id().equals(draft.id()))) return "stale";
+        var book = StarBook.get(p, false);
+        page(book, companion).notes.put(draft.id(), draft.note());
+        book.setDirty();
+        return "ok";
     }
 
     static String paint(ServerPlayer p, UUID companion, String payload) {

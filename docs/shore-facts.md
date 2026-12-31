@@ -52,7 +52,7 @@
 
 TimeAlbum 只在 StarEvents.first 接受新的 village、log、steel、infuser、machine、star 时派发曝光请求。根据已有安静记录、话题自动收录、可见地点和手记授权过滤，回写前再次核对逻辑服、玩家、维度、分页身份和可见原件。无有效机位、移动过远、区块未就绪或离开现场则放弃，绝不在重进时重拍。MemoryCamera 在常规帧前用独立 Camera 取景，不切换主镜头、不写截图目录。
 
-StarBook 格式仍为 1；新增可选 negatives 复合标签，以 first:id 引用最多六个现场（维度、位置、时刻及可选 960×540 PNG），以及 cameraOff 字段。旧档无底片直接读手记。删除原件经 Shore.forget 清理对应底片；换搭档不重置个人首获。Studio 仍传 scene v1，TimeAlbum.Book 仅在单人游戏内使用。回退前关闭实例，恢复升级前的存档副本和成对 Journey 包，避免旧版写回丢失新字段。
+StarBook 格式仍为 1；新增可选 negatives 复合标签，以 first:id 引用最多六个现场（维度、位置、时刻及可选 960×540 PNG），以及 autoPhotography 字段（缺省关闭）。旧档无底片直接读手记。删除原件经 Shore.forget 清理对应底片；换搭档不重置个人首获。Studio 仍传 scene v1，memories 新增可选 note，仅当前同伴可见，原有 story 和 art 不变。TimeAlbum.Book 仅在单人游戏内使用。回退前关闭实例，恢复升级前的存档副本和成对 Journey 包，避免旧版写回丢失新字段。
 
 ## Journey 版本与复验
 

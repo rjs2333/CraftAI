@@ -87,7 +87,7 @@ final class StarBook extends SavedData {
         String callMe = "";
         StarDeck.Mood mood = StarDeck.Mood.ANY;
         List<String> hand = List.of();
-        boolean cameraOff;
+        boolean autoPhotography;
         Map<String, Footprint> firsts = new LinkedHashMap<>();
         // Only a category stays retired. A second pickup must not recreate a deleted first.
         Set<String> retired = new LinkedHashSet<>();

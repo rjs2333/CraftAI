@@ -81,7 +81,7 @@ final class StarShoreWorldStage extends StarWorldStage {
             var scene = (Scene)read(live, "scene");
             if (scene.identity().equals(coverA)) return false;
             coverB = scene.identity();
-            check(read(live, "selected") == null && scene.memories().stream().allMatch(m -> m.art() == null)
+            check(read(live, "selected") == null && scene.memories().stream().allMatch(m -> m.art() == null && m.note() == null)
                     && scene.memories().stream().anyMatch(m -> m.kind().equals("meet")), "A leaked into B");
             return true;
         });
@@ -102,7 +102,7 @@ final class StarShoreWorldStage extends StarWorldStage {
             var scene = (Scene)read(mc.screen, "scene");
             if (scene == null) return false;
             check(!scene.identity().equals(coverA) && !scene.identity().equals(coverB)
-                    && scene.memories().stream().noneMatch(m -> m.kind().equals("meet") || m.art() != null),
+                    && scene.memories().stream().noneMatch(m -> m.kind().equals("meet") || m.art() != null || m.note() != null),
                     "cross-dimension companion leak");
             return scene.memories().stream().anyMatch(m -> m.kind().equals("nether"));
         });
@@ -121,6 +121,17 @@ final class StarShoreWorldStage extends StarWorldStage {
         press("tab.notes");
         openStudio("open-again");
         compare("return", false);
+        back();
+        press("shore");
+        button(net.minecraft.network.chat.Component.literal("翻开相册"), false);
+        button(net.minecraft.network.chat.Component.literal("下一页"), false);
+        client("standalone note and artwork on the same game page", mc -> {
+            var scene = (Scene)read(mc.screen, "scene");
+            var memory = scene.memories().get((int)read(mc.screen, "page"));
+            return memory.id().equals("meet") && memory.art() != null && memory.note() != null
+                    && memory.note().startsWith("联测手记");
+        });
+        shot("album-noted");
         back();
         press("do.close");
         page("NOTES", v -> v.rows().getFirst().actions().getFirst().code().equals("open"));

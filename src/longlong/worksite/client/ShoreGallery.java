@@ -45,10 +45,8 @@ final class ShoreGallery extends JournalFrame {
         if (atlas == null) {
             var texture = new DynamicTexture(W * 4, H * 2, false);
             var pixels = texture.getPixels();
-            var empty = new Scene(1, scene.identity(), 1, 12000, 0, "spring",
-                    "clear", List.of(), List.of());
             for (int i = 0; i < NAMES.size(); i++) {
-                var art = ShoreArt.render(empty.withTheme(ShoreData.THEMES.get(i)), 1, 0);
+                var art = ShoreArt.render(ShoreData.cover(ShoreData.THEMES.get(i)), 1, 0);
                 for (int v = 0; v < H; v++)
                     for (int u = 0; u < W; u++)
                         pixels.setPixelRGBA(i % 4 * W + u, i / 4 * H + v, FastColor.ABGR32.fromArgb32(art.getRGB(u, v)));

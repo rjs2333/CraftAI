@@ -2317,7 +2317,7 @@
   "craftai.journal.memory.about.wish": "W · Dafeiyu’s idea, a promise you made or a wish that came true. Pick again when its status changes.",
   "craftai.journal.memory.about.here": "H · Only your confirmation on site saves the place name, block and optional photo. Hiding keeps the location.",
   "craftai.journal.memory.hint": "Confirm to save picks. Hidden pages stay unmentioned. Summaries: topic, page count, day and number.",
-  "craftai.journal.memory.hint.pick": "In the album, choose Manual picks. Places and photos are always manual. Ledgers keep working.",
+  "craftai.journal.memory.hint.pick": "Place shots are manual. Enable the optional camera in the book to save photos and coordinates locally.",
   "craftai.journal.memory.hint.show": "Show hidden to read or delete pages. Showing them again keeps mentions off until you allow them.",
   "craftai.journal.memory.hint.tell": "Album summaries only. Titles, locations, photos and text stay private. Ledgers, wishes and trips work separately.",
   "craftai.journal.memory.hint.hidden": "Show this topic in the album before allowing mentions.",

@@ -84,6 +84,14 @@ public final class StarStudio {
         return scene == null ? "" : JSON.toJson(scene.posters());
     }
 
+    @Fn("Write your own note on a visible memory. JSON: identity and id from scroll, note (1-400 characters). Replaces your note only. Read scroll again to confirm.")
+    @Example("return workshop.studio.inscribe([[{\"identity\":\"from_scroll\",\"id\":\"meet\",\"note\":\"初遇那天。\"}]])")
+    public static String inscribe(ServerCall call, Page request) {
+        var p = DesktopScopeApi.studioOwner(call);
+        if (p == null || !StarEvents.local(p) || request == null) return "";
+        return Shore.inscribe(p, call.her().getUUID(), request.json);
+    }
+
     @Fn("Read an editable Pixelbolt project with JSON {identity,id}. To replace art add title, story and a v1 recipe object (palette, symbols, frames with layers). Never changes the event.")
     @Example("return workshop.studio.pixelbolt([[{\"identity\":\"from_scroll\",\"id\":\"meet\"}]])")
     public static String pixelbolt(ServerCall call, Page request) {

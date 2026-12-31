@@ -8,6 +8,11 @@ public final class ShoreData {
 
     public static final List<String> THEMES = List.of("shore", "nether", "end", "city", "reef", "village", "cave", "aurora");
 
+    /** Static jacket shared by the in-game book, gallery and World. Never use as a session id. */
+    public static Scene cover(String theme) {
+        return new Scene(1, "", 1, 12000, 0, "spring", "clear", List.of(), List.of(), theme);
+    }
+
     public static final String DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
     public record Frame(int duration, List<String> rows) {}
     public record Animation(List<String> colors, List<Frame> frames) {
@@ -30,7 +35,11 @@ public final class ShoreData {
         public List<String> at(long millis) { return animation == null ? rows : animation.at(millis); }
         public List<String> palette() { return animation == null ? colors : animation.colors; }
     }
-    public record Memory(String id, String kind, long day, String title, String story, Art art) {
+    public record Memory(String id, String kind, long day, String title, String story, Art art, String note) {
+        public Memory(String id, String kind, long day, String title, String story, Art art) {
+            this(id, kind, day, title, story, art, null);
+        }
+
         /** Undated legacy evidence belongs on today's cover, not on an invented historical date. */
         public boolean visible(long date, long today) { return day == 0 ? date == today : day <= date; }
     }
@@ -54,7 +63,7 @@ public final class ShoreData {
                 var rows = frames.getFirst().rows;
                 var motion = rows.size() * rows.getFirst().length() * frames.size() <= 4096 ? art.animation : null;
                 return new Memory(m.id, m.kind, m.day, m.title, m.story,
-                        new Art(art.title, art.story, art.rows, art.colors, motion, null));
+                        new Art(art.title, art.story, art.rows, art.colors, motion, null), m.note);
             }).toList();
             return new Scene(version, identity, day, time, moon, season, weather, items, favorites, theme);
         }

@@ -15,7 +15,7 @@ function reason(value) {
     'interrupted','invalid_receipt','connection_failed','out_of_reach'].includes(value) ? value : 'unknown';
 }
 function receipt(output) {
-  const code = output.trim().match(/^returned: (ok|stale|invalid_art|check_json|field\.shore)$/);
+  const code = output.trim().match(/^returned: (ok|stale|invalid_art|invalid_note|check_json|field\.shore)$/);
   return code?.[1] ?? 'unexpected_receipt';
 }
 const local = 'config/numen/mcp_server.json';
@@ -161,6 +161,18 @@ try {
   await waitFor('open-a');
   begin();
   const a = await snapshot('blank', null);
+  phase = 'independent inscription';
+  const before = (await panel()).scene.memories.find(m => m.id === a.id);
+  check(!before.note && !before.art, 'new pages must not invent companion notes');
+  const text = '联测手记：相遇这一页，先留给我们。';
+  const inscribe = async args => receipt((await run('craftai_inscribe',args)).output);
+  check(await inscribe({...a, note:text}) === 'ok', 'missing inscription receipt');
+  const after = (await run('craftai_scroll',{})).scene.memories.find(m => m.id === a.id);
+  check(isDeepStrictEqual(after, {...before, note:text}), 'note changed an original receipt');
+  const invalid = JSON.stringify({...a,note:' '});
+  check(receipt(await lua('return workshop.studio.inscribe([=[' + invalid + ']=])')) === 'invalid_note',
+    'blank inscription should fail');
+  console.log('PASS craftai_inscribe: read back standalone note; receipt unchanged, blank denied');
   phase = 'pixelbolt:write';
   const recipe = {version:1, name:'Tide', width:3, height:3, palette:{Y:'#FFD780',R:'#F44827'},
     symbols:{spark:['.Y.','YYY','.Y.']}, frames:[
@@ -199,6 +211,7 @@ try {
   const b = await snapshot('blank-b', null);
   check(receipt(await invokeRecipe(a)) === 'stale', 'old companion recipe read');
   check(a.identity !== b.identity && a.id === b.id, 'same meet id must use separate covers');
+  check(await inscribe({...a,note:text}) === 'stale', 'old companion inscription accepted');
   await paint('previous-cover', {...a, ...first}, 'stale');
   await paint('boat', {...b, ...second}, 'ok');
   await snapshot('boat', second);
@@ -211,6 +224,10 @@ try {
   await waitFor('open-again');
   begin();
   check(isDeepStrictEqual(await snapshot('return', fish), a), 'first cover changed');
+  const restored = JSON.parse(readFileSync('starsworld.return.json','utf8')).memories.find(m => m.id === a.id);
+  check(restored.note === text && restored.story === before.story && restored.art?.title === fish.title,
+    'note lost after repaint, switch or dimension transfer');
+  console.log('PASS note survives art updates, companion switch and dimension transfer');
   await waitFor('closed');
   await blocked('journal revocation');
   mark('done');

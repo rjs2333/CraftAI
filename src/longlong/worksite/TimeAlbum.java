@@ -32,7 +32,7 @@ public final class TimeAlbum {
     private static boolean allowed(ServerPlayer player, StarBook book, String key) {
         var rules = JournalMemory.rules(player);
         var topic = key.equals("village") ? Topic.TRIP : Topic.FACTORY;
-        return !book.data.cameraOff && !book.data.silent && rules.automatic().contains(topic)
+        return book.data.autoPhotography && !book.data.silent && rules.automatic().contains(topic)
                 && rules.shown().contains(Topic.HERE) && StarJournal.mayMentionFirst(player, key);
     }
 
@@ -74,7 +74,7 @@ public final class TimeAlbum {
         var player = server.getPlayerList().getPlayer(owner);
         var book = StarBook.get(player, false);
         if (scene.identity().equals(identity) && action.equals("camera")) {
-            book.data.cameraOff = !book.data.cameraOff;
+            book.data.autoPhotography = !book.data.autoPhotography;
             book.setDirty();
         }
         var prints = new LinkedHashMap<String, Print>();
@@ -95,6 +95,6 @@ public final class TimeAlbum {
                 prints.put(memory.id(), new Print(caption, entry.contains("png") ? entry.getByteArray("png") : NO_PHOTO));
             }
         }
-        return new Book(scene, server.getWorldData().getLevelName(), !book.data.cameraOff, Map.copyOf(prints));
+        return new Book(scene, server.getWorldData().getLevelName(), book.data.autoPhotography, Map.copyOf(prints));
     }
 }

@@ -2317,7 +2317,7 @@
   "craftai.journal.memory.about.wish": "W · 大肥鱼的想法、答应的约定，或已经实现的愿望。愿望有了新进展，记得重新挑选。",
   "craftai.journal.memory.about.here": "H · 只有在现场亲自确认，才会保存地名、脚下位置和选定的照片。隐藏不会删除位置。",
   "craftai.journal.memory.hint": "自动列出，由你确认收录。隐藏后同伴不再提起。摘要只含分类、页数、收录日和编号。",
-  "craftai.journal.memory.hint.pick": "只手动：相册「挑经历」里选「手动挑」。地名和照片始终手动。原账本照常记。",
+  "craftai.journal.memory.hint.pick": "地点照手动保存。画卷自动摄影默认关，可在扉页开启，照片和坐标仅存本档。",
   "craftai.journal.memory.hint.show": "隐藏的页还在。点「看隐藏页」重读或删除。重新显示后，同伴仍要等你允许才能提起。",
   "craftai.journal.memory.hint.tell": "只管同伴的相册摘要，不含题名、位置、照片或原文。查账、心愿和旅行各有各的规则。",
   "craftai.journal.memory.hint.hidden": "要允许同伴提起，先把这类已收录的纪念改为显示。",

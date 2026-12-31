@@ -237,6 +237,7 @@ final class ShoreScreen extends JournalFrame {
                         session.dimension(), identity, m.id()));
             }
             String story = m.story();
+            if (m.note() != null) story += "\n\n同伴手记\n" + m.note();
             if (m.art() != null) story += "\n\n艺术配画 · " + m.art().title() + "\n" + m.art().story();
             lines = font.split(Component.literal(story), cardWidth() - 18);
         }

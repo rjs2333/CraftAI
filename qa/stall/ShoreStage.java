@@ -53,6 +53,11 @@ final class ShoreStage extends StarActions {
         if (old) {
             press("shore");
             albumButton("翻开相册");
+            client("upgraded camera off by default", mc -> !album(mc.screen).automatic());
+            albumButton("开启自动摄影");
+            client("legacy opt in", mc -> album(mc.screen).automatic());
+            albumButton("关闭自动摄影");
+            client("legacy opt out", mc -> !album(mc.screen).automatic());
             albumButton("下一页");
             client("legacy pages have no invented photographs", mc -> album(mc.screen).prints().isEmpty()
                     && has(album(mc.screen).scene(), "lights"));
@@ -116,6 +121,41 @@ final class ShoreStage extends StarActions {
             forgetEmerald();
             shortAnimation();
         }
+        if (old) cameraDisabled();
+    }
+
+    private void cameraDisabled() {
+        press("shore");
+        albumButton("翻开相册");
+        client("opt out persisted after reload", mc -> !album(mc.screen).automatic());
+        server("drop birch on upgraded save with camera disabled", p -> {
+            check(byId(serverScene(p), "first:log") == null, "unexpected earlier pickup");
+            var drop = new ItemEntity(p.serverLevel(), p.getX(), p.getY(), p.getZ(),
+                    new ItemStack(Items.BIRCH_LOG), 0, 0, 0);
+            drop.setNoPickUpDelay();
+            return p.serverLevel().addFreshEntity(drop);
+        });
+        server("pickup created a real first", p -> p.getInventory().countItem(Items.BIRCH_LOG) > 0
+                && byId(serverScene(p), "first:log") != null);
+        client("no location or negative while disabled", mc -> {
+            var b = album(mc.screen);
+            return !b.automatic() && byId(b.scene(), "first:log") != null && b.prints().isEmpty();
+        });
+        albumButton("开启自动摄影");
+        client("enabling later cannot backfill", mc -> album(mc.screen).automatic()
+                && album(mc.screen).prints().isEmpty());
+        albumButton("关闭自动摄影");
+        client("disabled again", mc -> !album(mc.screen).automatic());
+        albumButton("封面");
+        albumButton("最新一页");
+        shot("album-opt-out");
+        server("no delayed exposure", p -> {
+            var b = longlong.worksite.TimeAlbum.open(p.serverLevel().getServer(), p.getUUID(),
+                    p.level().dimension(), "", "", 0, "");
+            check(!b.automatic() && b.prints().isEmpty(), "unexpected negative or coordinates");
+            log("PASS disabled: birch log first, no photo or position, no backfill");
+            return true;
+        });
     }
 
     private void shortAnimation() {
@@ -344,9 +384,8 @@ final class ShoreStage extends StarActions {
         shot("album-cover");
         albumButton("翻开相册");
         shot("album-title");
-        albumButton("自动摄影 · 开");
-        client("camera disabled", mc -> !album(mc.screen).automatic());
-        albumButton("自动摄影 · 关");
+        client("fresh camera off by default", mc -> !album(mc.screen).automatic());
+        albumButton("开启自动摄影");
         client("camera enabled", mc -> album(mc.screen).automatic());
         doNext("return to first person", mc -> mc.setScreen(null));
         server("enter generated snow village", ShoreStage::arrive);
@@ -545,7 +584,7 @@ final class ShoreStage extends StarActions {
             albumButton("下一页");
             client("saved village and hidden log", mc -> {
                 var b = album(mc.screen);
-                return read(mc.screen,"picture") != null && b.scene().theme().equals("aurora")
+                return b.automatic() && read(mc.screen,"picture") != null && b.scene().theme().equals("aurora")
                         && !b.prints().containsKey("first:log")
                         && java.util.Arrays.equals(villagePhoto, b.prints().get("first:village").png());
             });

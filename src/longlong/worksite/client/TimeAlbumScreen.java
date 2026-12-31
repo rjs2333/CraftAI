@@ -3,8 +3,6 @@ package longlong.worksite.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
-import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import longlong.worksite.Album;
 import longlong.worksite.Shore;
@@ -88,8 +86,7 @@ final class TimeAlbumScreen extends JournalFrame {
         enlarged = false;
         scroll = 0;
         if (page == COVER) {
-            var empty = new Scene(1, scene.identity(), 1, 12000, 0, "spring", "clear", List.of(), List.of(), scene.theme());
-            var art = ShoreArt.render(empty, 1, 0);
+            var art = ShoreArt.render(ShoreData.cover(scene.theme()), 1, 0);
             var image = new NativeImage(384, 216, false);
             for (int v = 0; v < 216; v++)
                 for (int u = 0; u < 384; u++)
@@ -155,7 +152,7 @@ final class TimeAlbumScreen extends JournalFrame {
             return;
         }
         if (page == TITLE) {
-            key(x+13, bottom-56, 88, 17, Component.literal(book.automatic() ? "自动摄影 · 开" : "自动摄影 · 关"),
+            key((x+split)/2-44, bottom-56, 88, 17, Component.literal(book.automatic() ? "关闭自动摄影" : "开启自动摄影"),
                     book.automatic(), () -> request("camera", ""));
         }
         int w = Math.min(74, (panel - 16) / 5);
@@ -244,13 +241,15 @@ final class TimeAlbumScreen extends JournalFrame {
                 x+13, y+86, w, MUTED);
         label(g, known && scene.day() >= meeting.day() ? "一起走过了 " + (scene.day()-meeting.day()+1) + " 天"
                 : "世界的第 " + scene.day() + " 天", x+13, y+103, w, MUTED);
+        label(g, book.automatic() ? "新脚印可在本档保存照片和坐标" : "开启后，照片和坐标仅存本档",
+                x+8, bottom-73, split-x-16, MUTED);
         int left = split+13;
         fit(g, Component.literal("写在扉页上"), left, y+32, right-left-10, GREEN);
         String message = scene.memories().isEmpty()
                 ? "第一页先空着吧。等走进第一个村庄，或是捡起第一根原木，我们就有故事可以写了。"
-                : "有一天，再翻到这里，你还会记得回家的路吗？\n\n我会把沿途的小事，替我们好好收着。";
+                : "有一天，再翻到这里，你还会记得回家的路吗？\n\n这一页，留给沿途的小事。";
         g.drawWordWrap(font, Component.literal(message), left, y+55, right-left-15, INK);
-        label(g, "—— 大肥鱼", left, bottom-61, right-left-10, MUTED);
+        label(g, "—— 我们的时光画卷", left, bottom-61, right-left-10, MUTED);
     }
 
     private void doodle(GuiGraphics g, ShoreData.Art art, int left, int top, int w, int h) {
@@ -304,6 +303,7 @@ final class TimeAlbumScreen extends JournalFrame {
         fit(g,Component.literal(m.title()),left,y+40,room,INK);
         g.fill(left,y+55,right-14,y+56,BRASS);
         String text = m.story();
+        if (m.note() != null) text += "\n\n同伴手记\n" + m.note();
         if (m.art() != null) text += "\n\n" + m.art().title() + "\n" + m.art().story();
         var body = font.split(Component.literal(text),room);
         lines = body.size();
