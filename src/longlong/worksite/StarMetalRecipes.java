@@ -99,13 +99,32 @@ final class StarMetalRecipes {
         return options;
     }
 
+    static boolean acceptsInput(RecipeHolder<?> holder, ItemStack stack) {
+        var recipe = holder.value();
+        for (var device : Device.values()) {
+            if (!device.recipe.equals(recipe.getClass().getName())) continue;
+            try {
+                var ingredient = itemInput(recipe, device == Device.INFUSER);
+                return (boolean) ingredient.getClass().getMethod("test", ItemStack.class).invoke(ingredient, stack);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+                Checkup.propagate(failure);
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private static Object itemInput(Recipe<?> recipe, boolean infusing) throws ReflectiveOperationException {
+        return recipe.getClass().getMethod(infusing ? "getItemInput" : "getInput").invoke(recipe);
+    }
+
     private static Choice choice(ServerPlayer owner, Station machine, RecipeHolder<?> holder, boolean selected,
                                  List<ItemStack> held, List<Reagent> reagents) throws ReflectiveOperationException {
         var recipe = holder.value();
         var type = recipe.getClass();
         if (!type.getName().equals(machine.device().recipe)) return null;
         boolean infusing = machine.chemical() != null;
-        var ingredient = type.getMethod(infusing ? "getItemInput" : "getInput").invoke(recipe);
+        var ingredient = itemInput(recipe, infusing);
         var accepts = ingredient.getClass().getMethod("testType", ItemStack.class);
         var raw = machine.input();
         int rank = 0;

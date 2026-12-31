@@ -133,6 +133,8 @@ def prepare(target, opts, sdk, runtime):
     with zipfile.ZipFile(mods / "ourscraft-trial.jar", "x") as trial:
         for f in out.rglob("*.class"):
             trial.write(f, f.relative_to(out).as_posix())
+        if opts.scenario == "starslab":
+            trial.writestr("data/ourstrial/tags/item/steak.json", '{"values":["minecraft:beef"]}')
         if opts.scenario == "reuse":
             for notice in ("LICENSE", "TEMPLATE_LICENSE.txt"):
                 trial.write(HERE / "mcptest" / notice, "META-INF/mcptest/" + notice)

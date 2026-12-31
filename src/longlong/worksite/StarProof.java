@@ -1,8 +1,14 @@
 package longlong.worksite;
 
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import static longlong.worksite.StarMachine.*;
@@ -115,7 +121,30 @@ final class StarProof {
                 + ">" + recipe.output().save(p.registryAccess());
     }
 
-    static String revision(ServerPlayer p, net.minecraft.world.item.crafting.RecipeHolder<?> recipe, String version) {
+    // Recipe serialization records tag names, not their members. Test the actual stack
+    // saved with the batch, independently of which alternatives are in today's bag.
+    static boolean stillApplies(ServerPlayer p, RecipeHolder<?> active, StarBook.Lesson row) {
+        String revision = revision(p, active, row.version());
+        String prefix = revision + "\n" + row.ticks() + ":";
+        if (revision.isEmpty() || !row.signature().startsWith(prefix)) return false;
+        var reader = new StringReader(row.signature());
+        reader.setCursor(prefix.length());
+        try {
+            // Read one SNBT compound: a component string can itself contain the '>' separator.
+            var tag = new TagParser(reader).readStruct();
+            if (!reader.canRead() || reader.read() != '>') return false;
+            var input = ItemStack.parse(p.registryAccess(), tag).orElse(ItemStack.EMPTY);
+            if (input.isEmpty() || !StarEvents.item(input).equals(row.input())
+                    || !input.isItemEnabled(p.serverLevel().enabledFeatures())) return false;
+            if (active.value() instanceof AbstractCookingRecipe cook)
+                return cook.matches(new SingleRecipeInput(input), p.serverLevel());
+            return StarMetalRecipes.acceptsInput(active, input);
+        } catch (CommandSyntaxException badStack) {
+            return false;
+        }
+    }
+
+    private static String revision(ServerPlayer p, RecipeHolder<?> recipe, String version) {
         var ops = p.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
         return net.minecraft.world.item.crafting.Recipe.CODEC.encodeStart(ops, recipe.value())
                 .result().map(json -> version + ":" + json).orElse("");
