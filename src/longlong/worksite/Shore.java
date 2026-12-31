@@ -27,6 +27,7 @@ public final class Shore {
         String theme = "shore";
         Map<String, String> notes = new LinkedHashMap<>();
         Map<String, Art> paintings = new LinkedHashMap<>();
+        Map<String, Long> prints = new LinkedHashMap<>();
         Set<String> hidden = new LinkedHashSet<>();
         Set<Long> favorites = new LinkedHashSet<>();
     }
@@ -78,6 +79,7 @@ public final class Shore {
             book.setDirty();
         }
         for (var page : book.data.shores.values()) {
+            page.prints.remove(id);
             boolean painted = page.paintings.remove(id) != null;
             boolean inscribed = page.notes.remove(id) != null;
             if (page.hidden.remove(id) || painted || inscribed) book.setDirty();
@@ -103,7 +105,16 @@ public final class Shore {
         var book = StarBook.get(p, true);
         if (book == null) return null;
         var page = page(book, companion);
-        var facts = ShoreFacts.read(p, book, companion);
+        var facts = new ArrayList<>(ShoreFacts.read(p, book, companion));
+        // These pages have their own stable identifiers. Only the negative contains pixels and position.
+        if (!book.data.silent && JournalMemory.rules(p).mentioned().contains(JournalMemory.Topic.HERE)) {
+            page.prints.forEach((key, date) -> {
+                boolean posed = key.startsWith("duo:");
+                if (book.negatives.contains(key)) facts.add(new Memory(key, "photo", date,
+                        posed ? "一起拍的合影" : "路上的一瞬",
+                        posed ? "我们并肩站在了镜头前。" : "旅途中留下的一张抓拍。", null));
+            });
+        }
         long today = StarBook.day(p);
         if (page.identity.equals(identity)) {
             switch (action) {
@@ -121,6 +132,13 @@ public final class Shore {
                 }
                 case "hide" -> {
                     if (facts.stream().anyMatch(m -> m.id().equals(id)) && page.hidden.add(id)) book.setDirty();
+                }
+                case "remove-print" -> {
+                    if (page.prints.containsKey(id) && !page.hidden.contains(id)
+                            && facts.removeIf(m -> m.id().equals(id))) {
+                        forget(book, id);
+                        book.setDirty();
+                    }
                 }
                 case "restore" -> {
                     page.hidden.clear();

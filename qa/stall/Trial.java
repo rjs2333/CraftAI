@@ -80,7 +80,7 @@ public final class Trial {
         NeoForge.EVENT_BUS.addListener(this::client);
         NeoForge.EVENT_BUS.addListener(this::server);
         NeoForge.EVENT_BUS.addListener(this::chat);
-        if (scenario.startsWith("shore")) NeoForge.EVENT_BUS.addListener(ShoreFrames::frame);
+        if (scenario.startsWith("shore") || scenario.startsWith("starslens")) NeoForge.EVENT_BUS.addListener(ShoreFrames::frame);
         if (journal()) NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ScreenEvent.Opening.class, e -> {
             if (e.getNewScreen() instanceof net.minecraft.client.gui.screens.ChatScreen) {
                 log("FAIL unexpected chat screen in " + scenario);
@@ -169,7 +169,7 @@ public final class Trial {
                 enteredWorld = true;
                 log("client entered world; focused=" + mc.isWindowActive());
                 // Ask once on entry, not after a player deliberately changes focus.
-                if (!mc.isWindowActive()) org.lwjgl.glfw.GLFW.glfwFocusWindow(mc.getWindow().getWindow());
+                if (!scenario.startsWith("starslens") && !mc.isWindowActive()) org.lwjgl.glfw.GLFW.glfwFocusWindow(mc.getWindow().getWindow());
             }
             if (photo != null) {
                 var name = photo;
@@ -200,7 +200,7 @@ public final class Trial {
                         || scenario.equals("outpost") || scenario.equals("shift") || scenario.equals("night");
                 var settings = new LevelSettings("OursTrial", survival ? GameType.SURVIVAL : GameType.CREATIVE, false,
                         Difficulty.PEACEFUL, !survival, new GameRules(), WorldDataConfiguration.DEFAULT);
-                mc.createWorldOpenFlows().createFreshLevel(slot, settings, new WorldOptions(42814L, village || scenario.equals("shore") || scenario.equals("starsworldshore"), false),
+                mc.createWorldOpenFlows().createFreshLevel(slot, settings, new WorldOptions(42814L, village || scenario.equals("shore") || scenario.equals("starsworldshore") || scenario.equals("starslens"), false),
                         WorldPresets::createNormalWorldDimensions, mc.screen);
             }
         }
@@ -424,6 +424,7 @@ public final class Trial {
                 case "journalguard" -> "JournalGuardStage";
                 case "starsatm" -> "StarAtmStage";
                 case "starsworld" -> "StarWorldStage";
+                case "starslens", "starslensworld" -> "StarLensStage";
                 case "starsworldshore" -> "StarShoreWorldStage";
                 case "starsfield" -> "StarFieldStage";
                 case "starsteam" -> "StarTeamStage";
@@ -476,7 +477,7 @@ public final class Trial {
             }
             if (current.equals("power") || current.equals("powerhere")
                     || current.equals("bridge") || current.equals("together") || current.equals("starsworld")
-                    || current.equals("starsfield") || current.equals("starsworldshore"))
+                    || current.equals("starsfield") || current.equals("starsworldshore") || current.startsWith("starslens"))
                 companion = CompanionSetup.prepare(player, site, current.equals("power"));
             log("starting " + current + " at " + site.toShortString());
             until = server.getTickCount() + 25;
@@ -502,6 +503,7 @@ public final class Trial {
         if (stage instanceof StarDreamStage dream && dream.reload()) reenter = true;
         if (stage instanceof StarFieldStage field && field.reload()) reenter = true;
         if (stage instanceof StarUpgradeStage upgrade && upgrade.reload()) reenter = true;
+        if (stage instanceof StarLensStage lens && lens.reload()) reenter = true;
         if (stage instanceof ShoreStage shore && shore.reload()) reenter = true;
         if (stage instanceof StarForgetStage forget && forget.reload()) reenter = true;
         check(stageTime < (current.equals("homecoming") || journal() ? 4000 : 2800), "stage timed out " + current);

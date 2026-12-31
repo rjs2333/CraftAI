@@ -84,6 +84,14 @@ public final class StarStudio {
         return scene == null ? "" : JSON.toJson(scene.posters());
     }
 
+    @Fn("Request a candid photo or offer a portrait. Only the player can accept. JSON: mode, framing, request (stable request id). Repeat with the same inputs to read status.")
+    @Example("return workshop.studio.camera([[{\"mode\":\"invite\",\"framing\":\"auto\",\"request\":\"example-1\"}]])")
+    public static String camera(ServerCall call, Page request) {
+        var p = DesktopScopeApi.studioOwner(call);
+        if (p == null || !StarEvents.local(p) || request == null) return "";
+        return PhotoSession.request(p, call.her().getUUID(), request.json);
+    }
+
     @Fn("Write your own note on a visible memory. JSON: identity and id from scroll, note (1-400 characters). Replaces your note only. Read scroll again to confirm.")
     @Example("return workshop.studio.inscribe([[{\"identity\":\"from_scroll\",\"id\":\"meet\",\"note\":\"初遇那天。\"}]])")
     public static String inscribe(ServerCall call, Page request) {

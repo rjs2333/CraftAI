@@ -105,6 +105,7 @@ final class StarBook extends SavedData {
         boolean silent;
     }
 
+    final PhotoSession camera = new PhotoSession();
     CompoundTag negatives = new CompoundTag();
     Data data = new Data();
     boolean readable = true;

@@ -29,7 +29,9 @@ final class TimeAlbumScreen extends JournalFrame {
     private final AlbumArt snapshot = new AlbumArt();
     private ResourceLocation picture;
     private int page = COVER, ticks, split, scroll, lines;
-    private boolean enlarged;
+    private boolean enlarged, confirming;
+    private String notice = "";
+    private int noticeUntil;
 
     TimeAlbumScreen(Screen parent) {
         super(parent, Component.literal("我们的时光画卷"), Items.WRITABLE_BOOK);
@@ -59,12 +61,20 @@ final class TimeAlbumScreen extends JournalFrame {
             var fresh = reading.join();
             reading = null;
             if (fresh == null) { onClose(); return; }
+            if (!fresh.notice().isEmpty()) {
+                notice = fresh.notice();
+                noticeUntil = ticks + 65;
+            }
+            if (fresh.pose() != null && fresh.notice().isEmpty()) {
+                minecraft.setScreen(new PortraitPreview(fresh.pose()));
+                return;
+            }
             var next = fresh.scene();
             boolean reset = scene == null || !scene.identity().equals(next.identity());
             var previous = current();
             boolean changed = reset || !scene.theme().equals(next.theme()) || !scene.memories().equals(next.memories())
                     || !scene.favorites().equals(next.favorites()) || book.automatic() != fresh.automatic()
-                    || !book.prints().equals(fresh.prints());
+                    || !book.prints().equals(fresh.prints()) || !book.invitation().equals(fresh.invitation());
             scene = next;
             book = fresh;
             if (changed) {
@@ -82,6 +92,7 @@ final class TimeAlbumScreen extends JournalFrame {
 
     private void turn(int index) {
         release();
+        confirming = false;
         page = Math.clamp(index, COVER, scene.memories().size() - 1);
         enlarged = false;
         scroll = 0;
@@ -140,8 +151,13 @@ final class TimeAlbumScreen extends JournalFrame {
         if (enlarged) return;
         closeKey();
         if (page == COVER) {
-            int w = Math.min(82, (panel - 20) / 4);
-            int left = x + (panel - w * 4) / 2;
+            int w = Math.min(78, (panel - 88) / 4);
+            int left = x + (panel - w * 4 - 72) / 2;
+            key(left+4*w, bottom-30, 72, 18, Component.literal("一起拍张照"), true,
+                    () -> request("pose", book.invitation()));
+            if (!book.invitation().isEmpty())
+                key(right-92, y+6, 58, 16, Component.literal("这次不了"), false,
+                        () -> request("decline", book.invitation()));
             key(left, bottom-30, w-3, 18, Component.literal("换封面"), false,
                     () -> minecraft.setScreen(new ShoreGallery(this, scene, theme -> request("theme", theme))));
             key(left+w, bottom-30, w-3, 18, Component.literal("看画境"), false,
@@ -150,6 +166,14 @@ final class TimeAlbumScreen extends JournalFrame {
             key(left+3*w, bottom-30, w-3, 18, Component.literal("最新一页"), false,
                     () -> turn(scene.memories().size()-1)).active = !scene.memories().isEmpty();
             return;
+        }
+        if (current() != null && (current().id().startsWith("snap:") || current().id().startsWith("duo:"))) {
+            var remove = key(x+9,y+7,confirming ? 108 : 48,16,
+                    Component.literal(confirming ? "确认删除照片和手记" : "删除照片"), false, () -> {
+                        if (confirming) request("remove-print",current().id());
+                        else { confirming = true; controls(); }
+                    });
+            remove.warn = confirming;
         }
         if (page == TITLE) {
             key((x+split)/2-44, bottom-56, 88, 17, Component.literal(book.automatic() ? "关闭自动摄影" : "开启自动摄影"),
@@ -226,7 +250,8 @@ final class TimeAlbumScreen extends JournalFrame {
         g.pose().scale(1.5f,1.5f,1);
         g.drawCenteredString(font, title, 0, 0, GOLD);
         g.pose().popPose();
-        label(g, book.world() + "   /   " + ShoreGallery.NAMES.get(ShoreData.THEMES.indexOf(scene.theme())),
+        label(g, book.invitation().isEmpty() ? book.world() + "   /   " + ShoreGallery.NAMES.get(ShoreData.THEMES.indexOf(scene.theme()))
+                : "同伴想和你合影 · 点「一起拍张照」同意，倒计时可取消",
                 x+16, bottom-51, panel-32, PAPER);
     }
 
@@ -337,6 +362,10 @@ final class TimeAlbumScreen extends JournalFrame {
             for (int k=0;k<9;k++) g.fill(split-k,y+4,split+k+1,bottom-7,0x0e59391b);
             if (page == TITLE) flyleaf(g);
             else page(g);
+        }
+        if (ticks < noticeUntil) {
+            g.fill(x+8,bottom-56,right-8,bottom-34,CLOTH);
+            label(g,notice,x+9,bottom-51,panel-18,GOLD);
         }
         super.render(g,mx,my,partial);
     }

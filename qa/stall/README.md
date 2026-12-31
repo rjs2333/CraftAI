@@ -6,6 +6,12 @@
 - **新档能看到什么，换队、重进后还算谁的？** 从 `starsbook` 开始。核对旧版七项串联用 `full`；它不包含星灯，也不代表整包 ATM10。
 - **要验下载件？** 先看[双仓构建与发布条件](../../release/README.md)，用同一批 JAR 和解压后的 World 重跑选定场次。热改脚本联调、真实模型和宿主安装分别留证。
 
+## 双人相机
+
+`starslens`：在自然生成的雪村找双人可站立位置，实拍首访、取消再合影、验证三秒与主视角，随后在布置的草地上实际跑动拾取白桦并重进。看 screenshots 中的 duo-village、portrait-zoom、running-zoom；results.txt 的 lens winner 记录实际绘制的机位，重复行包括预热、预览及最后一次曝光。
+
+`starslensworld`：指定本批 `--world-package`，由 check-shore.mjs 导入测试档的本机 MineAI 配对。拒绝、重复请求、玩家同意、开关、侧面、远景、移动取消和撤权均使用实际界面及工具。输入由脚本提供，不调用日常模型。
+
 ## 准备一次，按需选一项
 
 需要 Python 3.11+、JDK 21（`java`、`javac` 都在 PATH）、自己的 Minecraft 1.21.1 客户端和 NeoForge 21.1.268 运行库。以下用仓库旁的 `mc-qa` 举例，换成自己的目录。启动脚本不下载依赖。

@@ -22,7 +22,7 @@ public final class RegistryTest {
                 "workshop.mekanism_sidecheck.preflight_side", "workshop.mystical.awakening_plan", "workshop.mystical.awakening_recipe",
                 "workshop.occultism.ritual_recipe",
                 "workshop.play.snapshot", "workshop.pneumatic.pressure_recipe", "workshop.powah.orb", "workshop.production.diagnose", "workshop.production.observe", "workshop.runic.altar",
-                "workshop.studio.batch", "workshop.studio.bench", "workshop.studio.check",
+                "workshop.studio.batch", "workshop.studio.bench", "workshop.studio.camera", "workshop.studio.check",
                 "workshop.studio.context", "workshop.studio.inscribe", "workshop.studio.look", "workshop.studio.materials", "workshop.studio.measure",
                 "workshop.studio.notes", "workshop.studio.open", "workshop.studio.paint",
                 "workshop.studio.pixelbolt", "workshop.studio.quests",
@@ -33,6 +33,7 @@ public final class RegistryTest {
         var page = new StarStudio.Page("{\"body\":\"等灯亮起来\"}");
         var story = ApiRegistry.function("workshop.studio.story");
         var paint = ApiRegistry.function("workshop.studio.paint");
+        assert StarStudio.camera(null, page).isEmpty();
         assert StarStudio.inscribe(null, page).isEmpty();
         assert StarStudio.pixelbolt(null, page).isEmpty();
         assert paint.params().size() == 1 && paint.decode(paint.encode(page)).equals(page);

@@ -19,7 +19,8 @@ function receipt(output) {
   return code?.[1] ?? 'unexpected_receipt';
 }
 const local = 'config/numen/mcp_server.json';
-check(process.argv[2] && readFileSync('scenario.txt', 'utf8').trim() === 'starsworldshore' &&
+const scenario = readFileSync('scenario.txt', 'utf8').trim();
+check(process.argv[2] && ['starsworldshore','starslensworld'].includes(scenario) &&
   existsSync('mods/ourscraft-trial.jar') && !existsSync(local) && !existsSync('saves'), 'fresh isolated trial required');
 const pkg = pathToFileURL(resolve(process.argv[2]) + '/');
 const {default: world} = await import(new URL('src/index.js', pkg));
@@ -70,10 +71,10 @@ async function pair(select) {
   return matches[0].id;
 }
 
-function begin() {
+function begin(text='把我们的初遇画在海边吧。') {
   // Scripted chat input to the same run-phase hooks as check-star-studio.mjs. No model or live host.
   events.push({source:'desktop-pet', type:'desktop-pet.message', origin:'external', contextDelivery:'deliver',
-    ts:new Date().toISOString(), cursor:events.length + 1, meta:{via:'chat', text:'把我们的初遇画在海边吧。'}});
+    ts:new Date().toISOString(), cursor:events.length + 1, meta:{via:'chat', text}});
   instance.onRunPhase({state:'delivering'});
   instance.onRunPhase({state:'thinking', round:1});
 }
@@ -153,11 +154,62 @@ const star = {title:'潮汐星', story:'天还没黑，我先画一颗星。', r
 const fish = {title:'逆潮的小鱼', story:'风从右岸来，我往你那边游。', rows:['.0...0','00100.','00000.','.0...0'], colors:['#32F8C2','#17409E']};
 const second = {title:'芦苇舟', story:'这一叶小舟，留在另一本手账。', rows:['..0..','..00.','..000','11111','.111.'], colors:['#FC5B8D','#9E29BF']};
 
+async function cameraTrial() {
+  await waitFor('open');
+  const ask = async (mode, framing, state) => {
+    phase = mode + '/' + framing + ': ' + state;
+    const result = await run('craftai_camera',{mode,framing});
+    check(result.output.trim() === 'returned: ' + state, 'unexpected camera receipt');
+  };
+  const next = () => { instance.onTurnEnded(); begin('相机联测：只表达拍摄意图'); };
+  begin('邀请我合影');
+  await ask('invite','auto','offered');
+  mark('decline');
+  await waitFor('declined');
+  await ask('invite','auto','cancelled');
+  next();
+  for (let i=0;i<10;i++) await ask('invite','front','offered');
+  mark('accepted-offer');
+  await waitFor('saved');
+  await ask('invite','front','saved');
+  const photos=async()=> (await panel()).scene.memories.filter(m=>m.kind==='photo');
+  check((await photos()).length===1,'duplicate invitations');
+  console.log('PASS refused, ten requests, one approved portrait');
+  next();
+  await ask('candid','auto','off');
+  mark('auto-off');
+  for (const framing of ['side','wide']) {
+    await waitFor(framing);
+    next();
+    await ask('candid',framing,'accepted');
+    const target=framing==='side'?2:3;
+    for(let i=0;i<50 && (await photos()).length<target;i++) await new Promise(resolve=>setTimeout(resolve,150));
+    await ask('candid',framing,'saved');
+    check((await photos()).length===target,'missing candid');
+    mark(framing+'-saved');
+  }
+  await waitFor('another');
+  next();
+  await ask('invite','auto','offered');
+  mark('revoke-offer');
+  await waitFor('moved');
+  await ask('invite','auto','cancelled');
+  next();
+  await ask('invite','auto','offered');
+  mark('pending');
+  await waitFor('closed');
+  await blocked('journal revocation');
+  console.log('PASS camera consent, auto off, side/wide, movement, revoke');
+  mark('done');
+}
+
 try {
   await waitFor('ready');
   await instance.start({store});
   const companion = await pair(() => true);
   mark('paired');
+  if (scenario === 'starslensworld') await cameraTrial();
+  else {
   await waitFor('open-a');
   begin();
   const a = await snapshot('blank', null);
@@ -231,6 +283,7 @@ try {
   await waitFor('closed');
   await blocked('journal revocation');
   mark('done');
+  }
 } catch (error) {
   // Avoid recording raw Lua, paths to pairing files, or arbitrary transport payloads.
   const frame = error.stack?.split('\n').find(line => line.includes('check-shore.mjs:') && !line.includes('at check ('));

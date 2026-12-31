@@ -170,11 +170,15 @@ public final class StarEvents {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) forgetPlayer(p);
+        if (event.getEntity() instanceof ServerPlayer p) {
+            PhotoSession.leave(p);
+            forgetPlayer(p);
+        }
     }
 
     @SubscribeEvent
     public static void stop(ServerStoppedEvent event) {
+        PhotoSession.stop(event.getServer());
         insideVillage.keySet().removeIf(p -> p.getServer() == event.getServer());
         sampled.keySet().removeIf(p -> p.getServer() == event.getServer());
     }
@@ -182,6 +186,7 @@ public final class StarEvents {
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
         var server = event.getServer();
+        PhotoSession.tick(server);
         if (server.isDedicatedServer() || server.isPublished() || server.getTickCount() % 10 != 0) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!local(player)) continue;

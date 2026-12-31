@@ -37,7 +37,7 @@ SCENARIOS = sorted(MEK | {"reuse", "full", "guide", "compact", "shop", "visit", 
                           "takeaway", "native", "journalbook", "journalfirst", "journalvillage", "journalsettings",
                           "journalcompact", "journalguard", "journalswitch", "journalconsent", "journalaccess",
                           "journalupgrade", "journalpicker", "journalpocket", "journaltitle",
-                          "starsatm", "starsworld", "starsworldshore", "starsbook", "starspocket", "starslab", "starstravel",
+                          "starsatm", "starsworld", "starsworldshore", "starslens", "starslensworld", "starsbook", "starspocket", "starslab", "starstravel",
                           "starsdream", "starsmek", "starsline", "starsaltar", "starsguide", "starsrepeat",
                           "starsupgrade", "starsforget", "starsgraduate", "shore", "shoreold", "shoreatm"} | OPTIONAL.keys())
 
@@ -168,7 +168,7 @@ def play(game, opts, args):
     argfile.write_text("\n".join('"' + a + '"' for a in args), encoding="utf-8")
     bridge = None
     env = os.environ.copy()
-    studio = opts.scenario in {"starsworld", "starsfield", "starsworldshore"}
+    studio = opts.scenario in {"starsworld", "starsfield", "starsworldshore", "starslensworld"}
     if studio or opts.scenario in {"bridge", "together"}:
         check = "check-game-activities.mjs"
         if opts.scenario == "together":
@@ -178,7 +178,7 @@ def play(game, opts, args):
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             env["CRAFTAI_GAME_CHAT_PORT"] = str(listener.getsockname()[1])
-        script = (HERE / "check-shore.mjs" if opts.scenario == "starsworldshore"
+        script = (HERE / "check-shore.mjs" if opts.scenario in {"starsworldshore", "starslensworld"}
                   else opts.world / "scripts" / check).resolve(strict=True)
         package = (opts.world_package or opts.world).resolve(strict=True)
         bridge = subprocess.Popen(["node", script, package], cwd=game, env=env, stdout=subprocess.PIPE,

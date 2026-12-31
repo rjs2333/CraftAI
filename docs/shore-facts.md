@@ -50,9 +50,15 @@
 
 ## 老相册 · 存档与镜头
 
-TimeAlbum 只在 StarEvents.first 接受新的 village、log、steel、infuser、machine、star 时派发曝光请求。根据已有安静记录、话题自动收录、可见地点和手记授权过滤，回写前再次核对逻辑服、玩家、维度、分页身份和可见原件。无有效机位、移动过远、区块未就绪或离开现场则放弃，绝不在重进时重拍。MemoryCamera 在常规帧前用独立 Camera 取景，不切换主镜头、不写截图目录。
+首获抓拍在 StarEvents.first 接受新的 village、log、steel、infuser、machine、star 时派发曝光请求。根据已有安静记录、话题自动收录、可见地点和手记授权过滤，回写前再次核对逻辑服、玩家、维度、分页身份和可见原件。无有效机位、移动过远、区块未就绪或离开现场则放弃，绝不在重进时重拍。MemoryCamera 在常规帧前用独立 Camera 取景，不切换主镜头、不写截图目录。
 
 StarBook 格式仍为 1；新增可选 negatives 复合标签，以 first:id 引用最多六个现场（维度、位置、时刻及可选 960×540 PNG），以及 autoPhotography 字段（缺省关闭）。旧档无底片直接读手记。删除原件经 Shore.forget 清理对应底片；换搭档不重置个人首获。Studio 仍传 scene v1，memories 新增可选 note，仅当前同伴可见，原有 story 和 art 不变。TimeAlbum.Book 仅在单人游戏内使用。回退前关闭实例，恢复升级前的存档副本和成对 Journey 包，避免旧版写回丢失新字段。
+
+## 双人镜头
+
+相册格式仍为 1。独立拍摄使用 duo: 或 snap: 加随机页号。Shore.Page.prints 仅保存本搭档的照片页日期，底片在 negatives；scene v1 沿用 photo 类型，按地点隐私和当前搭档过滤。旧档新增字段默认为空，首次抓拍仍在 first:id 下面。切回 Album370 请先关闭客户端，恢复配套旧包和升级前的备份，旧包不认识新的分页字段。
+
+PhotoSession 的同意票和请求状态只在本次进档中有效。合影需要本机玩家点击；搭档工具不提供批准方法。授权关闭、变更身份、离场、取消都会在保存前重新检查。只在成功时一起写入新页与底片。MemoryCamera 对 14 个候选只做几何检查，按最终 16:9 范围同时核对两人，优先避开墙和旁人。预热、预览和快门复用同一胜出机位；抓拍跟随共同移动。若同伴不在附近，自动首获仍可单人拍照。
 
 ## Journey 版本与复验
 
