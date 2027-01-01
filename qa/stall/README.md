@@ -6,6 +6,14 @@
 - **新档能看到什么，换队、重进后还算谁的？** 从 `starsbook` 开始。核对旧版七项串联用 `full`；它不包含星灯，也不代表整包 ATM10。
 - **要验下载件？** 先看[双仓构建与发布条件](../../release/README.md)，用同一批 JAR 和解压后的 World 重跑选定场次。热改脚本联调、真实模型和宿主安装分别留证。
 
+## 按目标查机台（手册）
+
+配对并开启「一起动手」后，`workshop.studio.guide("mekanism:enriched_iron")` 只读准星所指的方块，传空字符串则不限产物。需要机器和配方权限。返回空字符串表示无法读取；成功时是 JSON。每组最多四项，`more` 表示有省略。
+
+- `recipes` 是依现场和同伴物品推得的候选；`requirement` 是该条目的辅料提示，`supply` 是机台当前读数。没有适配器时不推断配方，未知能量为 -1。
+- `observed` 是本档同类机器上仍通过版本和配方校验的批次，`source` 区分记录方式；不代表当前机器已开工，也不能从观察推断是谁操作的。`stale` 仅列失效的配方 ID，不能用于复做。
+- `starslab` 和 `starsmek` 直接用测试角色的物品核验服务端数据；`starsworld` 用配套 World 验证同伴调用。新增读接口，沿用原存档字段。灌注批次在原签名的物品数据前加入灌注物注册名；缺少灌注物的旧批次需复验，不会自动改写。旧 World 仍可用原接口；回退时换回原配套版本和升级前存档副本。
+
 ## 双人相机
 
 `starslens`：在自然生成的雪村找双人可站立位置，实拍首访、取消再合影、验证三秒与主视角，随后在布置的草地上实际跑动拾取白桦并重进。看 screenshots 中的 duo-village、portrait-zoom、running-zoom；results.txt 的 lens winner 记录实际绘制的机位，重复行包括预热、预览及最后一次曝光。
@@ -40,7 +48,7 @@ python -B qa/stall/run.py journalvillage @common
 python -B qa/stall/run.py survival @common
 ```
 
-- **一次跑一项。** 除 `native` 外会打开游戏并自动退出。让游戏保持前台，不要代按键、切菜单或手动退出；`together` 会直接检查焦点。
+- **一次跑一项。** 除 `native` 外需 Python 的 `pywin32`。客户端在单独的非输入 Windows 桌面静音运行，不会切换桌面。看本场 `desktop.log` 确认窗口归属，`game/screenshots/` 看游戏直接保存的画面，`game/results.txt` 看操作结果。无法隔离时停止，不回退到当前桌面。
 - **每次新建。** 看终端的 `Isolated run:`。例中写到 `../mc-qa/runs/<时间>-<场景>/`；省略 `--out` 默认写到 `build/trial/` 下。离线角色 `OursTrial` 使用独立的 `game/` 和模组目录，不读启动器的存档或模组列表。`journaltitle` 不开档；两项升级只开旧隔离档的副本。场景内的「重进」是重开同一存档，不是重新执行命令。
 - **区分布景与实测。** [Trial.java](Trial.java) 和各 Stage 会给物资、调时间、移动角色、调用服务器操作或点击界面。新建的 `journal*`、`booknight`、`stars*` 单人档使用和平、无作弊生存，不预做旧版固定首单；打开原版聊天输入框即失败。这种检查能发现误开聊天框，不能证明全程只用了玩家输入。仅下文五个雪村场景开启自然结构。
 
@@ -66,7 +74,7 @@ python -B qa/stall/run.py starsguide @common
 | `starstravel`（P8、P10） | 和平档按经历开放下界、末地与屠龙，核对本人击杀统计，不顺带解锁工业线。跨维传送、飞龙位置由场景安排，剑击与击杀用原版逻辑。 |
 | `starsdream`（P12） | 海边小屋从提起、暂缓、重进到续约。水面和屋壳是布景；缺床、缺灯时不能收尾，补齐后查命名、相册引用和拒绝后不催。 |
 | `starsforget`（P12） | 静默与恢复；忘记首颗绿宝石后，再拾取两次且中间重进，记录不复生。删除第一幕不能抹掉第二幕和工作台脚印。 |
-| `starslab`（P11） | 烟熏炉预览取消不扣料。七次实料中，塞旧成品、停止观察、原地换机、同 ID 改配方不记功；三次真实完工计入技能本。查换向、重进、开页改配方与恢复。 |
+| `starslab`（P11） | 烟熏炉预览取消不扣料。七次实料中，塞旧成品、停止观察、原地换机、同 ID 改配方不记功；三次真实完工计入技能本。查换向、重进、开页改配方与恢复；同时核对手册读数中同 ID 改时长后旧成绩失效、还原后两批可用。测试档用专属标签指定牛肉，保持配方 ID 和标签名不变，重新绑定成员并重建原料：加入胡萝卜时保留两批，移除牛肉时只留失效提示。 |
 | `starsrepeat`（P11） | 四炉复考：A 是旧课，B 是本幕第一炉，C 改烧玻璃不算，D 与 B 同配方、不同朝向才收尾。核对实物 3 石头、1 玻璃。 |
 | `starsline`（P11） | 两座熔炉、满箱、3 块圆石。首件停在后炉，腾出一格后继续；4 次原版烧制、余 1 圆石、交 2 平滑石头，只记一幕。 |
 | `starsguide` / `starspages`（P13） | 从 J 点「今晚」「试机」两处问号，翻到底、向左再向右，Esc 应恢复原页和原选项。英文无书查 4 + 5 页速查及目录下排；中文装书查 3 + 4 个跨页，再从「技能本」的帮助跳到「一起动手」看更新说明。有书命令见下文可选模组。 |
@@ -195,7 +203,7 @@ python -B qa/stall/run.py starspages @common --optional-mods $mods
 
 | 场景 | 依赖与核对点 |
 | --- | --- |
-| `starsmek` | 生存档两台异向冶金灌注机。煤转碳、断电恢复，把 A 的成品塞进 B 不记功。铁锭 → 富集铁 → 钢粉，熔炉实出两块钢，再用富集室做 1 矿 → 2 铁粉。 |
+| `starsmek` | 生存档两台异向冶金灌注机。煤转碳、断电恢复，把 A 的成品塞进 B 不记功。手册核对主辅料、换向证据和富集铁与钢粉的成绩隔离。另在真实化学品注册表重绑碳标签：保留碳时成绩有效，移除碳即失效，恢复后可再次复用。铁锭 → 富集铁 → 钢粉，熔炉实出两块钢，再用富集室做 1 矿 → 2 铁粉。 |
 | `machines` | 同档依次跑 `mekskill` 和 `power`，可替换场景名分开跑。前者用三台标准富集室查朝向、输入、输出、停用、反例和接口卡；后者在测试工位策略下查断电恢复与一炉能耗。 |
 | `powerhere` | 无预写工位策略，每轮授权眼前一台富集室。查取消、断连重连、遮挡撤权、恢复和能耗。此处「普通」指权限环境，仍有固定首单布景。 |
 | `checkupae` | 另备 `appliedenergistics2-19.2.11.jar`、`guideme-21.1.9.jar`。查富集室缺电及两套独立 ME 网络的属主、缺样板、取消、换目标、缺料和 CPU。试算后 4 块圆石仍在，不应提交合成作业。 |
@@ -252,7 +260,7 @@ python -B qa/stall/run.py starspages @common --optional-mods $mods
 
 - **开发联调**：只传 `@common` 和本场必需的可选模组参数，默认检查源码。下例首行用于对照。
 - **测成品**：把 `ourscraft-World-1.0.0-rc.1.zip` 解压到 `$qa` 下的空目录 `world-rc1`。`--world-package` 指向直接含 `package.json` 的内层 `ourscraft-World`，只更换被测扩展。检查脚本仍来自 World 源码的 `scripts/`。
-- **`starsfield`** 还需 `$mods` 目录中的 `ironfurnaces-neoforge-1.21.1-4.3.0.jar`。**`together`** 还需 Coopanion 的 `resources/app/build/cortico/src/core/blobs.ts` 及依赖，非默认位置先设 `$env:COOPANION_APP_ROOT` 指向 `resources/app`。全程保持游戏前台。
+- **`starsfield`** 还需 `$mods` 目录中的 `ironfurnaces-neoforge-1.21.1-4.3.0.jar`。**`together`** 还需 Coopanion 的 `resources/app/build/cortico/src/core/blobs.ts` 及依赖，非默认位置先设 `$env:COOPANION_APP_ROOT` 指向 `resources/app`。该场检查真实焦点；后台不满足条件时暂停，不能用模拟焦点代替。
 
 ```powershell
 python -B qa/stall/run.py bridge @common

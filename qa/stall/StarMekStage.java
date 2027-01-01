@@ -5,6 +5,8 @@ import java.util.List;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -80,6 +82,12 @@ final class StarMekStage implements Stage {
                 ironSlot = supply(p, Items.IRON_INGOT, 2);
                 coalSlot = supply(p, Items.COAL, 5);
                 check(first.offers(p, Items.IRON_INGOT, ENRICHED), "inventory iron plus convertible coal suggests enriched iron");
+                var guide = StarLabStage.guide(p, a, ENRICHED);
+                var formula = guide.getAsJsonArray("recipes").get(0).getAsJsonObject();
+                check(guide.get("block").getAsString().equals(INFUSER) && guide.get("version").getAsString().equals(version)
+                        && formula.get("input").getAsString().equals("minecraft:iron_ingot")
+                        && formula.get("requirement").getAsString().contains("mekanism:carbon")
+                        && guide.getAsJsonArray("observed").size() == 0, "guide must distinguish suggestion from evidence");
                 check(value(sample(p, a), "plan") == null && first.input().isEmpty() && first.output().isEmpty(),
                         "an available recipe is not an active machine");
                 first.feed("chemical.ChemicalInventorySlot", take(p, coalSlot, Items.COAL, 2));
@@ -103,6 +111,8 @@ final class StarMekStage implements Stage {
                 check(running && first.energy() == 0 && first.input().getCount() == 1 && first.output().isEmpty(),
                         "real progress followed by an unpowered, unfinished batch");
                 log("starsmek power: 25 powered ticks then " + first.progress() + " stalled, ingot intact, no output");
+                check(StarLabStage.guide(p, a, ENRICHED).getAsJsonArray("observed").size() == 0,
+                        "no guide credit during outage");
                 first.charge();
                 running = false;
             }
@@ -125,6 +135,8 @@ final class StarMekStage implements Stage {
                 if (!status(p).equals("changed")) return false;
                 check(second.input().getCount() == 1 && second.progress() == 0 && second.carbon() == 20,
                         "foreign output did not consume anything");
+                check(StarLabStage.guide(p, b, ENRICHED).getAsJsonArray("observed").get(0).getAsJsonObject()
+                        .get("batches").getAsInt() == 1, "foreign output must not increase guide credit");
                 firstIron = second.takeOutput(ENRICHED, 1);
                 log("starsmek foreign output: genuine result moved from A to idle B, changed, no mastery");
                 watch(p, b);
@@ -133,6 +145,10 @@ final class StarMekStage implements Stage {
             case 10 -> {
                 if (!finished(p)) return false;
                 check(mastered(p, ironRecipe) && second.carbon() == 10, "south/west independent iron batches");
+                check(StarLabStage.guide(p, a, ENRICHED).getAsJsonArray("observed").get(0).getAsJsonObject()
+                        .get("rotated").getAsBoolean(), "guide must recognize independent rotated repeat");
+                check(StarLabStage.guide(p, a, STEEL).getAsJsonArray("observed").size() == 0,
+                        "enriched iron is not steel dust");
                 secondIron = second.collect(p, ENRICHED, 1);
                 first.feed("InputInventorySlot", firstIron);
                 firstIron = ItemStack.EMPTY;
@@ -192,6 +208,8 @@ final class StarMekStage implements Stage {
                 check(chamber.input().isEmpty() && chamber.output().getCount() == 2
                         && chamber.output().is(TagKey.create(Registries.ITEM, ResourceLocation.parse("c:dusts/iron"))),
                         "real chamber results");
+                var chemicals = (Registry<?>) Class.forName("mekanism.api.MekanismAPI").getField("CHEMICAL_REGISTRY").get(null);
+                checkCarbonTag(p, a, chemicals);
                 log("PASS starsmek: " + version + ", two rotated infusers, actual carbon, outage/recovery,"
                         + " foreign output rejected, two steel ingots and a live enrichment batch");
                 return true;
@@ -201,6 +219,32 @@ final class StarMekStage implements Stage {
         phase++;
         since = tick;
         return false;
+    }
+
+    private <T> void checkCarbonTag(ServerPlayer p, BlockPos pos, Registry<T> chemicals) throws Exception {
+        var tags = new java.util.HashMap<TagKey<T>, List<Holder<T>>>();
+        chemicals.getTags().forEach(pair -> tags.put(pair.getFirst(), pair.getSecond().stream().toList()));
+        var key = TagKey.create(chemicals.key(), ResourceLocation.parse("mekanism:carbon"));
+        var original = tags.get(key);
+        var carbon = chemicals.getHolder(ResourceLocation.parse("mekanism:carbon")).orElseThrow();
+        var redstone = chemicals.getHolder(ResourceLocation.parse("mekanism:redstone")).orElseThrow();
+        check(original != null && original.contains(carbon), "carbon tag missing");
+        try {
+            for (boolean keep : List.of(true, false)) {
+                tags.put(key, keep ? List.of(redstone, carbon) : List.of(redstone));
+                chemicals.bindTags(tags);
+                check(carbon.is(key) == keep && redstone.is(key), "chemical tag did not change");
+                var page = StarLabStage.guide(p, pos, ENRICHED);
+                check(mastered(p, ironRecipe) == keep
+                        && page.getAsJsonArray("observed").size() == (keep ? 1 : 0)
+                        && page.getAsJsonArray("stale").size() == (keep ? 0 : 1), "wrong infusion reuse, carbon=" + keep);
+                log("PASS starsmek same chemical tag, redstone accepted, carbon still allowed=" + keep);
+            }
+        } finally {
+            tags.put(key, original);
+            chemicals.bindTags(tags);
+        }
+        check(mastered(p, ironRecipe), "carbon tag restoration");
     }
 
     private boolean finished(ServerPlayer p) throws Exception {

@@ -3,6 +3,8 @@ package longlong.worksite;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -48,7 +50,7 @@ final class StarMetalRecipes {
         return best;
     }
 
-    static List<StarMachine.Plan> options(ServerPlayer owner, Station machine, Player actor) throws ReflectiveOperationException {
+    static List<Choice> options(ServerPlayer owner, Station machine, Player actor) throws ReflectiveOperationException {
         var selected = machine.input().isEmpty() ? null : selected(machine);
         var held = inventory(actor);
         var reagents = reagents(owner, machine, held);
@@ -58,7 +60,7 @@ final class StarMetalRecipes {
             if (option != null) options.add(option);
         }
         options.sort(ORDER);
-        return options.stream().map(Choice::plan).toList();
+        return options;
     }
 
     private static List<ItemStack> inventory(Player actor) {
@@ -99,13 +101,43 @@ final class StarMetalRecipes {
         return options;
     }
 
+    static boolean acceptsInput(RecipeHolder<?> holder, ItemStack stack, String chemical) {
+        var recipe = holder.value();
+        for (var device : Device.values()) {
+            if (!device.recipe.equals(recipe.getClass().getName())) continue;
+            try {
+                boolean infusing = device == Device.INFUSER;
+                var ingredient = itemInput(recipe, infusing);
+                if (!(boolean) ingredient.getClass().getMethod("test", ItemStack.class).invoke(ingredient, stack)) return false;
+                if (!infusing) return chemical.isEmpty();
+
+                // Earlier infuser lessons did not identify the chemical. Do not guess from today's tag.
+                if (chemical.isEmpty()) return false;
+                var key = ResourceLocation.tryParse(chemical);
+                if (key == null) return false;
+                var registry = (Registry<?>) api("api.MekanismAPI").getField("CHEMICAL_REGISTRY").get(null);
+                var saved = registry.getHolder(key).orElse(null);
+                var gas = recipe.getClass().getMethod("getChemicalInput").invoke(recipe);
+                return saved != null && (boolean) gas.getClass().getMethod("testType", Holder.class).invoke(gas, saved);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+                Checkup.propagate(failure);
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private static Object itemInput(Recipe<?> recipe, boolean infusing) throws ReflectiveOperationException {
+        return recipe.getClass().getMethod(infusing ? "getItemInput" : "getInput").invoke(recipe);
+    }
+
     private static Choice choice(ServerPlayer owner, Station machine, RecipeHolder<?> holder, boolean selected,
                                  List<ItemStack> held, List<Reagent> reagents) throws ReflectiveOperationException {
         var recipe = holder.value();
         var type = recipe.getClass();
         if (!type.getName().equals(machine.device().recipe)) return null;
         boolean infusing = machine.chemical() != null;
-        var ingredient = type.getMethod(infusing ? "getItemInput" : "getInput").invoke(recipe);
+        var ingredient = itemInput(recipe, infusing);
         var accepts = ingredient.getClass().getMethod("testType", ItemStack.class);
         var raw = machine.input();
         int rank = 0;
@@ -170,7 +202,8 @@ final class StarMetalRecipes {
         }
         if (result.isEmpty() || !result.isItemEnabled(owner.serverLevel().enabledFeatures())
                 || owner.serverLevel().getRecipeManager().byKey(holder.id()).orElse(null) != holder) return null;
-        var plan = new StarMachine.Plan(holder, consumed, result.copy(), machine.meters().required());
+        var plan = new StarMachine.Plan(holder, consumed, result.copy(), machine.meters().required(),
+                infusing ? chemicalId(gas) : "");
         return new Choice(plan, selected, selected ? -1 : rank, requirement);
     }
 

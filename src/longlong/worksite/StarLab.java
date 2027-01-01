@@ -129,9 +129,7 @@ public final class StarLab {
             return false;
         var id = net.minecraft.resources.ResourceLocation.tryParse(row.recipe());
         var active = id == null ? null : p.serverLevel().getRecipeManager().byKey(id).orElse(null);
-        if (active == null) return false;
-        var revision = StarProof.revision(p, active, row.version());
-        return !revision.isEmpty() && row.signature().startsWith(revision + "\n");
+        return active != null && StarProof.stillApplies(p, active, row);
     }
 
     static void credit(ServerPlayer p, StarProof proof) {

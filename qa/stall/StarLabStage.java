@@ -15,14 +15,21 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.SmokerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.inventory.SmokerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -122,6 +129,7 @@ final class StarLabStage implements Stage {
         var second = origin.east(6);
         var third = origin.south(6);
         server("supply seven raw beef and seven coal", p -> {
+            taggedRecipe(p, beef(p));
             var live = beef(p);
             recipe = live.id().toString();
             duration = live.value().getCookingTime();
@@ -146,6 +154,7 @@ final class StarLabStage implements Stage {
         server("same owner, fresh server, persisted lesson and both original steaks", p -> {
             check(p.serverLevel().getServer() != previousServer, "wire StarLabStage.reload() in Trial.extra");
             previousServer = null;
+            taggedRecipe(p, beef(p));
             var loaded = lesson(p);
             check(earned != loaded && earned.equals(loaded), "lesson did not round-trip");
             earned = loaded;
@@ -172,6 +181,7 @@ final class StarLabStage implements Stage {
             p.teleportTo(feet.getX() + .5, feet.getY(), feet.getZ() + .5);
             aim(p, pos);
             untouched(p);
+            if (which == Batch.REUSE) verifyGuide(p, false);
         });
         if (which == Batch.INSERT) menu(pos, front, false, null);
         open(pos, front);
@@ -295,6 +305,30 @@ final class StarLabStage implements Stage {
                 "replacement accepts the old input and one fixture coal");
     }
 
+    // Exercise the same read-only projection as studio.guide with the fixture player as the inventory source.
+    static com.google.gson.JsonObject guide(ServerPlayer p, BlockPos pos, String output) {
+        try {
+            var method = Class.forName("longlong.worksite.StarGuide").getDeclaredMethod("read", ServerPlayer.class,
+                    net.minecraft.world.entity.player.Player.class, BlockPos.class, String.class);
+            method.setAccessible(true);
+            String json = (String) method.invoke(null, p, p, pos, output);
+            log("guide " + output + " " + json);
+            return com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+        } catch (ReflectiveOperationException failure) { throw new AssertionError(failure); }
+    }
+
+    private void verifyGuide(ServerPlayer p, boolean changed) {
+        var guide = guide(p, smoker.getBlockPos(), "minecraft:cooked_beef");
+        var recipeNow = guide.getAsJsonArray("recipes").get(0).getAsJsonObject();
+        check(recipeNow.get("id").getAsString().equals(recipe)
+                && recipeNow.get("ticks").getAsInt() == duration + (changed ? 7 : 0), "guide needs live timing");
+        var batches = guide.getAsJsonArray("observed");
+        var stale = guide.getAsJsonArray("stale");
+        if (changed) check(batches.size() == 0 && stale.get(0).getAsString().equals(recipe), "guide reused stale result");
+        else check(stale.size() == 0 && batches.get(0).getAsJsonObject().get("batches").getAsInt() == 2,
+                "guide lost two verified batches");
+    }
+
     private void changeRecipe(ServerPlayer p) {
         var manager = p.serverLevel().getRecipeManager();
         var before = beef(p);
@@ -320,8 +354,56 @@ final class StarLabStage implements Stage {
                 "original recipe restored without changing the earned lesson");
     }
 
+    private static final TagKey<Item> STEAK = TagKey.create(Registries.ITEM, ResourceLocation.parse("ourstrial:steak"));
+
+    // As in a datapack reload, rebuild the ingredient so it cannot reuse cached tag members.
+    private static RecipeHolder<SmokingRecipe> taggedRecipe(ServerPlayer p, RecipeHolder<SmokingRecipe> before) {
+        var recipe = before.value();
+        var tagged = new RecipeHolder<>(before.id(), new SmokingRecipe(recipe.getGroup(), recipe.category(),
+                Ingredient.of(STEAK), Items.COOKED_BEEF.getDefaultInstance(), recipe.getExperience(), recipe.getCookingTime()));
+        var manager = p.serverLevel().getRecipeManager();
+        var all = new ArrayList<>(manager.getRecipes());
+        all.set(all.indexOf(before), tagged);
+        manager.replaceRecipes(all);
+        return tagged;
+    }
+
+    private void checkTagMembers(ServerPlayer p) {
+        var items = BuiltInRegistries.ITEM;
+        var tags = new java.util.HashMap<TagKey<Item>, List<Holder<Item>>>();
+        items.getTags().forEach(pair -> tags.put(pair.getFirst(), pair.getSecond().stream().toList()));
+        var original = tags.get(STEAK);
+        var live = beef(p);
+        check(original != null && original.size() == 1 && live.value().matches(raw(), p.serverLevel()), "initial beef tag");
+        try {
+            for (boolean keep : List.of(true, false)) {
+                var carrot = items.wrapAsHolder(Items.CARROT);
+                tags.put(STEAK, keep ? List.of(carrot, items.wrapAsHolder(Items.BEEF)) : List.of(carrot));
+                items.bindTags(tags);
+                live = taggedRecipe(p, live);
+                check(live.value().matches(raw(), p.serverLevel()) == keep
+                        && live.value().matches(new SingleRecipeInput(Items.CARROT.getDefaultInstance()), p.serverLevel()),
+                        "tag membership did not change");
+                var page = guide(p, smoker.getBlockPos(), "minecraft:cooked_beef");
+                var observed = page.getAsJsonArray("observed");
+                var stale = page.getAsJsonArray("stale");
+                check(keep ? observed.size() == 1 && stale.size() == 0
+                                && observed.get(0).getAsJsonObject().get("batches").getAsInt() == 2
+                            : observed.size() == 0 && stale.size() == 1 && stale.get(0).getAsString().equals(recipe),
+                        "wrong tag-only reuse: beef still allowed=" + keep);
+                log("PASS starslab same recipe and tag, carrot accepted, beef still allowed=" + keep);
+            }
+        } finally {
+            tags.put(STEAK, original);
+            items.bindTags(tags);
+            taggedRecipe(p, live);
+        }
+        verifyGuide(p, false);
+    }
+
     private void checkLiveRevision() {
-        server("revise the recipe with the earned lesson still open", this::changeRecipe);
+        server("keep the same recipe ID and tag name, change members only", this::checkTagMembers);
+        server("revise the recipe with the earned lesson still open", p -> { changeRecipe(p); verifyGuide(p, true); });
         client("passive refresh retires the previous result", mc -> {
             var row = selected(mc);
             if (row == null || line(row, "new_recipe") == null) return false;
@@ -329,7 +411,7 @@ final class StarLabStage implements Stage {
             photo("starslab-new-recipe");
             return true;
         });
-        server("restore the exact recipe while the same page remains open", this::restoreRecipe);
+        server("restore the exact recipe while the same page remains open", p -> { restoreRecipe(p); verifyGuide(p, false); });
         client("passive refresh restores the two-batch result", mc -> {
             var row = selected(mc);
             if (row == null || line(row, "rotated") == null) return false;

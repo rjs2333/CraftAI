@@ -168,8 +168,6 @@ public final class Trial {
             if (!enteredWorld && mc.screen == null && mc.getOverlay() == null) {
                 enteredWorld = true;
                 log("client entered world; focused=" + mc.isWindowActive());
-                // Ask once on entry, not after a player deliberately changes focus.
-                if (!scenario.startsWith("starslens") && !mc.isWindowActive()) org.lwjgl.glfw.GLFW.glfwFocusWindow(mc.getWindow().getWindow());
             }
             if (photo != null) {
                 var name = photo;

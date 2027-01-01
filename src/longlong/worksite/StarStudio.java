@@ -294,6 +294,16 @@ public final class StarStudio {
                                int amount, int batches, boolean rotated, String source, long day,
                                int ticks, String firstFacing) {}
 
+    public record GuideTarget(@Doc("Exact output item ID, or empty for the machine itself") String output) {}
+
+    @Fn("Read the aimed block, live recipe candidates and verified batches in this save. Stale IDs require a new trial. JSON.")
+    @Example("return workshop.studio.guide('mekanism:enriched_iron')")
+    public static String guide(ServerCall call, GuideTarget target) {
+        var p = DesktopScopeApi.studioOwner(call);
+        if (p == null || target == null || !StarLab.enabled(p)) return "";
+        return StarGuide.read(p, call.her(), OrdinaryDeliveryApi.aimed(p), target.output());
+    }
+
     @Fn("Read what the owner is pointing at, and inspect your current real menu and station. JSON.")
     @Example("return workshop.studio.survey()")
     public static String survey(ServerCall call) {

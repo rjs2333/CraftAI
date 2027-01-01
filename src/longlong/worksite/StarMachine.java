@@ -7,7 +7,10 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 final class StarMachine {
     private StarMachine() {}
 
-    record Plan(RecipeHolder<?> recipe, ItemStack input, ItemStack output, int ticks) {
+    record Plan(RecipeHolder<?> recipe, ItemStack input, ItemStack output, int ticks, String chemical) {
+        Plan(RecipeHolder<?> recipe, ItemStack input, ItemStack output, int ticks) {
+            this(recipe, input, output, ticks, "");
+        }
         String id() { return recipe.id().toString(); }
     }
 
